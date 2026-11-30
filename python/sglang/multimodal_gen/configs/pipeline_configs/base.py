@@ -56,6 +56,8 @@ class ModelTaskType(Enum):
     TI2I = auto()  # Image to Image or Text-Image to Image
     I2M = auto()  # Image to Mesh
 
+    SEGMENTATION = auto()  # Image or video to instance masks
+
     def is_image_gen(self) -> bool:
         return (
             self == ModelTaskType.T2I

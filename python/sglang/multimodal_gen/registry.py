@@ -498,6 +498,17 @@ def get_model_info(
         )
         return _get_diffusers_model_info(model_path=model_path, model_id=model_id)
 
+    # A standalone SAM checkpoint has no diffusers index. Resolve its registered
+    # implementation directly; discovery imports unrelated accelerator kernels.
+    if os.path.basename(model_path).lower() == "sam3.pt":
+        from sglang.multimodal_gen.runtime.pipelines.sam3_pipeline import Sam3Pipeline
+
+        return ModelInfo(
+            pipeline_cls=Sam3Pipeline,
+            pipeline_config_cls=Sam3Pipeline.pipeline_config_cls,
+            sampling_param_cls=Sam3Pipeline.sampling_params_cls,
+        )
+
     # For AUTO or SGLANG backend, try native implementation first
     # 1. Discover all available pipeline classes and cache them
     _discover_and_register_pipelines()

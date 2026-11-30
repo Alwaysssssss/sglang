@@ -273,6 +273,8 @@ def create_app(server_args: ServerArgs):
     """
     app = FastAPI(lifespan=lifespan)
 
+    if create_router := getattr(server_args.pipeline_config, "create_http_router", None):
+        app.include_router(create_router())
     app.include_router(health_router)
     app.include_router(vertex_router)
 

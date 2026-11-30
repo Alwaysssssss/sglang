@@ -117,6 +117,8 @@ diffusion = [
   "addict==2.4.0",
   "av==16.1.0",
   "scikit-image==0.25.2",
+  "iopath>=0.1.10",
+  "pycocotools",
   "trimesh>=4.0.0",
   "xatlas",
   "boto3==1.43.102",
@@ -173,6 +175,7 @@ sglang = "sglang.cli.main:main"
 killall_sglang = "sglang.cli.killall:main"
 
 [tool.setuptools.package-data]
+"sglang.multimodal_gen.runtime.sam3.upstream" = ["assets/*.txt.gz", "LICENSE", "README.md"]
 "sglang" = [
   "srt/**/*",
   "jit_kernel/**/*"
