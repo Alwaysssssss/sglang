@@ -238,12 +238,12 @@ def test_content_type_detection(tmp_path):
         ("image.jpg", "image/jpeg"),
         ("image.jpeg", "image/jpeg"),
         ("image.webp", "image/webp"),
-        ("video.mp4", "video/mp4"),
-        ("video.mov", "video/quicktime"),
-        ("video.m4v", "video/x-m4v"),
-        ("video.avi", "video/x-msvideo"),
-        ("video.mkv", "video/x-matroska"),
-        ("video.webm", "video/webm"),
+        ("video.mp4", "application/octet-stream"),
+        ("video.mov", "application/octet-stream"),
+        ("video.m4v", "application/octet-stream"),
+        ("video.avi", "application/octet-stream"),
+        ("video.mkv", "application/octet-stream"),
+        ("video.webm", "application/octet-stream"),
         ("file.bin", "application/octet-stream"),
     ]
 

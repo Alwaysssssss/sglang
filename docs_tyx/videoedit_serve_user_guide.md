@@ -932,7 +932,7 @@ PY
 通过标准：
 
 - 状态码是 `200` 或 `206`。
-- `Content-Type` 是 `video/mp4`，或者至少不是 HTML 错误页。
+- 新上传的视频结果的 `Content-Type` 是 `application/octet-stream`，用于浏览器直接下载；历史对象可能仍为 `video/mp4`。
 - 能读到二进制内容。
 
 如果使用 `mc`，也可以检查对象：
