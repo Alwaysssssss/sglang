@@ -20,6 +20,11 @@ _CONTENT_TYPES = {
     ".avi": "video/x-msvideo",
     ".mkv": "video/x-matroska",
     ".webm": "video/webm",
+    ".flv": "video/x-flv",
+    ".ts": "video/mp2t",
+    ".mpg": "video/mpeg",
+    ".mpeg": "video/mpeg",
+    ".wmv": "video/x-ms-wmv",
     ".glb": "model/gltf-binary",
     ".obj": "text/plain",
 }
@@ -72,7 +77,7 @@ def apply_object_key_prefix(key: str, prefix: Optional[str]) -> str:
     return f"{normalized_prefix}/{normalized_key}"
 
 
-def _content_type_for_path(local_path: str) -> str:
+def content_type_for_path(local_path: str) -> str:
     ext = os.path.splitext(local_path)[1].lower()
     return _CONTENT_TYPES.get(ext, "application/octet-stream")
 
@@ -150,7 +155,7 @@ class CloudStorage:
                 local_path,
                 target_bucket,
                 destination_key,
-                ExtraArgs={"ContentType": _content_type_for_path(local_path)},
+                ExtraArgs={"ContentType": content_type_for_path(local_path)},
             )
 
         try:
@@ -297,7 +302,7 @@ class RequestCloudStorage:
                 local_path,
                 target_bucket,
                 destination_key,
-                ExtraArgs={"ContentType": _content_type_for_path(local_path)},
+                ExtraArgs={"ContentType": content_type_for_path(local_path)},
             )
 
         await asyncio.get_running_loop().run_in_executor(None, _sync_upload)

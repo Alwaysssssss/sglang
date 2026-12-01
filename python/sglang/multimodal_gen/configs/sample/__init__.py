@@ -16,4 +16,7 @@ __all__ = [
     "DiffusersGenericSamplingParams",
     "WanVideoEditSamplingParams",
     "WanVRSamplingParams",
+    "Wan21VSRSamplingParams",
 ]
+
+from sglang.multimodal_gen.configs.sample.wan21_vsr import Wan21VSRSamplingParams

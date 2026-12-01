@@ -1,0 +1,15 @@
+# Use build_dual.sh to package both source trees without model weights.
+FROM vsr3:20261117
+COPY docs_always/add_new_mode/add_vsr/wan21_14b/wan21_14b_runtime_extra.txt /tmp/runtime-extra.txt
+RUN python -m pip install --no-cache-dir --no-deps -r /tmp/runtime-extra.txt
+COPY python /opt/sglang/python
+COPY scripts_wan21 /workspace/vsr-source/scripts_wan21
+COPY wan21 /workspace/vsr-source/wan21
+ENV PYTHONPATH=/opt/sglang/python \
+    LD_LIBRARY_PATH=/opt/conda/lib/python3.11/site-packages/nvidia/cu13/lib:/usr/local/nvidia/lib:/usr/local/nvidia/lib64 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    NUMPY_MADVISE_HUGEPAGE=0 \
+    PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+WORKDIR /opt/sglang
+CMD ["python", "-m", "sglang.multimodal_gen.runtime.wan21_vsr.cli", "--help"]

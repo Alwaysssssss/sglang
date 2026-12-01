@@ -1,0 +1,53 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg aria-labelledby="title desc" font-family="Inter, 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 660" width="960" height="660" role="img">
+  <title id="title">Wan2.1 VSR DiT 去噪主干</title>
+  <desc id="desc">每次前向预测一个 9-latent 窗口的速度场，模型宽度为 5120。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#53667c" />
+    </marker>
+  </defs>
+  <rect width="960" height="660" fill="#fbfcfe" />
+  <text x="24" y="37" fill="#18314b" font-size="25" font-weight="700">Wan2.1 VSR DiT 去噪主干</text>
+  <text x="24" y="65" fill="#18314b" font-size="15" font-weight="400">每次前向预测一个 9-latent 窗口的速度场，模型宽度为 5120。</text>
+  <rect x="24" y="92" width="544" height="96" rx="10" fill="#edf7f4" stroke="#3b8272" />
+  <text x="39" y="122" fill="#18314b" font-size="18" font-weight="650">视频输入 → Patch embedding</text>
+  <text x="39" y="148" fill="#18314b" font-size="15" font-weight="400">当前状态 x（16）＋ 历史 mask（4）＋ 条件 y（16）按通道拼接。</text>
+  <text x="39" y="172" fill="#18314b" font-size="15" font-weight="400">1 × 2 × 2 卷积将 36 通道视频映为 [B, S, 5120]。</text>
+  <polyline points="296.0,188 296.0,210" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+  <rect x="24" y="210" width="544" height="96" rx="10" fill="#edf3fc" stroke="#5276a5" />
+  <text x="39" y="240" fill="#18314b" font-size="18" font-weight="650">① 视频自注意力</text>
+  <text x="39" y="266" fill="#18314b" font-size="15" font-weight="400">逐帧调制 → Q/K 加 3D RoPE → 稀疏注意力 → 门控残差。</text>
+  <text x="39" y="290" fill="#18314b" font-size="15" font-weight="400">40 层中有 8 层稀疏全局注意力，32 层 STA 加池化全局 K/V。</text>
+  <polyline points="296.0,306 296.0,328" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+  <rect x="24" y="328" width="544" height="96" rx="10" fill="#edf3fc" stroke="#5276a5" />
+  <text x="39" y="358" fill="#18314b" font-size="18" font-weight="650">② 图文交叉注意力</text>
+  <text x="39" y="384" fill="#18314b" font-size="15" font-weight="400">同一组视频 Q 分别查询图像和文本 K/V，</text>
+  <text x="39" y="408" fill="#18314b" font-size="15" font-weight="400">两路各做 softmax，结果相加后做输出投影并加残差。</text>
+  <polyline points="296.0,424 296.0,446" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+  <rect x="24" y="446" width="544" height="72" rx="10" fill="#edf3fc" stroke="#5276a5" />
+  <text x="39" y="476" fill="#18314b" font-size="18" font-weight="650">③ 前馈网络</text>
+  <text x="39" y="502" fill="#18314b" font-size="15" font-weight="400">逐帧调制 → FFN（5120 → 13824 → 5120）→ 门控残差。</text>
+  <polyline points="296.0,518 296.0,540" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+  <rect x="24" y="540" width="544" height="96" rx="10" fill="#edf3fc" stroke="#5276a5" />
+  <text x="39" y="570" fill="#18314b" font-size="18" font-weight="650">输出头 → Unpatchify</text>
+  <text x="39" y="596" fill="#18314b" font-size="15" font-weight="400">时间调制 LayerNorm → Linear（5120 → 64）→ 重排。</text>
+  <text x="39" y="620" fill="#18314b" font-size="15" font-weight="400">输出速度 v [B, 16, 9, h, w]，与当前状态的网格对齐。</text>
+  <rect x="601" y="92" width="335" height="96" rx="10" fill="#faf3e6" stroke="#a47b38" />
+  <text x="616" y="122" fill="#18314b" font-size="18" font-weight="650">逐帧 timestep</text>
+  <text x="616" y="148" fill="#18314b" font-size="15" font-weight="400">时间嵌入调制 ①、③ 及输出头。</text>
+  <text x="616" y="172" fill="#18314b" font-size="15" font-weight="400">历史帧为 0，其余帧取当前步时间。</text>
+  <rect x="601" y="328" width="335" height="96" rx="10" fill="#faf3e6" stroke="#a47b38" />
+  <text x="616" y="358" fill="#18314b" font-size="18" font-weight="650">本窗图文条件</text>
+  <text x="616" y="384" fill="#18314b" font-size="15" font-weight="400">257 个 CLIP + 512 个 UMT5 token。</text>
+  <text x="616" y="408" fill="#18314b" font-size="15" font-weight="400">投影后共用宽度 5120。</text>
+  <polyline points="601,363 568,363" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+  <rect x="601" y="446" width="335" height="72" rx="10" fill="#edf3fc" stroke="#5276a5" />
+  <text x="616" y="476" fill="#18314b" font-size="18" font-weight="650">Transformer Block × 40</text>
+  <text x="616" y="502" fill="#18314b" font-size="15" font-weight="400">每层依次执行 ① → ② → ③。</text>
+  <rect x="601" y="540" width="335" height="96" rx="10" fill="#edf7f4" stroke="#3b8272" />
+  <text x="616" y="570" fill="#18314b" font-size="18" font-weight="650">外层 Euler 采样</text>
+  <text x="616" y="596" fill="#18314b" font-size="15" font-weight="400">按速度更新 x，每窗共调用 DiT 三次。</text>
+  <text x="616" y="620" fill="#18314b" font-size="15" font-weight="400">最后保留历史尾部，新增部分送 VAE。</text>
+  <polyline points="568,575 601,575" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+</svg>

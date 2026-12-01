@@ -43,6 +43,7 @@ from sglang.multimodal_gen.runtime.entrypoints.openai.storage import (
     RequestCloudStorage,
     apply_object_key_prefix,
     cloud_storage,
+    content_type_for_path,
     is_cos_storage_config,
     normalize_object_key,
 )
@@ -1517,7 +1518,8 @@ async def download_video_content(
     if not file_path or not os.path.exists(file_path):
         raise HTTPException(status_code=404, detail="Generation is still in-progress")
 
-    media_type = "video/mp4"  # default variant
     return FileResponse(
-        path=file_path, media_type=media_type, filename=os.path.basename(file_path)
+        path=file_path,
+        media_type=content_type_for_path(file_path),
+        filename=os.path.basename(file_path),
     )

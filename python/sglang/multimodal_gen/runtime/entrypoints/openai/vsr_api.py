@@ -113,6 +113,16 @@ async def _dispatch_vsr(job_id, batch, **kwargs):
 @router.post("/restorations")
 async def create_video_restoration(request: Request):
     server_args = get_global_server_args()
+    from sglang.multimodal_gen.configs.pipeline_configs.wan21_vsr import (
+        Wan21VSRPipelineConfig,
+    )
+
+    if isinstance(server_args.pipeline_config, Wan21VSRPipelineConfig):
+        from sglang.multimodal_gen.runtime.entrypoints.openai.wan21_vsr_api import (
+            create_wan21_restoration,
+        )
+
+        return await create_wan21_restoration(request, server_args)
     if not isinstance(server_args.pipeline_config, WanVSRPipelineConfig):
         return {"code": 1, "message": "This endpoint requires WanVSRPipeline"}
     try:

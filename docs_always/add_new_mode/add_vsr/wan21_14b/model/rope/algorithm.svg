@@ -1,0 +1,108 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 1360" width="1120" height="1360" role="img" aria-labelledby="title desc" font-family="WenQuanYi Micro Hei, Noto Sans CJK SC, Microsoft YaHei, DejaVu Sans, sans-serif">
+  <title id="title">从三维坐标到一对通道的旋转</title>
+  <desc id="desc">示例网格按列优先变化的顺序展平。第八号 token 的三个坐标各选一段位置系数。宽度段第一对在复平面旋转两弧度。</desc>
+  <rect width="1120" height="1360" fill="#ffffff" />
+  <text x="40" y="34" fill="#14695f" font-size="16" font-weight="bold">WAN 2.1  /  14B VIDEO SUPER-RESOLUTION</text>
+  <text x="40" y="85" fill="#183047" font-size="35" font-weight="bold">从三维坐标到一对通道的旋转</text>
+  <text x="40" y="125" fill="#435b70" font-size="19" font-weight="normal">以单个 head 的 128 个实数通道为例。T、H、W 各自使用一组频率，并独立旋转相邻通道。</text>
+  <polyline points="40.00,146.00 1080.00,146.00" fill="none" stroke="#bfd0da" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <text x="40" y="187" fill="#435b70" font-size="17" font-weight="bold">01</text>
+  <text x="88" y="189" fill="#183047" font-size="22" font-weight="bold">head 内的 64 个二维平面</text>
+  <rect x="40" y="213" width="358" height="101" fill="#e9f6f1" stroke="#14695f" stroke-width="1.5" />
+  <text x="55" y="243" fill="#14695f" font-size="21" font-weight="bold">T  ·  时间</text>
+  <text x="55" y="275" fill="#183047" font-size="18" font-weight="normal">通道 0…43</text>
+  <text x="55" y="297" fill="#435b70" font-size="17" font-weight="normal">44 维  /  22 对</text>
+  <rect x="403" y="213" width="336" height="101" fill="#eaf3fa" stroke="#285d88" stroke-width="1.5" />
+  <text x="418" y="243" fill="#285d88" font-size="21" font-weight="bold">H  ·  行</text>
+  <text x="418" y="275" fill="#183047" font-size="18" font-weight="normal">通道 44…85</text>
+  <text x="418" y="297" fill="#435b70" font-size="17" font-weight="normal">42 维  /  21 对</text>
+  <rect x="744" y="213" width="336" height="101" fill="#fcf2e6" stroke="#8a5125" stroke-width="1.5" />
+  <text x="759" y="243" fill="#8a5125" font-size="21" font-weight="bold">W  ·  列</text>
+  <text x="759" y="275" fill="#183047" font-size="18" font-weight="normal">通道 86…127</text>
+  <text x="759" y="297" fill="#435b70" font-size="17" font-weight="normal">42 维  /  21 对</text>
+  <text x="40" y="354" fill="#183047" font-size="21" font-weight="normal">对于轴宽 d，通道对 k = 0…d/2−1 的频率 ωₖ = 10000^(−2k/d)，位置 p 对应角度 φ = p × ωₖ。</text>
+  <text x="40" y="387" fill="#435b70" font-size="18" font-weight="normal">每个 k 的 cos φ 和 sin φ 都各自重复两次，写入对应轴段的相邻两列。三个轴的 k 都从 0 开始。</text>
+  <polyline points="40.00,411.00 1080.00,411.00" fill="none" stroke="#bfd0da" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <text x="40" y="450" fill="#435b70" font-size="17" font-weight="bold">02</text>
+  <text x="88" y="452" fill="#183047" font-size="22" font-weight="bold">网格走一遍，按坐标拼出一行</text>
+  <text x="40" y="491" fill="#435b70" font-size="18" font-weight="normal">取 F × H × W = 2 × 2 × 3。索引从 0 开始。格内为展平行号 n = (f × H + h) × W + w。</text>
+  <text x="104" y="539" fill="#183047" font-size="20" font-weight="bold">帧 f = 0</text>
+  <text x="40" y="600" fill="#435b70" font-size="15" font-weight="normal">h=0</text>
+  <text x="94" y="564" fill="#435b70" font-size="15" font-weight="normal">w=0</text>
+  <rect x="83" y="580" width="62" height="37" fill="#f4f7f9" stroke="#bfd0da" stroke-width="1.4" />
+  <text x="104" y="603" fill="#435b70" font-size="20" font-weight="normal">0</text>
+  <text x="163" y="564" fill="#435b70" font-size="15" font-weight="normal">w=1</text>
+  <rect x="152" y="580" width="62" height="37" fill="#f4f7f9" stroke="#bfd0da" stroke-width="1.4" />
+  <text x="173" y="603" fill="#435b70" font-size="20" font-weight="normal">1</text>
+  <text x="232" y="564" fill="#435b70" font-size="15" font-weight="normal">w=2</text>
+  <rect x="221" y="580" width="62" height="37" fill="#f4f7f9" stroke="#bfd0da" stroke-width="1.4" />
+  <text x="242" y="603" fill="#435b70" font-size="20" font-weight="normal">2</text>
+  <text x="40" y="644" fill="#435b70" font-size="15" font-weight="normal">h=1</text>
+  <rect x="83" y="624" width="62" height="37" fill="#f4f7f9" stroke="#bfd0da" stroke-width="1.4" />
+  <text x="104" y="647" fill="#435b70" font-size="20" font-weight="normal">3</text>
+  <rect x="152" y="624" width="62" height="37" fill="#f4f7f9" stroke="#bfd0da" stroke-width="1.4" />
+  <text x="173" y="647" fill="#435b70" font-size="20" font-weight="normal">4</text>
+  <rect x="221" y="624" width="62" height="37" fill="#f4f7f9" stroke="#bfd0da" stroke-width="1.4" />
+  <text x="242" y="647" fill="#435b70" font-size="20" font-weight="normal">5</text>
+  <text x="379" y="539" fill="#183047" font-size="20" font-weight="bold">帧 f = 1</text>
+  <text x="315" y="600" fill="#435b70" font-size="15" font-weight="normal">h=0</text>
+  <text x="369" y="564" fill="#435b70" font-size="15" font-weight="normal">w=0</text>
+  <rect x="358" y="580" width="62" height="37" fill="#f4f7f9" stroke="#bfd0da" stroke-width="1.4" />
+  <text x="379" y="603" fill="#435b70" font-size="20" font-weight="normal">6</text>
+  <text x="438" y="564" fill="#435b70" font-size="15" font-weight="normal">w=1</text>
+  <rect x="427" y="580" width="62" height="37" fill="#f4f7f9" stroke="#bfd0da" stroke-width="1.4" />
+  <text x="448" y="603" fill="#435b70" font-size="20" font-weight="normal">7</text>
+  <text x="507" y="564" fill="#435b70" font-size="15" font-weight="normal">w=2</text>
+  <rect x="496" y="580" width="62" height="37" fill="#fcf2e6" stroke="#8a5125" stroke-width="2.3" />
+  <text x="517" y="603" fill="#8a5125" font-size="20" font-weight="bold">8</text>
+  <text x="315" y="644" fill="#435b70" font-size="15" font-weight="normal">h=1</text>
+  <rect x="358" y="624" width="62" height="37" fill="#f4f7f9" stroke="#bfd0da" stroke-width="1.4" />
+  <text x="379" y="647" fill="#435b70" font-size="20" font-weight="normal">9</text>
+  <rect x="427" y="624" width="62" height="37" fill="#f4f7f9" stroke="#bfd0da" stroke-width="1.4" />
+  <text x="448" y="647" fill="#435b70" font-size="20" font-weight="normal">10</text>
+  <rect x="496" y="624" width="62" height="37" fill="#f4f7f9" stroke="#bfd0da" stroke-width="1.4" />
+  <text x="517" y="647" fill="#435b70" font-size="20" font-weight="normal">11</text>
+  <polyline points="570.00,598.00 620.00,598.00" fill="none" stroke="#8a5125" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="611.00,602.35 620.00,598.00 611.00,593.65" fill="none" stroke="#8a5125" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="624" y="511" width="456" height="183" fill="#fcf2e6" stroke="#8a5125" stroke-width="1.5" />
+  <text x="642" y="545" fill="#8a5125" font-size="22" font-weight="bold">n = 8   →   (f,h,w) = (1,0,2)</text>
+  <text x="642" y="578" fill="#183047" font-size="18" font-weight="normal">T 段读取表的第 1 行，H 段取第 0 行，</text>
+  <text x="642" y="606" fill="#183047" font-size="18" font-weight="normal">W 段取第 2 行，按 T、H、W 拼接。</text>
+  <text x="642" y="634" fill="#183047" font-size="18" font-weight="normal">三轴首对的 ω₀ 都是 1，</text>
+  <text x="642" y="662" fill="#183047" font-size="18" font-weight="normal">得到的角度依次为 1、0、2 弧度。</text>
+  <polyline points="40.00,731.00 1080.00,731.00" fill="none" stroke="#bfd0da" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <text x="40" y="768" fill="#435b70" font-size="17" font-weight="bold">03</text>
+  <text x="88" y="770" fill="#183047" font-size="22" font-weight="bold">观察 W 段第一对通道（86、87）</text>
+  <text x="40" y="814" fill="#435b70" font-size="18" font-weight="normal">取输入 (x,y) = (1,0)，φ = 2 弧度。</text>
+  <polyline points="55.00,1009.00 439.00,1009.00" fill="none" stroke="#4d697d" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="430.00,1013.35 439.00,1009.00 430.00,1004.65" fill="none" stroke="#4d697d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <polyline points="237.00,1133.00 237.00,839.00" fill="none" stroke="#4d697d" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="241.35,848.00 237.00,839.00 232.65,848.00" fill="none" stroke="#4d697d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="432" y="1034" fill="#435b70" font-size="17" font-weight="normal">x</text>
+  <text x="248" y="854" fill="#435b70" font-size="17" font-weight="normal">y</text>
+  <polyline points="355.00,1009.00 354.86,1003.21 354.43,997.43 353.72,991.69 352.73,985.98 351.46,980.33 349.92,974.75 348.10,969.25 346.02,963.84 343.67,958.55 341.07,953.38 338.21,948.34 335.11,943.44 331.78,938.71 328.22,934.14 324.43,929.76 320.44,925.56 316.24,921.57 311.86,917.78 307.29,914.22 302.56,910.89 297.66,907.79 292.62,904.93 287.45,902.33 282.16,899.98 276.75,897.90 271.25,896.08 265.67,894.54 260.02,893.27 254.31,892.28 248.57,891.57 242.79,891.14 237.00,891.00 231.21,891.14 225.43,891.57 219.69,892.28 213.98,893.27 208.33,894.54 202.75,896.08 197.25,897.90 191.84,899.98 186.55,902.33 181.38,904.93 176.34,907.79 171.44,910.89 166.71,914.22 162.14,917.78 157.76,921.57 153.56,925.56 149.57,929.76 145.78,934.14 142.22,938.71 138.89,943.44 135.79,948.34 132.93,953.38 130.33,958.55 127.98,963.84 125.90,969.25 124.08,974.75 122.54,980.33 121.27,985.98 120.28,991.69 119.57,997.43 119.14,1003.21 119.00,1009.00 119.14,1014.79 119.57,1020.57 120.28,1026.31 121.27,1032.02 122.54,1037.67 124.08,1043.25 125.90,1048.75 127.98,1054.16 130.33,1059.45 132.93,1064.62 135.79,1069.66 138.89,1074.56 142.22,1079.29 145.78,1083.86 149.57,1088.24 153.56,1092.44 157.76,1096.43 162.14,1100.22 166.71,1103.78 171.44,1107.11 176.34,1110.21 181.38,1113.07 186.55,1115.67 191.84,1118.02 197.25,1120.10 202.75,1121.92 208.33,1123.46 213.98,1124.73 219.69,1125.72 225.43,1126.43 231.21,1126.86 237.00,1127.00 242.79,1126.86 248.57,1126.43 254.31,1125.72 260.02,1124.73 265.67,1123.46 271.25,1121.92 276.75,1120.10 282.16,1118.02 287.45,1115.67 292.62,1113.07 297.66,1110.21 302.56,1107.11 307.29,1103.78 311.86,1100.22 316.24,1096.43 320.44,1092.44 324.43,1088.24 328.22,1083.86 331.78,1079.29 335.11,1074.56 338.21,1069.66 341.07,1064.62 343.67,1059.45 346.02,1054.16 348.10,1048.75 349.92,1043.25 351.46,1037.67 352.73,1032.02 353.72,1026.31 354.43,1020.57 354.86,1014.79 355.00,1009.00" fill="none" stroke="#bfd0da" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="237.00,1009.00 355.00,1009.00" fill="none" stroke="#285d88" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="346.00,1013.35 355.00,1009.00 346.00,1004.65" fill="none" stroke="#285d88" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <polyline points="237.00,1009.00 187.89,901.70" fill="none" stroke="#8a5125" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="195.60,908.08 187.89,901.70 187.69,911.70" fill="none" stroke="#8a5125" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <polyline points="279.00,1009.00 278.79,1004.81 278.16,1000.66 277.12,996.59 275.68,992.64 273.86,988.86 271.66,985.29 269.12,981.94 266.26,978.87 263.11,976.10 259.69,973.66 256.05,971.57 252.22,969.85 248.23,968.53 244.14,967.61 239.97,967.11 235.77,967.02 231.59,967.35 227.46,968.10 223.42,969.26 219.52,970.81" fill="none" stroke="#8a5125" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="226.28,963.44 219.52,970.81 229.50,971.52" fill="none" stroke="#8a5125" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="271" y="941" fill="#8a5125" font-size="16" font-weight="normal">φ = 2</text>
+  <text x="58" y="882" fill="#8a5125" font-size="17" font-weight="bold">旋转后</text>
+  <text x="48" y="904" fill="#8a5125" font-size="16" font-weight="normal">(−0.416, 0.909)</text>
+  <text x="303" y="1035" fill="#285d88" font-size="16" font-weight="normal">输入 (1,0)</text>
+  <text x="494" y="852" fill="#67468a" font-size="23" font-weight="bold">相邻通道上的实数运算</text>
+  <text x="494" y="903" fill="#183047" font-size="24" font-weight="normal">x′ = x cos φ − y sin φ</text>
+  <text x="494" y="948" fill="#183047" font-size="24" font-weight="normal">y′ = x sin φ + y cos φ</text>
+  <text x="494" y="991" fill="#435b70" font-size="18" font-weight="normal">Q 和 K 的对应通道对各自执行一次。</text>
+  <text x="494" y="1022" fill="#435b70" font-size="18" font-weight="normal">其余 63 对依照各自的轴、坐标与频率计算。</text>
+  <text x="494" y="1061" fill="#67468a" font-size="17" font-weight="bold">等价复数写法</text>
+  <text x="494" y="1091" fill="#67468a" font-size="21" font-weight="normal">(x′ + i y′) = (x + i y) × exp(iφ)</text>
+  <polyline points="40.00,1150.00 1080.00,1150.00" fill="none" stroke="#bfd0da" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <text x="40" y="1189" fill="#435b70" font-size="17" font-weight="bold">04</text>
+  <text x="88" y="1191" fill="#183047" font-size="22" font-weight="bold">相对位移进入注意力分数</text>
+  <text x="40" y="1233" fill="#435b70" font-size="19" font-weight="normal">同一轴、同一频率上，Q 在位置 p，K 在位置 p′。有效旋转角为两者的角度差。</text>
+  <text x="40" y="1279" fill="#67468a" font-size="25" font-weight="normal">⟨R(pω) q, R(p′ω) k⟩ = qᵀ R((p′−p)ω) k</text>
+  <text x="40" y="1322" fill="#435b70" font-size="18" font-weight="normal">各轴、各通道对的贡献相加，形成一个 head 中该 Q、K 对的点积。</text>
+</svg>

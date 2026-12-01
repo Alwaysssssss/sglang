@@ -41,6 +41,7 @@ from sglang.multimodal_gen.configs.pipeline_configs import (
     WanT2V720PConfig,
     WanVideoEditPipelineConfig,
     WanVSRPipelineConfig,
+    Wan21VSRPipelineConfig,
     ZImagePipelineConfig,
 )
 from sglang.multimodal_gen.configs.pipeline_configs.base import PipelineConfig
@@ -118,6 +119,7 @@ from sglang.multimodal_gen.configs.sample.wan import (
 from sglang.multimodal_gen.configs.sample.videoedit_wan import (
     WanVideoEditSamplingParams,
 )
+from sglang.multimodal_gen.configs.sample.wan21_vsr import Wan21VSRSamplingParams
 from sglang.multimodal_gen.configs.sample.vsr import (
     WanVRSamplingParams,
 )
@@ -769,6 +771,10 @@ def _register_configs():
     register_configs(
         sampling_param_cls=WanVRSamplingParams,
         pipeline_config_cls=WanVSRPipelineConfig,
+    )
+    register_configs(
+        sampling_param_cls=Wan21VSRSamplingParams,
+        pipeline_config_cls=Wan21VSRPipelineConfig,
     )
     # MOVA
     register_configs(

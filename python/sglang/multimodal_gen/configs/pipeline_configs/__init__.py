@@ -67,7 +67,10 @@ __all__ = [
     "WanI2V720PConfig",
     "WanVideoEditPipelineConfig",
     "WanVSRPipelineConfig",
+    "Wan21VSRPipelineConfig",
     "SelfForcingWanT2V480PConfig",
     "ZImagePipelineConfig",
     "LTX2PipelineConfig",
 ]
+
+from sglang.multimodal_gen.configs.pipeline_configs.wan21_vsr import Wan21VSRPipelineConfig

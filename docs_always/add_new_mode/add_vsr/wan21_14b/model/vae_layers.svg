@@ -1,0 +1,95 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" font-family="Arial, 'Microsoft YaHei', sans-serif" width="1000" height="1031" viewBox="0 0 1000 1031">
+  <title id="title">Wan2.1 VAE · 编解码逐级对照</title>
+  <desc id="desc">两列分别自上向下读取。H、W 为补边后画布尺寸。空间尺寸标在对应级的重采样之后。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#465e78" />
+    </marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#fbfcfe" />
+  <g fill="none" stroke="#465e78" stroke-width="1.8">
+    <polyline points="257.5,185 257.5,207" marker-end="url(#arrow)" />
+    <polyline points="257.5,271 257.5,293" marker-end="url(#arrow)" />
+    <polyline points="257.5,357 257.5,379" marker-end="url(#arrow)" />
+    <polyline points="257.5,443 257.5,465" marker-end="url(#arrow)" />
+    <polyline points="257.5,529 257.5,551" marker-end="url(#arrow)" />
+    <polyline points="257.5,615 257.5,637" marker-end="url(#arrow)" />
+    <polyline points="257.5,701 257.5,723" marker-end="url(#arrow)" />
+    <polyline points="742.5,185 742.5,207" marker-end="url(#arrow)" />
+    <polyline points="742.5,271 742.5,293" marker-end="url(#arrow)" />
+    <polyline points="742.5,357 742.5,379" marker-end="url(#arrow)" />
+    <polyline points="742.5,443 742.5,465" marker-end="url(#arrow)" />
+    <polyline points="742.5,529 742.5,551" marker-end="url(#arrow)" />
+    <polyline points="742.5,615 742.5,637" marker-end="url(#arrow)" />
+    <polyline points="742.5,701 742.5,723" marker-end="url(#arrow)" />
+    <polyline points="148,883.0 210,893.0" marker-end="url(#arrow)" />
+    <polyline points="736,893.0 805,883.0" marker-end="url(#arrow)" />
+    <polyline points="89.0,905 89,981 248,981.0" marker-end="url(#arrow)" />
+    <polyline points="698,981.0 885,981 885.0,905" marker-end="url(#arrow)" />
+  </g>
+  <g>
+    <text x="30" y="36" fill="#193451" font-size="25" font-weight="700">Wan2.1 VAE · 编解码逐级对照</text>
+    <text x="30" y="65" fill="#193451" font-size="16" font-weight="400">两列分别自上向下读取。H、W 为补边后画布尺寸。空间尺寸标在对应级的重采样之后。</text>
+    <text x="30" y="103" fill="#193451" font-size="19" font-weight="700">编码器 · lq_stream</text>
+    <rect x="30" y="121" width="455" height="64" rx="8" fill="#e9f7f1" stroke="#438674" />
+    <text x="42" y="148" fill="#193451" font-size="17" font-weight="650">LQ 像素组 → 输入因果卷积</text>
+    <text x="42" y="171" fill="#193451" font-size="14" font-weight="400">RGB → 96 通道，首组 1 帧，后续每组 4 帧</text>
+    <rect x="30" y="207" width="455" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="42" y="234" fill="#193451" font-size="17" font-weight="650">Down 1 · ResBlock × 2，宽 96</text>
+    <text x="42" y="257" fill="#193451" font-size="14" font-weight="400">downsample2d → 96 通道，H/2 × W/2</text>
+    <rect x="30" y="293" width="455" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="42" y="320" fill="#193451" font-size="17" font-weight="650">Down 2 · ResBlock × 2，宽 192</text>
+    <text x="42" y="343" fill="#193451" font-size="14" font-weight="400">downsample3d → 192 通道，H/4 × W/4</text>
+    <rect x="30" y="379" width="455" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="42" y="406" fill="#193451" font-size="17" font-weight="650">Down 3 · ResBlock × 2，宽 384</text>
+    <text x="42" y="429" fill="#193451" font-size="14" font-weight="400">downsample3d → 384 通道，H/8 × W/8</text>
+    <rect x="30" y="465" width="455" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="42" y="492" fill="#193451" font-size="17" font-weight="650">Down 4 · ResBlock × 2，宽 384</text>
+    <text x="42" y="515" fill="#193451" font-size="14" font-weight="400">保持 H/8 × W/8</text>
+    <rect x="30" y="551" width="455" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="42" y="578" fill="#193451" font-size="17" font-weight="650">Mid · ResBlock → 空间注意力 → ResBlock</text>
+    <text x="42" y="601" fill="#193451" font-size="14" font-weight="400">单头注意力在每张 latent 网格上独立计算</text>
+    <rect x="30" y="637" width="455" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="42" y="664" fill="#193451" font-size="17" font-weight="650">RMSNorm → SiLU → 因果卷积 384 → 32</text>
+    <text x="42" y="687" fill="#193451" font-size="14" font-weight="400">quant_conv 1×1×1 → 分为 16 维均值和 16 维 logvar</text>
+    <rect x="30" y="723" width="455" height="64" rx="8" fill="#e9f7f1" stroke="#438674" />
+    <text x="42" y="750" fill="#193451" font-size="17" font-weight="650">取后验均值 → 逐通道标准化</text>
+    <text x="42" y="773" fill="#193451" font-size="14" font-weight="400">每组输出 [1, 16, 1, H/8, W/8]，送入 DiT</text>
+    <text x="515" y="103" fill="#193451" font-size="19" font-weight="700">解码器 · out_stream</text>
+    <rect x="515" y="121" width="455" height="64" rx="8" fill="#e9f7f1" stroke="#438674" />
+    <text x="527" y="148" fill="#193451" font-size="17" font-weight="650">本窗新增 SR latent → 逆标准化</text>
+    <text x="527" y="171" fill="#193451" font-size="14" font-weight="400">post_quant_conv 16 → 16，再经输入因果卷积 16 → 384</text>
+    <rect x="515" y="207" width="455" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="527" y="234" fill="#193451" font-size="17" font-weight="650">Mid · ResBlock → 空间注意力 → ResBlock</text>
+    <text x="527" y="257" fill="#193451" font-size="14" font-weight="400">保持 H/8 × W/8，跨窗延续 decoder 缓存</text>
+    <rect x="515" y="293" width="455" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="527" y="320" fill="#193451" font-size="17" font-weight="650">Up 1 · ResBlock × 3，宽 384</text>
+    <text x="527" y="343" fill="#193451" font-size="14" font-weight="400">upsample3d → 192 通道，H/4 × W/4</text>
+    <rect x="515" y="379" width="455" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="527" y="406" fill="#193451" font-size="17" font-weight="650">Up 2 · ResBlock × 3，宽 384</text>
+    <text x="527" y="429" fill="#193451" font-size="14" font-weight="400">upsample3d → 192 通道，H/2 × W/2</text>
+    <rect x="515" y="465" width="455" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="527" y="492" fill="#193451" font-size="17" font-weight="650">Up 3 · ResBlock × 3，宽 192</text>
+    <text x="527" y="515" fill="#193451" font-size="14" font-weight="400">upsample2d → 96 通道，H × W</text>
+    <rect x="515" y="551" width="455" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="527" y="578" fill="#193451" font-size="17" font-weight="650">Up 4 · ResBlock × 3，宽 96</text>
+    <text x="527" y="601" fill="#193451" font-size="14" font-weight="400">保持 H × W</text>
+    <rect x="515" y="637" width="455" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="527" y="664" fill="#193451" font-size="17" font-weight="650">RMSNorm → SiLU → 3×3×3 因果卷积</text>
+    <text x="527" y="687" fill="#193451" font-size="14" font-weight="400">96 → 3 通道 RGB，裁回有效时间和空间范围</text>
+    <rect x="515" y="723" width="455" height="64" rx="8" fill="#e9f7f1" stroke="#438674" />
+    <text x="527" y="750" fill="#193451" font-size="17" font-weight="650">连续像素流</text>
+    <text x="527" y="773" fill="#193451" font-size="14" font-weight="400">整条流首个 latent 还原 1 帧，此后每个还原 4 帧</text>
+    <text x="30" y="839" fill="#193451" font-size="20" font-weight="700">ResBlock 内部</text>
+    <rect x="30" y="861" width="118" height="44" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="42" y="888" fill="#193451" font-size="17" font-weight="650">输入 x</text>
+    <rect x="210" y="861" width="526" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="222" y="888" fill="#193451" font-size="17" font-weight="650">RMSNorm → SiLU → 因果卷积，执行两次</text>
+    <text x="222" y="911" fill="#193451" font-size="14" font-weight="400">每次 3×3×3 因果卷积从该层缓存读取过去时间片</text>
+    <rect x="805" y="861" width="160" height="44" rx="8" fill="#fcf3dd" stroke="#ac8432" />
+    <text x="817" y="888" fill="#193451" font-size="17" font-weight="650">相加 → 输出</text>
+    <rect x="248" y="959" width="450" height="44" rx="8" fill="#e9f7f1" stroke="#438674" />
+    <text x="260" y="986" fill="#193451" font-size="17" font-weight="650">捷径 · 通道变化时经 1×1×1 卷积对齐</text>
+  </g>
+</svg>

@@ -1,0 +1,79 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" font-family="Arial, 'Microsoft YaHei', sans-serif" width="1000" height="1230" viewBox="0 0 1000 1230">
+  <title id="title">UMT5-XXL · 单层展开与门控前馈</title>
+  <desc id="desc">蓝色为网络运算，金色为分支汇合。左侧长线传递残差。图中 Encoder Block 共执行 24 次。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#465e78" />
+    </marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#fbfcfe" />
+  <g fill="none" stroke="#465e78" stroke-width="1.8">
+    <polyline points="500.0,151 500.0,174" marker-end="url(#arrow)" />
+    <polyline points="500.0,238 500.0,261" marker-end="url(#arrow)" />
+    <polyline points="500.0,325 500.0,347" marker-end="url(#arrow)" />
+    <polyline points="500.0,391 500.0,409 289.0,409 289.0,430" marker-end="url(#arrow)" />
+    <polyline points="500.0,391 500.0,409 500.0,409 500.0,430" marker-end="url(#arrow)" />
+    <polyline points="500.0,391 500.0,409 711.0,409 711.0,430" marker-end="url(#arrow)" />
+    <polyline points="289.0,494 289.0,518 500.0,518 500.0,545" marker-end="url(#arrow)" />
+    <polyline points="500.0,494 500.0,518 500.0,518 500.0,545" marker-end="url(#arrow)" />
+    <polyline points="711.0,494 711.0,518 500.0,518 500.0,545" marker-end="url(#arrow)" />
+    <polyline points="500.0,609 500.0,631" marker-end="url(#arrow)" />
+    <polyline points="500.0,675 500.0,702" marker-end="url(#arrow)" />
+    <polyline points="263,293.0 118,293.0 118,653.0 263,653.0" marker-end="url(#arrow)" />
+    <polyline points="500.0,746 500.0,797 326.5,797 326.5,818" marker-end="url(#arrow)" />
+    <polyline points="500.0,746 500.0,797 673.5,797 673.5,818" marker-end="url(#arrow)" />
+    <polyline points="326.5,882 326.5,908 500.0,908 500.0,929" marker-end="url(#arrow)" />
+    <polyline points="673.5,882 673.5,908 500.0,908 500.0,929" marker-end="url(#arrow)" />
+    <polyline points="500.0,973 500.0,998" marker-end="url(#arrow)" />
+    <polyline points="500.0,1042 500.0,1067" marker-end="url(#arrow)" />
+    <polyline points="263,653.0 102,653.0 102,1089.0 263,1089.0" marker-end="url(#arrow)" />
+    <polyline points="500.0,1111 500.0,1138" marker-end="url(#arrow)" />
+  </g>
+  <g>
+    <text x="30" y="36" fill="#193451" font-size="25" font-weight="700">UMT5-XXL · 单层展开与门控前馈</text>
+    <text x="30" y="65" fill="#193451" font-size="16" font-weight="400">蓝色为网络运算，金色为分支汇合。左侧长线传递残差。图中 Encoder Block 共执行 24 次。</text>
+    <rect x="263" y="87" width="474" height="64" rx="8" fill="#e9f7f1" stroke="#438674" />
+    <text x="275" y="114" fill="#193451" font-size="17" font-weight="650">固定 prompt → Tokenizer</text>
+    <text x="275" y="137" fill="#193451" font-size="14" font-weight="400">input_ids、attention_mask ∈ [1, 512]</text>
+    <rect x="263" y="174" width="474" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="275" y="201" fill="#193451" font-size="17" font-weight="650">Embedding · 256384 × 4096</text>
+    <text x="275" y="224" fill="#193451" font-size="14" font-weight="400">查表得到 512 个位置的 4096 维表示</text>
+    <rect x="263" y="261" width="474" height="64" rx="8" fill="#e9f7f1" stroke="#438674" />
+    <text x="275" y="288" fill="#193451" font-size="17" font-weight="650">Encoder Block 输入 x</text>
+    <text x="275" y="311" fill="#193451" font-size="14" font-weight="400">每层保持 [1, 512, 4096]</text>
+    <rect x="263" y="347" width="474" height="44" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="275" y="374" fill="#193451" font-size="17" font-weight="650">RMSNorm</text>
+    <rect x="263" y="545" width="474" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="275" y="572" fill="#193451" font-size="17" font-weight="650">双向自注意力 → 输出投影</text>
+    <text x="275" y="595" fill="#193451" font-size="14" font-weight="400">softmax(QKᵀ + 相对位置偏置 + mask) V；32 个相对距离桶</text>
+    <rect x="263" y="631" width="474" height="44" rx="8" fill="#fcf3dd" stroke="#ac8432" />
+    <text x="275" y="658" fill="#193451" font-size="17" font-weight="650">残差相加 · u = x + attention</text>
+    <rect x="263" y="702" width="474" height="44" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="275" y="729" fill="#193451" font-size="17" font-weight="650">RMSNorm</text>
+    <rect x="263" y="929" width="474" height="44" rx="8" fill="#fcf3dd" stroke="#ac8432" />
+    <text x="275" y="956" fill="#193451" font-size="17" font-weight="650">逐元素乘 · GELU(wi_0) ⊙ wi_1</text>
+    <rect x="263" y="998" width="474" height="44" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="275" y="1025" fill="#193451" font-size="17" font-weight="650">wo · 10240 → 4096</text>
+    <rect x="263" y="1067" width="474" height="44" rx="8" fill="#fcf3dd" stroke="#ac8432" />
+    <text x="275" y="1094" fill="#193451" font-size="17" font-weight="650">残差相加 · 下一层输入 = u + FFN</text>
+    <rect x="263" y="1138" width="474" height="64" rx="8" fill="#e9f7f1" stroke="#438674" />
+    <text x="275" y="1165" fill="#193451" font-size="17" font-weight="650">第 24 层后 → RMSNorm → 缓存文本投影</text>
+    <text x="275" y="1188" fill="#193451" font-size="12" font-weight="400">保留有效位并补零，再经 DiT 的 Linear → GELU → Linear 到 5120 维</text>
+    <rect x="193" y="430" width="192" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="205" y="457" fill="#193451" font-size="17" font-weight="650">Q 线性投影</text>
+    <text x="205" y="480" fill="#193451" font-size="14" font-weight="400">64 头 × 64 维</text>
+    <rect x="404" y="430" width="192" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="416" y="457" fill="#193451" font-size="17" font-weight="650">K 线性投影</text>
+    <text x="416" y="480" fill="#193451" font-size="14" font-weight="400">64 头 × 64 维</text>
+    <rect x="615" y="430" width="192" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="627" y="457" fill="#193451" font-size="17" font-weight="650">V 线性投影</text>
+    <text x="627" y="480" fill="#193451" font-size="14" font-weight="400">64 头 × 64 维</text>
+    <rect x="184" y="818" width="285" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="196" y="845" fill="#193451" font-size="17" font-weight="650">wi_0 → GELU</text>
+    <text x="196" y="868" fill="#193451" font-size="14" font-weight="400">4096 → 10240</text>
+    <rect x="531" y="818" width="285" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="543" y="845" fill="#193451" font-size="17" font-weight="650">wi_1</text>
+    <text x="543" y="868" fill="#193451" font-size="14" font-weight="400">4096 → 10240</text>
+  </g>
+</svg>

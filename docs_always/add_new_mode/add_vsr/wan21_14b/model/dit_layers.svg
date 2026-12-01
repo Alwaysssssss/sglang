@@ -1,0 +1,89 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" font-family="Arial, 'Microsoft YaHei', sans-serif" width="1000" height="1325" viewBox="0 0 1000 1325">
+  <title id="title">Wan 14B DiT · 一个窗口、一个 block、一次速度预测</title>
+  <desc id="desc">F = 9，h、w 为 latent 高宽，S = F × (h/2) × (w/2)。左侧折线传递视频残差。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#465e78" />
+    </marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#fbfcfe" />
+  <g fill="none" stroke="#465e78" stroke-width="1.8">
+    <polyline points="870.0,238 870.0,263" marker-end="url(#arrow)" />
+    <polyline points="753,295.0 737,300.0" marker-end="url(#arrow)" />
+    <polyline points="500.0,155 500.0,180" marker-end="url(#arrow)" />
+    <polyline points="500.0,244 500.0,268" marker-end="url(#arrow)" />
+    <polyline points="500.0,332 500.0,348 320.0,348 320.0,371" marker-end="url(#arrow)" />
+    <polyline points="500.0,332 500.0,348 745.0,348 745.0,371" marker-end="url(#arrow)" />
+    <polyline points="320.0,435 320.0,454 500.0,454 500.0,475" marker-end="url(#arrow)" />
+    <polyline points="745.0,435 745.0,454 500.0,454 500.0,475" marker-end="url(#arrow)" />
+    <polyline points="500.0,539 500.0,560" marker-end="url(#arrow)" />
+    <polyline points="500.0,604 500.0,627" marker-end="url(#arrow)" />
+    <polyline points="263,212.0 95,212.0 95,582.0 263,582.0" marker-end="url(#arrow)" />
+    <polyline points="500.0,691 500.0,713 325.0,713 325.0,736" marker-end="url(#arrow)" />
+    <polyline points="500.0,691 500.0,713 717.0,713 717.0,736" marker-end="url(#arrow)" />
+    <polyline points="325.0,800 325.0,821 500.0,821 500.0,845" marker-end="url(#arrow)" />
+    <polyline points="717.0,800 717.0,821 500.0,821 500.0,845" marker-end="url(#arrow)" />
+    <polyline points="500.0,889 500.0,916" marker-end="url(#arrow)" />
+    <polyline points="500.0,960 500.0,986" marker-end="url(#arrow)" />
+    <polyline points="500.0,1050 500.0,1073" marker-end="url(#arrow)" />
+    <polyline points="500.0,1117 500.0,1146" marker-end="url(#arrow)" />
+    <polyline points="500.0,1210 500.0,1233" marker-end="url(#arrow)" />
+    <polyline points="263,582.0 81,582.0 81,938.0 263,938.0" marker-end="url(#arrow)" />
+    <polyline points="263,938.0 95,938.0 95,1095.0 263,1095.0" marker-end="url(#arrow)" />
+  </g>
+  <g>
+    <text x="30" y="36" fill="#193451" font-size="25" font-weight="700">Wan 14B DiT · 一个窗口、一个 block、一次速度预测</text>
+    <text x="30" y="65" fill="#193451" font-size="16" font-weight="400">F = 9，h、w 为 latent 高宽，S = F × (h/2) × (w/2)。左侧折线传递视频残差。</text>
+    <rect x="263" y="91" width="474" height="64" rx="8" fill="#e9f7f1" stroke="#438674" />
+    <text x="275" y="118" fill="#193451" font-size="17" font-weight="650">沿通道拼接 x、mask、y → 36 通道</text>
+    <text x="275" y="141" fill="#193451" font-size="14" font-weight="400">Conv3d 核与步幅 (1,2,2)，展平为 [1, S, 5120]</text>
+    <rect x="263" y="180" width="474" height="64" rx="8" fill="#e9f7f1" stroke="#438674" />
+    <text x="275" y="207" fill="#193451" font-size="17" font-weight="650">Transformer Block 输入 x · 共 40 层</text>
+    <text x="275" y="230" fill="#193451" font-size="14" font-weight="400">40 头 × 128 维，每层保持视频 token 数和宽度</text>
+    <rect x="263" y="268" width="474" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="275" y="295" fill="#193451" font-size="17" font-weight="650">LayerNorm → 逐帧 scale / shift → Q、K、V</text>
+    <text x="275" y="318" fill="#193451" font-size="14" font-weight="400">Q/K 做 RMSNorm，分头后施加 3D RoPE（时、行、列 44/42/42）</text>
+    <rect x="136" y="371" width="368" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="148" y="398" fill="#193451" font-size="17" font-weight="650">层号 0、5、…、35 · 稀疏全局</text>
+    <text x="148" y="421" fill="#193451" font-size="14" font-weight="400">每头以块均值选约 10% 键块，保留自身块</text>
+    <rect x="527" y="371" width="436" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="539" y="398" fill="#193451" font-size="17" font-weight="650">其他 32 层 · STA + 池化全局 K/V</text>
+    <text x="539" y="421" fill="#193451" font-size="14" font-weight="400">跨帧读取 3×3 邻域 tile，并附加 10×10 空间池化的 K/V</text>
+    <rect x="263" y="475" width="474" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="275" y="502" fill="#193451" font-size="17" font-weight="650">选定的自注意力 → 输出投影</text>
+    <text x="275" y="525" fill="#193451" font-size="14" font-weight="400">按层号选择上面一条路径</text>
+    <rect x="263" y="560" width="474" height="44" rx="8" fill="#fcf3dd" stroke="#ac8432" />
+    <text x="275" y="587" fill="#193451" font-size="17" font-weight="650">u = x + gate × 自注意力输出</text>
+    <rect x="263" y="627" width="474" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="275" y="654" fill="#193451" font-size="17" font-weight="650">LayerNorm(u) → 视频 Q</text>
+    <text x="275" y="677" fill="#193451" font-size="14" font-weight="400">同一组 Q 分别查询两种上下文</text>
+    <rect x="150" y="736" width="350" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="162" y="763" fill="#193451" font-size="17" font-weight="650">257 个 CLIP token → 独立 K/V</text>
+    <text x="162" y="786" fill="#193451" font-size="14" font-weight="400">图像注意力 Aᵢ = softmax(QKᵢᵀ / √128) Vᵢ</text>
+    <rect x="526" y="736" width="382" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="538" y="763" fill="#193451" font-size="17" font-weight="650">512 个 UMT5 token → 独立 K/V</text>
+    <text x="538" y="786" fill="#193451" font-size="14" font-weight="400">文本注意力 Aₜ = softmax(QKₜᵀ / √128) Vₜ</text>
+    <rect x="263" y="845" width="474" height="44" rx="8" fill="#fcf3dd" stroke="#ac8432" />
+    <text x="275" y="872" fill="#193451" font-size="17" font-weight="650">Aᵢ + Aₜ → 共用输出投影</text>
+    <rect x="263" y="916" width="474" height="44" rx="8" fill="#fcf3dd" stroke="#ac8432" />
+    <text x="275" y="943" fill="#193451" font-size="17" font-weight="650">z = u + 交叉注意力输出</text>
+    <rect x="263" y="986" width="474" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="275" y="1013" fill="#193451" font-size="17" font-weight="650">LayerNorm → 逐帧 scale / shift → FFN</text>
+    <text x="275" y="1036" fill="#193451" font-size="14" font-weight="400">5120 → 13824 → GELU → 5120</text>
+    <rect x="263" y="1073" width="474" height="44" rx="8" fill="#fcf3dd" stroke="#ac8432" />
+    <text x="275" y="1100" fill="#193451" font-size="17" font-weight="650">下一层输入 = z + gate × FFN 输出</text>
+    <rect x="263" y="1146" width="474" height="64" rx="8" fill="#e9f7f1" stroke="#438674" />
+    <text x="275" y="1173" fill="#193451" font-size="16" font-weight="650">第 40 层后 → 调制 LayerNorm → Linear 5120 → 64</text>
+    <text x="275" y="1196" fill="#193451" font-size="14" font-weight="400">每 token 重排为 1 × 2 × 2 × 16，输出 v [1, 16, 9, h, w]</text>
+    <rect x="263" y="1233" width="474" height="64" rx="8" fill="#e9f7f1" stroke="#438674" />
+    <text x="275" y="1260" fill="#193451" font-size="17" font-weight="650">外层 Euler 以 v 更新 x，同窗共调用 DiT 三次</text>
+    <text x="275" y="1283" fill="#193451" font-size="14" font-weight="400">待恢复帧的 timestep 依次为 600、300、150，历史帧恒为 0</text>
+    <rect x="753" y="174" width="234" height="64" rx="8" fill="#e9f7f1" stroke="#438674" />
+    <text x="765" y="201" fill="#193451" font-size="17" font-weight="650">逐帧扩散时间</text>
+    <text x="765" y="224" fill="#193451" font-size="14" font-weight="400">256 维正弦嵌入 → 时间 MLP</text>
+    <rect x="753" y="263" width="234" height="64" rx="8" fill="#e9f7f1" stroke="#438674" />
+    <text x="765" y="290" fill="#193451" font-size="14" font-weight="650">产生 shift / scale / gate</text>
+    <text x="765" y="313" fill="#193451" font-size="14" font-weight="400">每层两组三元参数，按帧广播</text>
+  </g>
+</svg>

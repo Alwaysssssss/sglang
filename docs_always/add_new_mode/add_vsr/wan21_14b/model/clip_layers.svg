@@ -1,0 +1,72 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" font-family="Arial, 'Microsoft YaHei', sans-serif" width="1000" height="1026" viewBox="0 0 1000 1026">
+  <title id="title">CLIP ViT-H/14 · Patch 序列与视觉特征取层</title>
+  <desc id="desc">每个位置保留 1280 维。图中 ViT Block 含两条残差连接，完整视觉编码器共运行 32 个 block。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#465e78" />
+    </marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#fbfcfe" />
+  <g fill="none" stroke="#465e78" stroke-width="1.8">
+    <polyline points="500.0,151 500.0,174" marker-end="url(#arrow)" />
+    <polyline points="500.0,238 500.0,261" marker-end="url(#arrow)" />
+    <polyline points="500.0,325 500.0,347" marker-end="url(#arrow)" />
+    <polyline points="500.0,391 500.0,409 289.0,409 289.0,430" marker-end="url(#arrow)" />
+    <polyline points="500.0,391 500.0,409 500.0,409 500.0,430" marker-end="url(#arrow)" />
+    <polyline points="500.0,391 500.0,409 711.0,409 711.0,430" marker-end="url(#arrow)" />
+    <polyline points="289.0,494 289.0,518 500.0,518 500.0,545" marker-end="url(#arrow)" />
+    <polyline points="500.0,494 500.0,518 500.0,518 500.0,545" marker-end="url(#arrow)" />
+    <polyline points="711.0,494 711.0,518 500.0,518 500.0,545" marker-end="url(#arrow)" />
+    <polyline points="500.0,609 500.0,631" marker-end="url(#arrow)" />
+    <polyline points="500.0,675 500.0,702" marker-end="url(#arrow)" />
+    <polyline points="263,293.0 118,293.0 118,653.0 263,653.0" marker-end="url(#arrow)" />
+    <polyline points="500.0,746 500.0,774" marker-end="url(#arrow)" />
+    <polyline points="500.0,838 500.0,861" marker-end="url(#arrow)" />
+    <polyline points="263,653.0 102,653.0 102,883.0 263,883.0" marker-end="url(#arrow)" />
+    <polyline points="500.0,905 500.0,934" marker-end="url(#arrow)" />
+    <polyline points="737,883.0 753,893.0" marker-end="url(#arrow)" />
+  </g>
+  <g>
+    <text x="30" y="36" fill="#193451" font-size="25" font-weight="700">CLIP ViT-H/14 · Patch 序列与视觉特征取层</text>
+    <text x="30" y="65" fill="#193451" font-size="16" font-weight="400">每个位置保留 1280 维。图中 ViT Block 含两条残差连接，完整视觉编码器共运行 32 个 block。</text>
+    <rect x="263" y="87" width="474" height="64" rx="8" fill="#e9f7f1" stroke="#438674" />
+    <text x="275" y="114" fill="#193451" font-size="17" font-weight="650">本窗起点 LQ 帧 → RGB 预处理</text>
+    <text x="275" y="137" fill="#193451" font-size="14" font-weight="400">缩放、归一化 → [1, 3, 224, 224]，FP32</text>
+    <rect x="263" y="174" width="474" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="275" y="201" fill="#193451" font-size="17" font-weight="650">Conv2d · 核与步幅均为 14</text>
+    <text x="275" y="224" fill="#193451" font-size="13" font-weight="400">16 × 16 个 patch → 展平 → 前置 CLS → 加位置嵌入 → LayerNorm</text>
+    <rect x="263" y="261" width="474" height="64" rx="8" fill="#e9f7f1" stroke="#438674" />
+    <text x="275" y="288" fill="#193451" font-size="17" font-weight="650">ViT Block 输入 x</text>
+    <text x="275" y="311" fill="#193451" font-size="14" font-weight="400">序列 [1, 257, 1280]，含 1 个 CLS 和 256 个空间位置</text>
+    <rect x="263" y="347" width="474" height="44" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="275" y="374" fill="#193451" font-size="17" font-weight="650">LayerNorm 1</text>
+    <rect x="263" y="545" width="474" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="275" y="572" fill="#193451" font-size="17" font-weight="650">多头自注意力 → 合并头 → 输出投影</text>
+    <text x="275" y="595" fill="#193451" font-size="14" font-weight="400">softmax(QKᵀ / √80) V；每个位置可读取整张图的序列</text>
+    <rect x="263" y="631" width="474" height="44" rx="8" fill="#fcf3dd" stroke="#ac8432" />
+    <text x="275" y="658" fill="#193451" font-size="17" font-weight="650">残差相加 · u = x + attention</text>
+    <rect x="263" y="702" width="474" height="44" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="275" y="729" fill="#193451" font-size="17" font-weight="650">LayerNorm 2</text>
+    <rect x="263" y="774" width="474" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="275" y="801" fill="#193451" font-size="17" font-weight="650">逐位置 MLP</text>
+    <text x="275" y="824" fill="#193451" font-size="14" font-weight="400">Linear 1280 → 5120 → GELU → Linear 5120 → 1280</text>
+    <rect x="263" y="861" width="474" height="44" rx="8" fill="#fcf3dd" stroke="#ac8432" />
+    <text x="275" y="888" fill="#193451" font-size="17" font-weight="650">残差相加 · 下一层输入 = u + MLP</text>
+    <rect x="263" y="934" width="474" height="64" rx="8" fill="#e9f7f1" stroke="#438674" />
+    <text x="275" y="961" fill="#193451" font-size="17" font-weight="650">从第 31 个 block 的输出取全部 257 个位置</text>
+    <text x="275" y="984" fill="#193451" font-size="14" font-weight="400">转 BF16 → DiT 图像投影（LayerNorm → FFN → LayerNorm）</text>
+    <rect x="193" y="430" width="192" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="205" y="457" fill="#193451" font-size="17" font-weight="650">Q 线性投影</text>
+    <text x="205" y="480" fill="#193451" font-size="14" font-weight="400">16 头 × 80 维</text>
+    <rect x="404" y="430" width="192" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="416" y="457" fill="#193451" font-size="17" font-weight="650">K 线性投影</text>
+    <text x="416" y="480" fill="#193451" font-size="14" font-weight="400">16 头 × 80 维</text>
+    <rect x="615" y="430" width="192" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="627" y="457" fill="#193451" font-size="17" font-weight="650">V 线性投影</text>
+    <text x="627" y="480" fill="#193451" font-size="14" font-weight="400">16 头 × 80 维</text>
+    <rect x="753" y="861" width="233" height="64" rx="8" fill="#eaf2fc" stroke="#6489ae" />
+    <text x="765" y="888" fill="#193451" font-size="17" font-weight="650">第 32 个 block</text>
+    <text x="765" y="911" fill="#193451" font-size="14" font-weight="400">完整前向继续执行至末层</text>
+  </g>
+</svg>
