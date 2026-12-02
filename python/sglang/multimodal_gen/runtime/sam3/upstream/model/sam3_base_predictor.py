@@ -440,6 +440,10 @@ class Sam3BasePredictor:
             # per-frame slots, so they don't need separate handling.
             state = session.get("state")
             if isinstance(state, dict):
+                frames = getattr(state.get("input_batch"), "img_batch", None)
+                if hasattr(frames, "close"):
+                    frames.close()
+                del frames
                 state.clear()
             session.clear()
             del session

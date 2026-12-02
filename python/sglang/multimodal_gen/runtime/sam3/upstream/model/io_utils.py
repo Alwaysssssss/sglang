@@ -615,16 +615,22 @@ class AsyncVideoFileLoaderWithTorchCodec:
 
         # items in `self._images` will be loaded asynchronously
         self.images_loaded = [False] * self.num_frames
-        self.images = torch.zeros(
-            self.num_frames,
-            3,
-            self.image_size,
-            self.image_size,
-            dtype=torch.float16,
-            device=self.out_device,
-        )
+        if offload_video_to_cpu:
+            # Publish complete frames individually. A short request can start
+            # without touching a full video's worth of host pages.
+            self.images = [None] * self.num_frames
+        else:
+            self.images = torch.zeros(
+                self.num_frames,
+                3,
+                self.image_size,
+                self.image_size,
+                dtype=torch.float16,
+                device=self.out_device,
+            )
         # catch and raise any exceptions in the async loading thread
         self.exception = None
+        self._closed = False
         self.use_rand_seek_in_loading = use_rand_seek_in_loading
         self.rand_seek_idx_queue = queue.Queue()
         # use a lock to avoid race condition between concurrent access to torchcodec
@@ -659,6 +665,9 @@ class AsyncVideoFileLoaderWithTorchCodec:
                 with self.torchcodec_access_lock, torch.inference_mode():
                     for _ in range(chunk_size):
                         try:
+                            if self._closed:
+                                pbar.close()
+                                return
                             idx = self.num_loaded_frames
                             self.images[idx] = self._load_one_frame(idx)
                             self.images_loaded[idx] = True
@@ -672,7 +681,7 @@ class AsyncVideoFileLoaderWithTorchCodec:
                             raise
 
                     # also read the frame that is being randomly seeked to
-                    while True:
+                    while not self._closed:
                         try:
                             idx = self.rand_seek_idx_queue.get_nowait()
                             if not self.images_loaded[idx]:
@@ -694,8 +703,6 @@ class AsyncVideoFileLoaderWithTorchCodec:
                 self.all_frames_loaded = True
                 pbar.close()
                 with self.torchcodec_access_lock:
-                    import gc
-
                     # all frames have been loaded, so we can release the readers and free their memory
                     # also remove pbar and thread (which shouldn't be a part of session saving)
                     reader = self.async_reader
@@ -705,7 +712,6 @@ class AsyncVideoFileLoaderWithTorchCodec:
                     self.pbar = None
                     self.thread = None
                     self.rand_seek_idx_queue = None
-                    gc.collect()
                 # remove the lock (replace it with nullcontext) when the video is fully loaded
                 self.torchcodec_access_lock = contextlib.nullcontext()
 
@@ -713,7 +719,6 @@ class AsyncVideoFileLoaderWithTorchCodec:
         self.thread.start()
 
     def _transform_frame(self, frame):
-        frame = frame.clone()  # make a copy to avoid modifying the original frame bytes
         frame = frame.float()  # convert to float32 before interpolation
         frame_resized = F.interpolate(
             frame[None, :],
@@ -727,17 +732,34 @@ class AsyncVideoFileLoaderWithTorchCodec:
         frame_resized -= self.img_mean
         frame_resized /= self.img_std
         if self.offload_video_to_cpu:
-            frame_resized = frame_resized.cpu()
+            frame_resized = frame_resized.cpu().contiguous()
         elif frame_resized.device != self.out_device:
             frame_resized = frame_resized.to(device=self.out_device, non_blocking=True)
         return frame_resized
 
-    def __getitem__(self, index: int) -> torch.Tensor:
-        if self.exception is not None:
-            raise RuntimeError("Failure in frame loading thread") from self.exception
+    def close(self):
+        """Stop background decoding when a session ends before the video does."""
+        self._closed = True
+        thread = self.thread
+        if thread is not None:
+            thread.join()
+        self.thread = None
+        self.async_reader = None
 
+    def __getitem__(self, index: int) -> torch.Tensor:
         max_tries = 1200
         for _ in range(max_tries):
+            if getattr(self, "_closed", False):
+                raise RuntimeError("Video loader is closed")
+            if self.exception is not None:
+                raise RuntimeError("Failure in frame loading thread") from self.exception
+            # Each CPU tensor is fully populated before the loader publishes it.
+            # Ready frames need no access to TorchCodec or its 16-frame decode lock.
+            if isinstance(self.images, list):
+                frame = self.images[index]
+                if frame is not None:
+                    return frame
+
             # use a lock to avoid race condition between concurrent access to torchcodec
             # libs (which are not thread-safe); the lock is replaced with a nullcontext
             # when the video is fully loaded

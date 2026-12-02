@@ -56,7 +56,6 @@ class RealizedAssociateDetTrkresult:
     ):
         with torch.profiler.record_function("get_new_det_gpu_ids"):
             if self.new_det_obj_ids is None:
-                det_scores_np: np.ndarray = det_scores.cpu().numpy()
                 prev_obj_num = np.sum(tracker_metadata_prev["num_obj_per_gpu"])
                 new_det_num = len(self.new_det_fa_inds)
                 num_obj_dropped_due_to_limit = 0
@@ -70,7 +69,9 @@ class RealizedAssociateDetTrkresult:
                     new_det_num_to_keep = tracking_obj.max_num_objects - prev_obj_num
                     num_obj_dropped_due_to_limit = new_det_num - new_det_num_to_keep
                     self.new_det_fa_inds = tracking_obj._drop_new_det_with_obj_limit(
-                        self.new_det_fa_inds, det_scores_np, new_det_num_to_keep
+                        self.new_det_fa_inds,
+                        det_scores.cpu().numpy(),
+                        new_det_num_to_keep,
                     )
                     assert len(self.new_det_fa_inds) == new_det_num_to_keep
                     new_det_num = len(self.new_det_fa_inds)
@@ -126,6 +127,35 @@ class LazyAssociateDetTrkResult:
 
     def _convert_to_numpy(self):
         with torch.profiler.record_function("Convert to numpy"):
+            if self.im_mask.is_cuda:
+                num_det, num_trk = self.im_mask.shape
+                flags = torch.cat(
+                    (
+                        self.trk_is_unmatched,
+                        self.trk_is_nonempty,
+                        self.is_new_det,
+                        self.det_is_high_conf,
+                        self.det_is_high_iou,
+                        self.det_keep,
+                        self.im_mask.flatten(),
+                    )
+                )
+                # Copy integer indices first. The blocking flag copy on the same
+                # stream also completes the index copy before NumPy can read it.
+                indices = self.det_to_max_iou_trk_idx.to("cpu", non_blocking=True)
+                flags = flags.cpu().numpy()
+                tracks_end = 2 * num_trk
+                detections_end = tracks_end + 4 * num_det
+                self.trk_is_unmatched, self.trk_is_nonempty = flags[:tracks_end].reshape(
+                    2, num_trk
+                )
+                self.is_new_det, self.det_is_high_conf, self.det_is_high_iou, keep = (
+                    flags[tracks_end:detections_end].reshape(4, num_det)
+                )
+                self.det_keep = keep.tolist()
+                self.im_mask = flags[detections_end:].reshape(num_det, num_trk)
+                self.det_to_max_iou_trk_idx = indices.numpy()
+                return
             self.trk_is_unmatched = self.trk_is_unmatched.cpu().numpy()
             self.trk_is_nonempty = self.trk_is_nonempty.cpu().numpy()
             self.is_new_det = self.is_new_det.cpu().numpy()
@@ -585,7 +615,11 @@ class Sam3VideoBase(nn.Module):
             find_inputs=input_batch.find_inputs,
             geometric_prompt=geometric_prompt,
             frame_idx=frame_idx,
-            num_frames=num_frames,
+            num_frames=(
+                feature_cache.get("detection_scene_end", num_frames)
+                if self.world_size == 1 and not reverse
+                else num_frames
+            ),
             multigpu_buffer=feature_cache["multigpu_buffer"],
             visual_condition=feature_cache.get("visual_condition"),
             track_in_reverse=reverse,
@@ -614,30 +648,29 @@ class Sam3VideoBase(nn.Module):
         }
 
         # Step 3: build SAM2 backbone features and store them in `feature_cache`
-        backbone_cache = {}
-        sam_mask_decoder = self.tracker.sam_mask_decoder
-        tracker_backbone_fpn = [
-            # pyre-fixme[16]: Item `Tensor` of `Tensor | Module` has no attribute
-            #  `conv_s0`.
-            sam_mask_decoder.conv_s0(sam3_image_out["tracker_backbone_fpn_0"]),
-            # pyre-fixme[16]: Item `Tensor` of `Tensor | Module` has no attribute
-            #  `conv_s1`.
-            sam_mask_decoder.conv_s1(sam3_image_out["tracker_backbone_fpn_1"]),
-            sam3_image_out["tracker_backbone_fpn_2"],  # fpn_2 doesn't need conv
-        ]
-        tracker_backbone_out = {
-            "vision_features": tracker_backbone_fpn[-1],  # top-level feature
-            "vision_pos_enc": sam3_image_out["tracker_backbone_pos_enc"],
-            "backbone_fpn": tracker_backbone_fpn,
-        }
-        backbone_cache["tracker_backbone_out"] = tracker_backbone_out
-        feature_cache[frame_idx] = (
+        feature_cache[frame_idx] = self._tracker_feature_cache_entry(
             input_batch.img_batch[frame_idx],
-            backbone_cache,
+            [sam3_image_out[f"tracker_backbone_fpn_{i}"] for i in range(3)],
+            sam3_image_out["tracker_backbone_pos_enc"],
         )
         # remove from `feature_cache` old features to save GPU memory
         feature_cache.pop(frame_idx - 1 if not reverse else frame_idx + 1, None)
         return det_out
+
+    def _tracker_feature_cache_entry(self, image, fpn, pos):
+        level0, level1, level2 = fpn
+        decoder = self.tracker.sam_mask_decoder
+        return image, {
+            "tracker_backbone_out": {
+                "vision_features": level2,
+                "vision_pos_enc": pos,
+                "backbone_fpn": [
+                    decoder.conv_s0(level0),
+                    decoder.conv_s1(level1),
+                    level2,
+                ],
+            }
+        }
 
     def run_tracker_propagation(
         self,
@@ -769,7 +802,8 @@ class Sam3VideoBase(nn.Module):
 
         # Step 1: make the update plan and resolve heuristics on GPU 0
         det_mask_preds: Tensor = det_out["mask"]  # low-res mask logits
-        det_scores_np: npt.NDArray = det_out["scores"].float().cpu().numpy()
+        det_scores = det_out["scores"].float()
+        det_scores_np = None
         det_bbox_xyxy: Tensor = det_out["bbox"]
         if self.rank == 0:
             # a) match detector and tracker masks and find new objects
@@ -781,7 +815,7 @@ class Sam3VideoBase(nn.Module):
                 empty_trk_obj_ids,
             ) = self._associate_det_trk(
                 det_masks=det_mask_preds,
-                det_scores_np=det_scores_np,
+                det_scores_np=det_scores,
                 trk_masks=tracker_low_res_masks_global,
                 trk_obj_ids=tracker_metadata_prev["obj_ids_all_gpu"],
             )
@@ -801,6 +835,7 @@ class Sam3VideoBase(nn.Module):
                 )
                 new_det_num_to_keep = self.max_num_objects - prev_obj_num
                 num_obj_dropped_due_to_limit = new_det_num - new_det_num_to_keep
+                det_scores_np = det_scores.cpu().numpy()
                 new_det_fa_inds = self._drop_new_det_with_obj_limit(
                     new_det_fa_inds, det_scores_np, new_det_num_to_keep
                 )
@@ -1058,17 +1093,20 @@ class Sam3VideoBase(nn.Module):
         # update object scores and the maximum object ID assigned so far
         # pyre-fixme[61]: `new_det_obj_ids` is undefined, or not always defined.
         if len(new_det_obj_ids) > 0:
+            if det_scores_np is None:
+                det_scores_np = det_scores.cpu().numpy()
+            new_det_scores = det_scores_np[new_det_fa_inds]
             tracker_metadata_new["obj_id_to_score"].update(
                 # pyre-fixme[61]: `new_det_obj_ids` is undefined, or not always defined.
                 # pyre-fixme[61]: `new_det_fa_inds` is undefined, or not always defined.
-                zip(new_det_obj_ids, det_scores_np[new_det_fa_inds])
+                zip(new_det_obj_ids, new_det_scores)
             )
             # tracker scores are not available for new objects, use det score instead.
             tracker_metadata_new["obj_id_to_tracker_score_frame_wise"][
                 frame_idx
                 # pyre-fixme[61]: `new_det_obj_ids` is undefined, or not always defined.
                 # pyre-fixme[61]: `new_det_fa_inds` is undefined, or not always defined.
-            ].update(zip(new_det_obj_ids, det_scores_np[new_det_fa_inds]))
+            ].update(zip(new_det_obj_ids, new_det_scores))
             tracker_metadata_new["max_obj_id"] = max(
                 tracker_metadata_new["max_obj_id"],
                 # pyre-fixme[61]: `new_det_obj_ids` is undefined, or not always defined.
@@ -1489,7 +1527,7 @@ class Sam3VideoBase(nn.Module):
     def _associate_det_trk(
         self,
         det_masks: Tensor,
-        det_scores_np: npt.NDArray,
+        det_scores_np: Tensor | npt.NDArray,
         trk_masks: Tensor,
         trk_obj_ids: npt.NDArray,
     ):
@@ -1498,7 +1536,7 @@ class Sam3VideoBase(nn.Module):
 
         Args:
           - det_masks: (N, H, W) tensor of predicted masks
-          - det_scores_np: (N,) array of detection scores
+          - det_scores_np: (N,) tensor or array of detection scores
           - trk_masks: (M, H, W) tensor of track masks
           - trk_obj_ids: (M,) array of object IDs corresponding to trk_masks
 
@@ -1568,8 +1606,7 @@ class Sam3VideoBase(nn.Module):
                     align_corners=False,
                 ).squeeze(1)
 
-        # Convert numpy scores to tensor for the compilable function
-        det_scores = torch.from_numpy(det_scores_np).to(det_masks.device)
+        det_scores = torch.as_tensor(det_scores_np, device=det_masks.device)
         det_keep = torch.ones(
             det_masks.size(0), dtype=torch.bool, device=det_masks.device
         )

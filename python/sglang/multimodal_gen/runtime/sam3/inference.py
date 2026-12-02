@@ -105,6 +105,11 @@ def scene_frames(
                 body.get("multimask", False),
                 frame=seed,
             )
+        if concept:
+            # The HTTP scene is discarded or reset after forward propagation.
+            # No later request can reuse detections prefetched beyond its end.
+            state = owner.video_predictor._get_session(sid)["state"]
+            state.setdefault("feature_cache", {})["detection_scene_end"] = end
         if i == 0 and seed > start:
             # Native reverse propagation yields descending frames. Spool only that
             # prefix to disk so the output writer can publish in absolute frame order.

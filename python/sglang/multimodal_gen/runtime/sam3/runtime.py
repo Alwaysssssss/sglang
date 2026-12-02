@@ -260,43 +260,50 @@ class RuntimeOwner:
                 self.synchronize()
                 encoded = time.perf_counter()
                 try:
-                    for obj in objects:
-                        points = obj.get("points")
-                        points = (
-                            np.asarray(points, dtype=np.float32) * [width, height]
-                            if points
-                            else None
-                        )
-                        box = obj.get("box")
-                        box = (
-                            np.asarray(box, dtype=np.float32)
-                            * [width, height, width, height]
-                            if box
-                            else None
-                        )
-                        prediction, quality, _ = self.image_model.predict_inst(
-                            state,
-                            point_coords=points,
-                            point_labels=np.asarray(obj["point_labels"], dtype=np.int32)
-                            if points is not None
-                            else None,
-                            box=box,
-                            multimask_output=multimask,
-                            normalize_coords=True,
-                        )
-                        quality = np.asarray(quality).reshape(-1)
-                        prediction = np.asarray(prediction).reshape(-1, height, width)
-                        best = int(np.argmax(quality))
-                        masks.append(prediction[best].astype(bool))
-                        scores.append(float(quality[best]))
-                        ids.append(obj["id"])
-                        choices.append(
-                            {
-                                "id": obj["id"],
-                                "selected_candidate": best,
-                                "candidate_scores": quality.tolist(),
-                            }
-                        )
+                    with self.image_model.instance_predictor(state) as predictor:
+                        for obj in objects:
+                            points = obj.get("points")
+                            points = (
+                                np.asarray(points, dtype=np.float32) * [width, height]
+                                if points
+                                else None
+                            )
+                            box = obj.get("box")
+                            box = (
+                                np.asarray(box, dtype=np.float32)
+                                * [width, height, width, height]
+                                if box
+                                else None
+                            )
+                            prediction, quality, _ = predictor.predict_tensors(
+                                point_coords=points,
+                                point_labels=np.asarray(
+                                    obj["point_labels"], dtype=np.int32
+                                )
+                                if points is not None
+                                else None,
+                                box=box,
+                                multimask_output=multimask,
+                                normalize_coords=True,
+                            )
+                            quality = quality.reshape(-1).float()
+                            prediction = prediction.reshape(-1, height, width)
+                            if quality.numel() > 1:
+                                prediction = prediction.index_select(
+                                    0, quality.argmax().view(1)
+                                )
+                            masks.append(prediction[0].cpu().numpy())
+                            quality = quality.cpu().numpy()
+                            best = int(np.argmax(quality))
+                            scores.append(float(quality[best]))
+                            ids.append(obj["id"])
+                            choices.append(
+                                {
+                                    "id": obj["id"],
+                                    "selected_candidate": best,
+                                    "candidate_scores": quality.tolist(),
+                                }
+                            )
                     self.synchronize()
                     predicted = time.perf_counter()
                 finally:
@@ -305,9 +312,10 @@ class RuntimeOwner:
             # 实例接口返回 mask；统一从 mask 计算原图像素 XYXY 输出框。
             boxes = []
             for mask in masks_array:
-                ys, xs = np.nonzero(mask)
+                xs = np.flatnonzero(mask.any(axis=0))
+                ys = np.flatnonzero(mask.any(axis=1))
                 boxes.append(
-                    [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]
+                    [int(xs[0]), int(ys[0]), int(xs[-1]) + 1, int(ys[-1]) + 1]
                     if len(xs)
                     else [0, 0, 0, 0]
                 )

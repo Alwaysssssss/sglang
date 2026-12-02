@@ -1,5 +1,7 @@
 # 在 SGLang 中运行 SAM3
 
+部署人员见[容器启动与镜像交付](docker.md)，应用开发者见[完整 SAM3 HTTP 接口与实际效果图](api.md)。
+
 本服务使用本地 SAM3 源码版本 `ae8591cc61ee4582f8ba7b0ed07f78de376e2462` 的图像模型和视频 tracker。模型代码、BPE 词表和服务适配代码一起打包在 `sglang.multimodal_gen.runtime.sam3` 中，权重由部署方提供。GPU 服务使用 SGLang 多模态 scheduler 和一个推理 worker。
 
 首次部署从[开发者快速上手](README.md)开始。日常操作可查阅 [CLI 与请求示例](cli.md)、[环境与依赖](env.md) 和 [Docker 部署](docker.md)。

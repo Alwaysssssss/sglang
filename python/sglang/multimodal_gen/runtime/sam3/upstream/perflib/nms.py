@@ -40,17 +40,17 @@ def nms_masks(
     """
     # prefilter the detections with prob_threshold ("valid" are those above prob_threshold)
     is_valid = pred_probs > prob_threshold  # (num_det,)
-    probs = pred_probs[is_valid]  # (num_valid,)
-    masks_binary = pred_masks[is_valid] > 0  # (num_valid, H_mask, W_mask)
-    if probs.numel() == 0:
-        return is_valid  # no valid detection, return empty keep mask
+    valid_inds = is_valid.nonzero(as_tuple=True)[0]
+    if valid_inds.numel() <= 1:
+        return is_valid  # suppression requires at least two candidates
 
-    ious = mask_iou(masks_binary, masks_binary)  # (num_valid, num_valid)
+    probs = pred_probs.index_select(0, valid_inds)
+    masks_binary = pred_masks.index_select(0, valid_inds) > 0
+    ious = mask_iou(masks_binary, masks_binary)
     kept_inds = generic_nms(ious, probs, iou_threshold)
 
-    # valid_inds are the indices among `probs` of valid detections before NMS (or -1 for invalid)
-    valid_inds = torch.where(is_valid, is_valid.cumsum(dim=0) - 1, -1)  # (num_det,)
-    keep = torch.isin(valid_inds, kept_inds)  # (num_det,)
+    keep = torch.zeros_like(is_valid)
+    keep[valid_inds[kept_inds]] = True
     return keep
 
 

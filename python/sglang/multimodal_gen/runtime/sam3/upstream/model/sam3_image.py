@@ -3,6 +3,7 @@
 # pyre-unsafe
 
 import os
+from contextlib import contextmanager
 from copy import deepcopy
 from typing import Dict, List, Optional, Tuple
 
@@ -646,6 +647,12 @@ class Sam3Image(torch.nn.Module):
         inference_state,
         **kwargs,
     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+        with self.instance_predictor(inference_state) as predictor:
+            return predictor.predict(**kwargs)
+
+    @contextmanager
+    def instance_predictor(self, inference_state):
+        """Bind a single image's features for one or more point/box prompts."""
         orig_h, orig_w = (
             inference_state["original_height"],
             inference_state["original_width"],
@@ -675,10 +682,11 @@ class Sam3Image(torch.nn.Module):
         }
         self.inst_interactive_predictor._is_image_set = True
         self.inst_interactive_predictor._orig_hw = [(orig_h, orig_w)]
-        res = self.inst_interactive_predictor.predict(**kwargs)
-        self.inst_interactive_predictor._features = None
-        self.inst_interactive_predictor._is_image_set = False
-        return res
+        try:
+            yield self.inst_interactive_predictor
+        finally:
+            self.inst_interactive_predictor._features = None
+            self.inst_interactive_predictor._is_image_set = False
 
     def predict_inst_batch(
         self,

@@ -274,6 +274,31 @@ class SAM3InteractiveImagePredictor(nn.Module):
             of masks and H=W=256. These low resolution logits can be passed to
             a subsequent iteration as mask input.
         """
+        masks, iou_predictions, low_res_masks = self.predict_tensors(
+            point_coords=point_coords,
+            point_labels=point_labels,
+            box=box,
+            mask_input=mask_input,
+            multimask_output=multimask_output,
+            return_logits=return_logits,
+            normalize_coords=normalize_coords,
+        )
+        masks_np = masks.squeeze(0).float().detach().cpu().numpy()
+        iou_predictions_np = iou_predictions.squeeze(0).float().detach().cpu().numpy()
+        low_res_masks_np = low_res_masks.squeeze(0).float().detach().cpu().numpy()
+        return masks_np, iou_predictions_np, low_res_masks_np
+
+    def predict_tensors(
+        self,
+        point_coords=None,
+        point_labels=None,
+        box=None,
+        mask_input=None,
+        multimask_output=True,
+        return_logits=False,
+        normalize_coords=True,
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Return batched mask predictions on the model device."""
         if not self._is_image_set:
             raise RuntimeError(
                 "An image must be set with .set_image(...) before mask prediction."
@@ -285,7 +310,7 @@ class SAM3InteractiveImagePredictor(nn.Module):
             point_coords, point_labels, box, mask_input, normalize_coords
         )
 
-        masks, iou_predictions, low_res_masks = self._predict(
+        return self._predict(
             unnorm_coords,
             labels,
             unnorm_box,
@@ -293,11 +318,6 @@ class SAM3InteractiveImagePredictor(nn.Module):
             multimask_output,
             return_logits=return_logits,
         )
-
-        masks_np = masks.squeeze(0).float().detach().cpu().numpy()
-        iou_predictions_np = iou_predictions.squeeze(0).float().detach().cpu().numpy()
-        low_res_masks_np = low_res_masks.squeeze(0).float().detach().cpu().numpy()
-        return masks_np, iou_predictions_np, low_res_masks_np
 
     def _prep_prompts(
         self, point_coords, point_labels, box, mask_logits, normalize_coords, img_idx=-1

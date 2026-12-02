@@ -1,0 +1,627 @@
+{
+  "health": {
+    "method": "GET",
+    "path": "/healthz",
+    "status": 200,
+    "response": "OK"
+  },
+  "sam3_image": {
+    "instance": {
+      "method": "POST",
+      "path": "/imageMask",
+      "status": 200,
+      "response": {
+        "size": [
+          1200,
+          1800
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "bbox": [
+              384.0,
+              557.0,
+              710.0,
+              850.0
+            ],
+            "score": 0.8984375,
+            "mask": {
+              "size": [
+                1200,
+                1800
+              ],
+              "counts": "WgR>1_U10X\\91fcF1IOojN251cT1O\\kN2dT1N\\kN2eT1MZkN4fT1LYkN4hT1KYkN5hT1JWkN6jT1JUkN7kT1IUkN6kT1LTkN2nT1NSkNNoT14PkNLPU14600OmT1NSfM1bS10QmN2[O1cR1KdmN0F:8GN4L2bR1KdmN0F:8GN4M0\\R1IbmN31N02M93M200MZR1LamN32L0c01F006HJOSR1<imNG1b0089SOI5lQ1^2\\nNjM_Q1Z2`nNfM]Q1]2cnNdM[Q1^2cnNcM?@SP1o2\\oNbM9_OE1eP1R3YoNeM6[OI0eP1Q4^oNRLLN]P1LgoNb4KcK\\P1OfoNf3NmL0^O\\P10doNf30TMZP1Z4I2O2N3HaJ[POa5bo0bJ[PO_5do07O0O0110A^POoJbo0R5`POcJ22Yo0`5lPO`JTo0`5lPO`JSo0b5<2bPO]Jln0d5TQO\\Jjn0g5UQOZJjn0g5nPOXJO2Ro0V6O1O2N2N2N2N1O2N2O1N1O100O1O1O100O101N2N2N2N2O2M2O1O1N2O2N0O2O1N2N2N3N0O2O1N2N101N10001N101N2N1O2O001O001O1O001N10001N2O001N1000000O1000001O0000001O01O000001O000000000000000N2O1O2O000O1000001O01O0000O1000000O10000000000O1000000000000O11O0000001O0000000000000000000000000O10000000000000001O00000000000O3N1O1O1O000O100O100000000O100O100O10001N1O100O1O2N1O2N1O3M2N100O3M1O2N100O1O1O101N1O2O0O1N2N2O2O0O4K3N1O2N1O2N2N1O1O2N1O1O2N3M2N1N2N2O2M3N2M2J7N1O2L7F9I6I6QOcoNRL2N22_P1k2]oNkMbQ1T2_nN_MOJeQ1f2\\nN`MOIhQ1e2ZnN`M0HiQ1g2YnN_MPR1`2RnN]MSR1_2nmN_MSR1a2mmN_MTR1`2mmN_MTR1`2lmN`MWR1]2imNdMWR1[2cmNcM01]R1\\2bmNeM0O_R19_mNd12TN0O`R18^mNe12TN0OcR15[mNh13RN00dR15YmNi14PN11cR15XmNj1<PN^R14VmNk1^S114L2N5K4L2N1N2O4L3M2N8]O_kNGeT1NYkNO41eT1M\\kNN14_jmW1"
+            }
+          },
+          {
+            "id": 2,
+            "bbox": [
+              1371.0,
+              520.0,
+              1680.0,
+              777.0
+            ],
+            "score": 0.94140625,
+            "mask": {
+              "size": [
+                1200,
+                1800
+              ],
+              "counts": "XYWb11_U10hP>4fj@OVS1;WlNDL;cS1\\1K4CTNolNQ2mR1SNolNX2fR1<WnNWMeP1n2dnNVM50TQ1[3hnNgLTQ1`3dnNeLXQ1k3O2HjKSoNW4mP16N2N10100O1O2K4O1N3L3O1O3L4M3M3M3I6O2L3M4M4L2N3N1N3N1N3N1N2O0O2N2O0O2O1N101O0N4M1O2O0O2O0O2N101N101O001O1N2N1010O100O0010O_HVRO\\7lm03O101J_H[ROa7dm0aH[RO_7em0bHZRO3OS7gm0jHZRO3OT7fm0iH[RO_7em0`H\\RO`7em0_H[ROa7im02O0001O01J\\H^ROd7am0]H_ROd7`m0\\H`ROd7`m0\\H`ROe7fm0O000010O01O0000O_HXRO\\7hm0cHZRO\\7fm0cH[RO]7em0cH[RO]7fm0bHZRO^7lm000001O0NdHSROY7mm0dHVRO\\7nm01HdH[RO]7cm0fH\\ROZ7\\m0dHeRO2OZ7\\m0eHcRO21Y7[m0gHcRO02Y7[m0gHcRO03X7Zm0hHbRO14LMV7^m0SIkROm6Um0SIkROm6Um0SIlROl6Um0RIlROn6Vm0PIjROP7Xm0nHhROR7[m0jHfROV7jm0000O100000000O100001O001O000000O100O1OoHmQOg6Rn0ZInQOf6Rn0ZInQOf6Sn0YImQOf6Tn0YInQOf6Rn0ZInQOf6Sn0YImQOg6Sn0YInQOf6Rn0ZInQOf6Rn0ZInQOf6Rn0ZInQOf6Rn0ZInQOe6Tn0ZIlQOf6Tn0ZIlQOf6Tn0ZImQOe6Tn0ZIkQOg6Vn0XIiQOi6Xn0VIgQOk6Zn0SIfQOn6^n0O01O10000000O1000000000O010O11N101O0O1000000O10N10iI^QOb5bn0^J_QO`5bn0`J^QO`5bn0`J^QO`5hn0ZJXQOe5jn0`02kIUQO`5nn0^JUQO^5ln0bJUQO]5ln0aJUQO^5ln0_JWQO`5kn0^JPQOLNe5To0^JmPON0b5Uo0_JkPO0O`5Wo0`JjPO0O_5Yo0_JiPO2N_5Zo0^JiPO2M_5co0bJ^PO[5eo0fJYPOX5io0gJXPOW5io0iJWPOW5io0iJXPOU5io0kJ\\POo4fo0PK^POk4fo0UKXPOi4in0VKcQOO]O28g4in0XKaQO0^O19e4in0ZK`QO0^O1:c4bo0\\KTPO1;a4co0]KRPO2=^4ho0aK[PO[4co0gK`POW4ao0iK`POU4ao0kKbPOQ4_o0oKaPOo3ao0QL`POm3ao0SLbPOh3eP1MbNXLQPO0N1h0e3Zo0\\LooNNN2j0a3\\o0]LTPO0b0a3[o0_LWQO\\3bP1M:E`NRMePOi2\\o0XMiPO`2[o0_MiPOZ2YQ1K7I6XN^lN[1gS1`NdlNT1]Q1lN\\QO:hn0FbnN0e\\i19PhWN12LfQ\\4"
+            }
+          }
+        ],
+        "artifacts": {
+          "mask_1": "/results/jobs/tmp3ujyym9y/mask_1.png",
+          "mask_2": "/results/jobs/tmp3ujyym9y/mask_2.png",
+          "npz": "/results/jobs/tmp3ujyym9y/masks.npz",
+          "overlay": "/results/jobs/tmp3ujyym9y/overlay.png"
+        },
+        "score_kind": "predicted_mask_quality"
+      },
+      "request": {
+        "mode": "instance",
+        "imagePath": "resources/sam3/assets/images/truck.jpg",
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              396,
+              528,
+              720,
+              864
+            ],
+            "points": [
+              [
+                558,
+                732
+              ]
+            ],
+            "point_labels": [
+              1
+            ]
+          },
+          {
+            "id": 2,
+            "box": [
+              1368,
+              516,
+              1656,
+              804
+            ],
+            "points": [
+              [
+                1530,
+                672
+              ]
+            ],
+            "point_labels": [
+              1
+            ]
+          }
+        ],
+        "multimask": true,
+        "outputs": [
+          "png",
+          "overlay",
+          "npz",
+          "rle"
+        ]
+      }
+    },
+    "concept": {
+      "method": "POST",
+      "path": "/imageMask",
+      "status": 200,
+      "response": {
+        "size": [
+          1200,
+          1800
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "bbox": [
+              85.42969512939453,
+              281.6275329589844,
+              1710.82470703125,
+              850.0068969726562
+            ],
+            "score": 0.86328125,
+            "mask": {
+              "size": [
+                1200,
+                1800
+              ],
+              "counts": "ZTS37PU1<J4N3L3N2N101N10001N101N10001N100O1O2O0O1O1N2N200O2O00000O1000000O010O100000000XJ^NbWOb1Wh0iNeWOW1Uh0QOiWOo0Th0VOjWOj0Rh0\\OlWOd0Ph0B_SOXOV3V1Xi0GQSOJ_3?^i0Y2aUOhM\\j0a2]UO_Maj0h2ZUOXMcj0U3SUOlLfj0_3UUObLgj0d3UUO]Lij0i3SUOXLjj0l3TUOULij0n3VUORLgj0U4UUOlKgj0Y4WUOgKej0`4XUO`Kfj0d4XUO\\Kej0i4XUOYKej0n4VUORKgj0T5VUOlJfj0[5WUOeJgj0a5UUO_Jij0g5RUOZJlj0m5oTOSJoj0W6hTOiIVk0Z8N2N2N2O1N2N2N2N2M3M3N2N2M3N1N3M3N2M3N2N2N101O1O1O1N2N2N2N1O2N2N2N2M3N2O1N2O1N2N101O1O1O1O1O1O1N20O01O1O1O1O00100O1O10O01O1O10O0100O100O0100O0100O01000000O0100000O10000000000O10000000000000000001O00000000001O0O1000001O00000000001O0000000000001O0O10000000000000000000000000000000000000001O00000000000000O10000000O1001O000000000001O000000000000000000000O1000000000000000000000000000001O00000000001O0000000O2O00001O00001O00001O00000O100000O1001O00000O101O2N2N2N1O2N1O2N2N2N2N1O2N2N2N2N2N2M3N1O1O1O1O2N1O2N001O1O1O1O1O001O1O1O1O1O1O001O1O1O001N2O1O001O1O001O001O001O001O00001O1O000O2O0000001O0000000000000000000000001O00001O001O001O2N1N2O1O1O001O1O1O001O1O1O1O1O1O1O1O1O001O1O1O001O001O001O001O0000001O00001O00001O000O101O001O00001O00000O1000001O000000001O0000001O0000000O101O00000000000000000000001O000000000000000O10000000000000000000000O1000000000000000O10000000000000000000000000000O100000000O01000O10000O100O100O100O100O10000O1O1O100O1O1O100O1O00100O100O1O100O1O1O1O1O1O1O1O1O1O1O1O1O1O001O1O1O1O1O1O1O1O100O001O1O1O1O1O1O1O1O1N2L4M3L4K5L4M3N2M3L4UObYOVBlf0g=`0O1O100O100O100O10000O1000000000000O11N10000000001O3M2N3M1O2N2N3M3M1O1O001O00001O00001O00000000001O0000O10000000000000000000000O10O100000O100O100O10000O100O1O100O1O100O1O1O100O1O1O010O1O1O1O100O1O1O100O100000000O1000O1000000000000001O0O1000O100000000000000001O0000000O10000000O10O1000000O100000000O100000000O101O000000000000000000000000000000001O000000000001O01O000000001O01O000001O0000001O01O01O00001O00001O0000001O00001O00000000000000000O0100000000000O100000O10O1000000O10000O1000000O10O100000O10000000000000000000000000000000000O1000000000000O01000000000O100000000000000O10000000000000000000000000000001O00000000000000001O00000000001O000000001O00000000001O0000000000000000001O000000001OO10001O00000000000O10000000000000000000000O1000000O100O1000000O2O0000000O1000000O1000000O10000O101O0000000O100000000000001N1000000000001O00000000001O00000000010N1000001O0O101O00001O00000010O000001O001O00010O001O0010O01O010O001O00010O1O001O000010O01O001O001O010O001O001O001O001O00001O0010O01O001O001O010O001O001O00001O1O001O001O001O001O1O001O1O1O001O1O001O001O001O1O001O001O001O001O001O1O001O1O0O2O1O001O0O2O001N101N1O2O1N2O001O010O010O0101N101O0O100O10000O100O100O100000O01000O10O10O01000O0100O010O010O10O10O0100O00100O2N1O10O010O00010O01O001O1O10O01O001O1O00001O1O001O1O00001O010O00001O001O001O00001O001O001O00001O000O101O00001O00001O0000000000000000000O1000001O0O10000O1000001O000O10000000000000000O100O10000O101N100O100O100O100O1O1O100O1O1O1O1N2O1O2N1O1O1O1O100000000001O1O2N2N1O2N2N2N2N2N1O1O1O1O00100O001O1O1O00001O001O1O001O1O1O0010O01O001O001O1O1O001O1O0010O01O001O00001O00000010O01O00001O000010O01O001O00001O00001O0000000000001O00000000000001O000000000000001O000000000000001O00000001O0000000001O000000000O10000000001O00000000000000001O000000000O101O00000000001O0O1000000O10000O1000001N10000O100O100O2N100O100O1O2N1O100O2O0O1O1O1O101N1O1O1O1O1O2N100O2N1O1O2N1O1N2O1O2M2N2N3N1O1M4L3O1N3M2M4K5K4M4L4K5I6UOl0O1N3N1O1O2N1O1O2N1O2N1O1O2N1O2N2N1O2N1O1O2N2N2N2N3M2M4M3M3L4M3L2O1O1O1O2N3M00O10O01000O0100O01000O10O100O1O100O101O0O2N1O1O2O0O2N2N2N2N1O2N2N2N3L4M2N3L5J6J8H<PNUmN^OHS1oT1VOeQZ3"
+            }
+          }
+        ],
+        "artifacts": {},
+        "score_kind": "concept_confidence"
+      },
+      "request": {
+        "mode": "concept",
+        "imagePath": "resources/sam3/assets/images/truck.jpg",
+        "prompt": {
+          "text": "truck"
+        }
+      }
+    }
+  },
+  "sam3_video": {
+    "bedroom-submit": {
+      "method": "POST",
+      "path": "/videoMask",
+      "status": 200,
+      "response": {
+        "code": 0,
+        "msg": ""
+      },
+      "request": {
+        "mode": "instance",
+        "taskId": "bedroom-track-001",
+        "videoPath": "resources/sam3/assets/videos/bedroom.mp4",
+        "scenes": [
+          [
+            0,
+            16
+          ]
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "frame": 0,
+            "box": [
+              134,
+              124,
+              307,
+              416
+            ]
+          }
+        ],
+        "outputs": [
+          "rle",
+          "csv",
+          "npz",
+          "overlay"
+        ]
+      }
+    },
+    "bedroom-first": {
+      "method": "GET",
+      "path": "/videoMask/bedroom-track-001",
+      "status": 200,
+      "response": {
+        "taskId": "bedroom-track-001",
+        "status": "running",
+        "progress": 0
+      }
+    },
+    "bedroom-poll": {
+      "method": "GET",
+      "path": "/videoMask/bedroom-track-001",
+      "status": 200,
+      "response": {
+        "taskId": "bedroom-track-001",
+        "status": "succeeded",
+        "progress": 100,
+        "artifacts": {
+          "masks": "/results/jobs/tmp7fvlg10g/masks.json",
+          "bboxs": "/results/jobs/tmp7fvlg10g/bbox.csv",
+          "npz": "/results/jobs/tmp7fvlg10g/frames.zip",
+          "overlay": "/results/jobs/tmp7fvlg10g/overlay.mp4"
+        },
+        "frames": 16,
+        "size": [
+          540,
+          960
+        ]
+      }
+    },
+    "people-submit": {
+      "method": "POST",
+      "path": "/videoMask",
+      "status": 200,
+      "response": {
+        "code": 0,
+        "msg": ""
+      },
+      "request": {
+        "mode": "concept",
+        "taskId": "bedroom-person-001",
+        "videoPath": "resources/sam3/assets/videos/bedroom.mp4",
+        "scenes": [
+          [
+            0,
+            16
+          ]
+        ],
+        "prompt": {
+          "text": "person"
+        },
+        "outputs": [
+          "csv"
+        ]
+      }
+    },
+    "people-poll": {
+      "method": "GET",
+      "path": "/videoMask/bedroom-person-001",
+      "status": 200,
+      "response": {
+        "taskId": "bedroom-person-001",
+        "status": "succeeded",
+        "progress": 100,
+        "artifacts": {
+          "bboxs": "/results/jobs/tmpt74lq0r3/bbox.csv"
+        },
+        "frames": 16,
+        "size": [
+          540,
+          960
+        ]
+      }
+    },
+    "cancel-submit": {
+      "method": "POST",
+      "path": "/videoMask",
+      "status": 200,
+      "response": {
+        "code": 0,
+        "msg": ""
+      },
+      "request": {
+        "mode": "instance",
+        "taskId": "bedroom-cancel-001",
+        "videoPath": "resources/sam3/assets/videos/bedroom.mp4",
+        "scenes": [
+          [
+            0,
+            16
+          ]
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "frame": 0,
+            "box": [
+              134,
+              124,
+              307,
+              416
+            ]
+          }
+        ],
+        "outputs": [
+          "rle",
+          "csv",
+          "npz",
+          "overlay"
+        ]
+      }
+    },
+    "cancel-delete": {
+      "method": "DELETE",
+      "path": "/videoMask/bedroom-cancel-001",
+      "status": 200,
+      "response": {
+        "taskId": "bedroom-cancel-001",
+        "status": "cancelling",
+        "progress": 0
+      }
+    },
+    "cancel-poll": {
+      "method": "GET",
+      "path": "/videoMask/bedroom-cancel-001",
+      "status": 200,
+      "response": {
+        "taskId": "bedroom-cancel-001",
+        "status": "cancelled",
+        "progress": 100,
+        "reason": "Task cancelled"
+      }
+    }
+  },
+  "errors": {
+    "duplicate": {
+      "method": "POST",
+      "path": "/videoMask",
+      "status": 409,
+      "response": {
+        "detail": "Duplicate taskId"
+      },
+      "request": {
+        "mode": "instance",
+        "taskId": "bedroom-track-001",
+        "videoPath": "resources/sam3/assets/videos/bedroom.mp4",
+        "scenes": [
+          [
+            0,
+            16
+          ]
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "frame": 0,
+            "box": [
+              134,
+              124,
+              307,
+              416
+            ]
+          }
+        ],
+        "outputs": [
+          "rle",
+          "csv",
+          "npz",
+          "overlay"
+        ]
+      }
+    },
+    "busy": {
+      "method": "POST",
+      "path": "/videoMask",
+      "status": 200,
+      "response": {
+        "code": 2,
+        "msg": "A task is running."
+      },
+      "request": {
+        "mode": "instance",
+        "taskId": "busy-test-001",
+        "videoPath": "resources/sam3/assets/videos/bedroom.mp4",
+        "scenes": [
+          [
+            0,
+            16
+          ]
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "frame": 0,
+            "box": [
+              134,
+              124,
+              307,
+              416
+            ]
+          }
+        ],
+        "outputs": [
+          "rle",
+          "csv",
+          "npz",
+          "overlay"
+        ]
+      }
+    },
+    "unknown": {
+      "method": "GET",
+      "path": "/videoMask/absent-example",
+      "status": 404,
+      "response": {
+        "detail": "Unknown taskId"
+      }
+    }
+  },
+  "sam2_compatible": {
+    "image": {
+      "method": "POST",
+      "path": "/imageMask",
+      "status": 200,
+      "response": {
+        "code": 0,
+        "msg": "",
+        "size": [
+          540,
+          960
+        ],
+        "counts": "^Z\\21i`03M201N1O1O101N100O101O0O100O2O0O1O1O2N1O1O1O1O2M1O2N2O1WNROcCo0Z<WObCj0\\<ZOaCg0]<^O`Cb0_<C\\C>b<IXC8e<LZC4`<5]CK`<9_CG^<?_CA_<b0aC]O\\<i0aCWO[<n0dCROY<R1gCmNV<W1iCiNT<[1lCdNP<a1oC_Nm;f1SDZNh;k1XDTNf;o1YDQNc;T2\\DlM`;Y2_DgM];]2cDcMZ;a2eD_MX;d2hD\\MU;h2jDXMU;k2iDUMU;m2kDSMR;Q3mDoLR;S3mDmLP;W3oDiLn:[3QEeLl:_3SEaLl:`3TE`Lj:c3TE^Lj:e3UE[Lk:f3TEZLj:l401O100O1N2O1O1O100O10O0101N100O10000ZNYJXG]Oj0[6l7eJlG\\5S8hJiGY5U8lJgGU5X8nJfGR5Y8SKaGo4_8g1O100O100000000O10000O10000O100O1000O1000000]McGWJ5W2Y8a3oG[LQ8a3VH[Lk7a3ZH^Lg7Q3`GVK0Ko0l1b7e2XIYMi6d2[I[Mf6[2iI^MX6]2nIbMR6Z2SJdMn5m0[GmNl24j5m0]GjNm27g5o0]GfNP3:d5o0]GdNR3;b5Q1^G^NIYOZ3U1a5S1^G\\NY3<[5W1_GlMCOS4f0n4^1kK^NV4a1nK[NT4d1PLVNR4i1RLRNQ4l1a5N1N3N1N3M3M3N2M3M4K4H8I8J8Fibo:"
+      }
+    },
+    "submit": {
+      "method": "POST",
+      "path": "/videoMask",
+      "status": 200,
+      "response": {
+        "code": 0,
+        "msg": ""
+      }
+    },
+    "status": {
+      "method": "GET",
+      "path": "/videoMask/bedroom-legacy-001",
+      "status": 200,
+      "response": {
+        "taskId": "bedroom-legacy-001",
+        "status": "succeeded",
+        "progress": 100,
+        "artifacts": {
+          "masks": "inputs/bedroom_mask.json",
+          "bboxs": "inputs/bedroom_bbox.csv"
+        },
+        "frames": 16,
+        "size": [
+          540,
+          960
+        ]
+      }
+    },
+    "final_callback_body": {
+      "status": "succeeded",
+      "progress": 100,
+      "reason": "",
+      "output": "{\"masks\": \"inputs/bedroom_mask.json\", \"bboxs\": \"inputs/bedroom_bbox.csv\"}"
+    }
+  },
+  "video_artifact_samples": {
+    "sam2": {
+      "first_frame": {
+        "frame": 0,
+        "size": [
+          540,
+          960
+        ],
+        "counts": [
+          {
+            "object_id": 0,
+            "mask": "^Z\\21i`02O2N2N1O1O101N100O101O0O100O2N100O1O2N1O1O1O1O1N2N2N2O1WNROcCo0Z<WObCj0\\<ZOaCg0]<^O`Cb0_<D[C=c<IYC7d<MZC4`<5]CK`<9_CG_<=_CC^<b0aC]O\\<i0aCWO[<n0dCROY<R1gCmNV<W1iCiNT<[1lCdNQ<`1nC`Nm;f1SDZNh;k1WDUNg;n1YDQNc;T2\\DlM_;Z2`DfM];]2cDcMZ;a2eD_MW;e2iD[MU;h2jDXMU;j2jDVMT;m2kDSMR;Q3mDoLR;S3mDmLP;W3oDiLm:\\3REdLm:^3REbLl:`3SEaLk:b3TE^Lj:e3UE[Lk:k4N101O100O1N2O1O1O100O100O100O100O10000[NWJVHj5g7fJkG[5T8hJiGY5U8lJgGU5X8nJeGS5Z8RK`GP5`8f1O100O100000000O10000O10000O100O1000O10000O1^MkG]LU8b3oG[LQ8b3TH[Lm7_3[H_Lf7Q3`GVKR1g1_7f2WIXMj6d2[I[Mf6[2iI^MX6]2nIbMR6Z2SJdMn5m0[GlNm25i5n0\\GiNn27g5o0]GgNo29e5o0]GdNR3;b5Q1^G^NV3>^5S1^G\\NX3=\\5V1_GlMCOS4f0n4]1lK_NU4a1nK[NT4d1PLVNR4i1SLPNQ4n1`5N1N3N1N3M3M3N2M4K4M3I8F9L7Fibo:"
+          }
+        ]
+      },
+      "csv_header_and_first_row": [
+        "frame,bboxes",
+        "0,\"[[144, 135, 293, 406]]\""
+      ]
+    },
+    "sam3": {
+      "first_frame": {
+        "frame": 0,
+        "size": [
+          540,
+          960
+        ],
+        "counts": [
+          {
+            "object_id": 1,
+            "mask": "^Z\\21i`02O2N2N1O1O101N100O101O0O100O2N100O1O2N1O1O1O1O1N2N2N2O1WNROcCo0Z<WObCj0\\<ZOaCg0]<^O`Cb0_<D[C=c<IYC7d<MZC4`<5]CK`<9_CG_<=_CC^<b0aC]O\\<i0aCWO[<n0dCROY<R1gCmNV<W1iCiNT<[1lCdNQ<`1nC`Nm;f1SDZNh;k1WDUNg;n1YDQNc;T2\\DlM_;Z2`DfM];]2cDcMZ;a2eD_MW;e2iD[MU;h2jDXMU;j2jDVMT;m2kDSMR;Q3mDoLR;S3mDmLP;W3oDiLm:\\3REdLm:^3REbLl:`3SEaLk:b3TE^Lj:e3UE[Lk:k4N101O100O1N2O1O1O100O100O100O100O10000[NWJVHj5g7fJkG[5T8hJiGY5U8lJgGU5X8nJeGS5Z8RK`GP5`8f1O100O100000000O10000O10000O100O1000O10000O1^MkG]LU8b3oG[LQ8b3TH[Lm7_3[H_Lf7Q3`GVKR1g1_7f2WIXMj6d2[I[Mf6[2iI^MX6]2nIbMR6Z2SJdMn5m0[GlNm25i5n0\\GiNn27g5o0]GgNo29e5o0]GdNR3;b5Q1^G^NV3>^5S1^G\\NX3=\\5V1_GlMCOS4f0n4]1lK_NU4a1nK[NT4d1PLVNR4i1SLPNQ4n1`5N1N3N1N3M3M3N2M4K4M3I8F9L7Fibo:",
+            "bbox": [
+              144.0,
+              135.0,
+              292.0,
+              405.0
+            ],
+            "score": 1.0
+          }
+        ]
+      },
+      "csv_header_and_first_row": [
+        "frame,object_id,bbox,score",
+        "0,1,\"[144.0, 135.0, 292.0, 405.0]\",1.0"
+      ]
+    }
+  },
+  "router_contract_checks": {
+    "environment": "CPU TestClient with the current SAM3 router; video worker, storage and callback transport are test doubles.",
+    "image_errors": {
+      "legacy-invalid-base64": {
+        "http": 200,
+        "body": {
+          "code": 1,
+          "msg": "Incorrect padding",
+          "size": [
+            0,
+            0
+          ],
+          "counts": ""
+        }
+      },
+      "new-invalid-base64": {
+        "http": 400,
+        "body": {
+          "detail": "Incorrect padding"
+        }
+      },
+      "legacy-missing": {
+        "http": 422,
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "imageBase64"
+              ],
+              "msg": "Field required",
+              "url": "https://errors.pydantic.dev/2.12/v/missing"
+            }
+          ]
+        }
+      },
+      "new-missing": {
+        "http": 422,
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "objects",
+                0,
+                "id"
+              ],
+              "msg": "Field required",
+              "url": "https://errors.pydantic.dev/2.12/v/missing"
+            }
+          ]
+        }
+      }
+    },
+    "cancel": {
+      "legacy-delete": {
+        "http": 200,
+        "body": {
+          "taskId": "legacy-cancel",
+          "status": "cancelling",
+          "progress": 0
+        }
+      },
+      "legacy-poll": {
+        "http": 200,
+        "body": {
+          "taskId": "legacy-cancel",
+          "status": "cancelled",
+          "progress": 100,
+          "reason": "Task cancelled"
+        }
+      },
+      "legacy-callback": [
+        {
+          "status": "running",
+          "progress": 0,
+          "reason": "",
+          "output": ""
+        },
+        {
+          "status": "failed",
+          "progress": 100,
+          "reason": "Task cancelled",
+          "output": "{\"masks\": \"\", \"bboxs\": \"\"}"
+        }
+      ],
+      "new-delete": {
+        "http": 200,
+        "body": {
+          "taskId": "new-cancel",
+          "status": "cancelling",
+          "progress": 0
+        }
+      },
+      "new-poll": {
+        "http": 200,
+        "body": {
+          "taskId": "new-cancel",
+          "status": "cancelled",
+          "progress": 100,
+          "reason": "Task cancelled"
+        }
+      },
+      "new-callback": [
+        {
+          "status": "running",
+          "progress": 0,
+          "reason": "",
+          "output": ""
+        },
+        {
+          "status": "cancelled",
+          "progress": 100,
+          "reason": "Task cancelled",
+          "output": "{\"masks\": \"\", \"bboxs\": \"\"}"
+        }
+      ]
+    }
+  }
+}
