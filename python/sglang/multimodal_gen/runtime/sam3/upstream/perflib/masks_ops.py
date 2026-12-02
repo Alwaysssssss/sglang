@@ -63,10 +63,11 @@ def mask_iou(pred_masks: torch.Tensor, gt_masks: torch.Tensor) -> torch.Tensor:
 
     # Matmul-based intersection (uses Tensor Cores via float mm)
     m1_flat = pred_masks.flatten(1).float()
-    m2_flat = gt_masks.flatten(1).float()
+    # Self-IoU is used for both detection NMS and tracker overlap suppression.
+    m2_flat = m1_flat if pred_masks is gt_masks else gt_masks.flatten(1).float()
     intersection = torch.mm(m1_flat, m2_flat.t())
 
     area1 = m1_flat.sum(dim=1)
-    area2 = m2_flat.sum(dim=1)
+    area2 = area1 if pred_masks is gt_masks else m2_flat.sum(dim=1)
     union = area1[:, None] + area2[None, :] - intersection
     return intersection / union.clamp(min=1)

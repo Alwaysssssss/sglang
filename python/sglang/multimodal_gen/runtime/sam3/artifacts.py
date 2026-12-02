@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Any
+from os import PathLike, fspath
+from typing import Any, BinaryIO
+from zipfile import ZIP_DEFLATED, ZipFile
 
 
 def validate_result(result: dict, height: int, width: int) -> None:
@@ -25,16 +26,23 @@ def validate_result(result: dict, height: int, width: int) -> None:
         raise ValueError("模型输出含非有限分数或坐标")
 
 
-def save_arrays(path: Path, result: dict) -> None:
+def save_arrays(path: str | PathLike[str] | BinaryIO, result: dict) -> None:
     import numpy as np
 
-    np.savez_compressed(
-        path,
-        masks=result["masks"],
-        ids=result["ids"],
-        boxes_xyxy_pixels=result["boxes"],
-        scores=result["scores"],
-    )
+    if isinstance(path, (str, PathLike)):
+        path = fspath(path)
+        if not path.endswith(".npz"):
+            path += ".npz"
+    arrays = {
+        "masks": result["masks"],
+        "ids": result["ids"],
+        "boxes_xyxy_pixels": result["boxes"],
+        "scores": result["scores"],
+    }
+    with ZipFile(path, "w", compression=ZIP_DEFLATED, compresslevel=1) as archive:
+        for name, values in arrays.items():
+            with archive.open(f"{name}.npy", "w", force_zip64=True) as member:
+                np.save(member, values)
 
 
 def overlay_rgb(image: Any, result: dict) -> Any:

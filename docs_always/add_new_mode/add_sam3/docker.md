@@ -1,42 +1,40 @@
-# 用 Docker 启动 SAM3
+# SAM3 容器部署与启动
+
+一个容器运行一个 HTTP 服务、一个 scheduler 和一个 GPU worker。图片同步返回，视频在后台执行。部署前准备 Linux x86_64、Docker、NVIDIA Container Toolkit、支持 CUDA 12.8 的驱动和一张空闲 GPU。项目验证使用 L40S。权重固定放在 `resources/sam3/checkpoints/sam3.pt`，部署脚本将其只读挂载。获取权重和校验值见[环境说明](env.md)。
 
 ## 在项目 GPU 机器上启动
 
-以下命令在宿主机的 Bash 中执行。需要 Docker、NVIDIA Container Toolkit、一张空闲 GPU，以及项目验收用的镜像和四个 Python 依赖目录。共享工作区已经备齐这些文件。第一次运行请先按 [README 的资源检查](README.md#1-准备源码和资源) 核对模型与素材。
+在仓库根目录执行以下命令。项目模式需要本机已有 `vsr3:20261117` 和下节列出的四个依赖目录。
 
 ```bash
-cd "$(git rev-parse --show-toplevel)"
-export SAM3_IMAGE=vsr3:20261117
-export SAM3_GPU=${SAM3_GPU:-0}
-export SAM3_PORT=${SAM3_PORT:-30000}
-export SAM3_CONTAINER=${SAM3_CONTAINER:-sam3-dev}
+export SAM3_GPU=0 SAM3_PORT=30000 SAM3_CONTAINER=sam3-dev
 export SAM3_OUTPUT="$PWD/resources/sam3/outputs/$SAM3_CONTAINER"
-(
-  set -eu
-  docker image inspect "$SAM3_IMAGE" >/dev/null
-  for dir in .local/sam3-gpu/{torch29,compat,deps} .local/sam3-test/deps; do
-    test -d "$dir" || { echo "缺少验收依赖目录 $dir" >&2; exit 1; }
-  done
-  docker run --rm --gpus "device=$SAM3_GPU" "$SAM3_IMAGE" nvidia-smi -L
-  mkdir -p "$SAM3_OUTPUT"
-  docker run -d --name "$SAM3_CONTAINER" --gpus "device=$SAM3_GPU" --shm-size=12g \
-    -p "127.0.0.1:$SAM3_PORT:30000" -w /work --user "$(id -u):$(id -g)" \
-    -v "$PWD:/work:ro" -v "$SAM3_OUTPUT:/results" \
-    -e USER=sam3 -e LOGNAME=sam3 -e HOME=/results -e XDG_CACHE_HOME=/results/.cache -e PYTHONDONTWRITEBYTECODE=1 \
-    -e SGLANG_SAM3_OUTPUT_DIR=/results/jobs \
-    -e PYTHONPATH=/work/.local/sam3-gpu/torch29:/work/.local/sam3-gpu/compat:/work/.local/sam3-gpu/deps:/work/python:/work/.local/sam3-test/deps \
-    --entrypoint bash "$SAM3_IMAGE" -ec '
-      for dir in /opt/conda/lib/python3.11/site-packages/nvidia/*/lib; do
-        LD_LIBRARY_PATH="$dir:${LD_LIBRARY_PATH:-}"
-      done
-      export LD_LIBRARY_PATH="/usr/local/ffmpeg7.1/lib:$LD_LIBRARY_PATH"
-      exec python -u -c "from sglang.cli.main import main; main()" serve \
-        --model-path resources/sam3/checkpoints/sam3.pt --num-gpus 1 \
-        --host 0.0.0.0 --port 30000'
-)
+scripts/start_sam3_container.sh
+docker logs --tail 50 "$SAM3_CONTAINER"
 ```
 
-该命令通过本分支的 Python 入口调用 `sglang serve`。容器从 `/work` 读取源码、权重和媒体，在 `/results` 写入缓存和任务产物。保持当前终端，继续执行 [等待服务就绪、图片与视频请求](cli.md#等待服务就绪)。若服务提前退出，运行 `docker logs --tail 100 "$SAM3_CONTAINER"` 查看第一条异常。
+脚本返回容器 ID 后，模型仍需加载和预热。以下命令等待就绪，最多约五分钟。成功响应为 JSON 字符串 `"OK"`。
+
+```bash
+export no_proxy="127.0.0.1,localhost${no_proxy:+,$no_proxy}"
+export NO_PROXY="$no_proxy"
+curl -fsS --retry 120 --retry-delay 2 --retry-all-errors --max-time 2 \
+  --retry-max-time 300 "http://127.0.0.1:$SAM3_PORT/healthz"
+```
+
+接着运行[图片、视频和产物验收示例](cli.md#等待服务就绪)。本地文件随容器挂载，业务调用方式和对象存储参数见[应用层 HTTP 接口](api.md)。
+
+| 环境变量 | 默认值 | 用途 |
+|---|---|---|
+| `SAM3_RUNTIME` | `project` | 项目机挂载源码和依赖。交付镜像设为 `standalone`。 |
+| `SAM3_IMAGE` | 项目模式 `vsr3:20261117`，独立模式 `sglang-sam3:local` | 使用已加载的镜像标签。 |
+| `SAM3_CONTAINER` | `sam3-dev` | 容器名，用于日志、重启和停止。已有同名容器时 Docker 会报告冲突。 |
+| `SAM3_GPU` | `0` | 暴露给容器的单张宿主机 GPU 编号。 |
+| `SAM3_PORT`、`SAM3_BIND` | `30000`、`127.0.0.1` | 宿主机监听端口和地址。跨机应用可绑定业务网卡 IP，在可信网络内访问。接口允许读取服务端路径。 |
+| `SAM3_OUTPUT` | `$PWD/resources/sam3/outputs/$SAM3_CONTAINER`（仓库根目录） | 宿主机可写目录，映射为 `/results`；请求产物在 `jobs/`。 |
+| `SGLANG_SAM3_CALLBACK_TEMPLATE` | 旧协议的 FlowCut 地址 | 旧视频未传回调时使用。可设为空字符串关闭默认回调。 |
+
+服务以宿主机当前 UID/GID 运行。将输入媒体放入 `resources/sam3/assets/`，请求中使用 `resources/sam3/assets/...` 或容器绝对路径。宿主机的 `config/` 如存在，会只读挂载到 `/work/config`，可放置服务端对象存储配置。
 
 ## 在另一台机器复用验收环境
 
@@ -53,7 +51,7 @@ for dir in .local/sam3-gpu/{torch29,compat,deps} .local/sam3-test/deps \
 done
 ```
 
-复制完成后执行上面的资源检查和 Docker 启动命令。若使用原生 Python 环境，按 [env.md](env.md) 安装本分支。
+复制完成后执行上面的启动脚本。若使用原生 Python 环境，按 [env.md](env.md) 安装本分支。
 
 ## 对齐与停止
 
@@ -72,42 +70,22 @@ cat "$SAM3_OUTPUT/alignment/alignment.json"
 docker stop "$SAM3_CONTAINER" && docker rm "$SAM3_CONTAINER"
 ```
 
-## 可选：把本分支打入已有部署镜像
+## 构建和交付独立镜像
 
-已有 **Python 3.11、完整 SGLang diffusion 依赖、配套 GPU 内核和 FFmpeg 共享库** 的基础镜像时，可以构建独立的 `sglang-sam3:local`。这里的基础镜像要能在自己的 Python 环境中导入 `torchcodec.decoders.VideoDecoder`。项目的裸 `vsr3:20261117` 还需要上文四个依赖目录。以下命令创建只包含源码、许可证和对齐脚本的构建上下文，避免把模型权重和历史输出发送给 Docker。
+在具备项目验收环境的源机器执行。构建脚本仅发送运行源码、许可证、验收依赖、入口和对齐脚本。权重、媒体、配置凭据及历史输出均通过运行时挂载提供。
 
 ```bash
-: "${SAM3_BASE_IMAGE:?请设置已配好 diffusion 和 FFmpeg 的基础镜像}"
-mkdir -p .local
-SAM3_BUILD=$(mktemp -d "$PWD/.local/sam3-build-XXXXXXXX")
-mkdir -p "$SAM3_BUILD/python" "$SAM3_BUILD/scripts"
-cp python/pyproject.toml LICENSE README.md "$SAM3_BUILD/python/"
-cp -R python/sglang "$SAM3_BUILD/python/"
-cp scripts/sam3_alignment.py "$SAM3_BUILD/scripts/"
-docker build --build-arg SAM3_BASE_IMAGE="$SAM3_BASE_IMAGE" \
-  -t sglang-sam3:local -f - "$SAM3_BUILD" <<'DOCKERFILE'
-ARG SAM3_BASE_IMAGE
-FROM ${SAM3_BASE_IMAGE}
-WORKDIR /work
-COPY python/ ./python/
-COPY scripts/ ./scripts/
-RUN python -m pip install iopath pycocotools \
- && python -m pip install --no-deps --force-reinstall ./python \
- && python -c 'from torchcodec.decoders import VideoDecoder; from sglang.multimodal_gen.runtime.sam3 import api'
-ENTRYPOINT ["sglang", "serve"]
-DOCKERFILE
+scripts/build_sam3_image.sh
+docker save -o resources/sam3/sglang-sam3.tar sglang-sam3:local
 ```
 
-用构建出的镜像启动时，权重和素材仍由宿主机提供。以下命令是上方开发容器的另一种启动方式。启动后使用相同的健康检查、图片、视频、对齐和停止步骤。
+将镜像 tar、`scripts/start_sam3_container.sh`、权重及需要的素材复制到交付机，保留脚本和资源在仓库中的相对目录结构。在交付目录根执行以下命令。独立模式使用镜像内的应用和依赖。构建时可用 `SAM3_IMAGE` 指定产物标签，`SAM3_BASE_IMAGE` 指定具有相同 Python、CUDA 和 FFmpeg 布局的验收底图。
 
 ```bash
-export SAM3_CONTAINER=${SAM3_CONTAINER:-sam3-dev}
+docker load -i resources/sam3/sglang-sam3.tar
+export SAM3_RUNTIME=standalone SAM3_GPU=0 SAM3_PORT=30000 SAM3_CONTAINER=sam3-prod
 export SAM3_OUTPUT="$PWD/resources/sam3/outputs/$SAM3_CONTAINER"
-mkdir -p "$SAM3_OUTPUT"
-docker run -d --name "$SAM3_CONTAINER" --gpus "device=${SAM3_GPU:-0}" --shm-size=12g \
-  -p "127.0.0.1:${SAM3_PORT:-30000}:30000" --user "$(id -u):$(id -g)" \
-  -e HOME=/results -e USER=sam3 -e LOGNAME=sam3 -e SGLANG_SAM3_OUTPUT_DIR=/results/jobs \
-  -v "$PWD/resources/sam3:/work/resources/sam3:ro" -v "$SAM3_OUTPUT:/results" \
-  sglang-sam3:local --model-path resources/sam3/checkpoints/sam3.pt \
-  --num-gpus 1 --host 0.0.0.0 --port 30000
+scripts/start_sam3_container.sh
 ```
+
+使用上文的健康检查和 CLI 示例验收。运行中查看日志用 `docker logs -f "$SAM3_CONTAINER"`。保留配置重启用 `docker restart "$SAM3_CONTAINER"`。服务重启会清空内存中的视频状态，本地产物仍在宿主机输出目录。

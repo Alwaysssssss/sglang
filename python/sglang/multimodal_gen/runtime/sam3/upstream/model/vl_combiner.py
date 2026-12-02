@@ -78,28 +78,35 @@ class SAM3VLBackbone(nn.Module):
         output.update(self.forward_text(captions, input_boxes, additional_text, device))
         return output
 
-    def forward_image(self, samples: torch.Tensor):
+    def forward_image(self, samples: torch.Tensor, *, need_sam3_out: bool = True):
         return activation_ckpt_wrapper(self._forward_image_no_act_ckpt)(
             samples=samples,
+            need_sam3_out=need_sam3_out,
             act_ckpt_enable=self.act_ckpt_whole_vision_backbone and self.training,
         )
 
-    def _forward_image_no_act_ckpt(self, samples):
-        # Forward through backbone
-        sam3_features, sam3_pos, sam2_features, sam2_pos = self.vision_backbone.forward(
-            samples
-        )
-        if self.scalp > 0:
-            # Discard the lowest resolution features
-            sam3_features, sam3_pos = (
-                sam3_features[: -self.scalp],
-                sam3_pos[: -self.scalp],
+    def _forward_image_no_act_ckpt(self, samples, need_sam3_out=True):
+        if need_sam3_out:
+            sam3_features, sam3_pos, sam2_features, sam2_pos = (
+                self.vision_backbone.forward(samples)
             )
-            if sam2_features is not None and sam2_pos is not None:
-                sam2_features, sam2_pos = (
-                    sam2_features[: -self.scalp],
-                    sam2_pos[: -self.scalp],
-                )
+            if self.scalp > 0:
+                sam3_features = sam3_features[: -self.scalp]
+                sam3_pos = sam3_pos[: -self.scalp]
+                if sam2_features is not None and sam2_pos is not None:
+                    sam2_features = sam2_features[: -self.scalp]
+                    sam2_pos = sam2_pos[: -self.scalp]
+            output = {
+                "vision_features": sam3_features[-1],
+                "vision_pos_enc": sam3_pos,
+                "backbone_fpn": sam3_features,
+            }
+        else:
+            # Tracker propagation consumes only the retained SAM2 levels.
+            _, _, sam2_features, sam2_pos = self.vision_backbone.forward(
+                samples, need_sam3_out=False, scalp=self.scalp
+            )
+            output = {}
 
         sam2_output = None
 
@@ -111,14 +118,7 @@ class SAM3VLBackbone(nn.Module):
                 "backbone_fpn": sam2_features,
             }
 
-        sam3_src = sam3_features[-1]
-        output = {
-            "vision_features": sam3_src,
-            "vision_pos_enc": sam3_pos,
-            "backbone_fpn": sam3_features,
-            "sam2_backbone_out": sam2_output,
-        }
-
+        output["sam2_backbone_out"] = sam2_output
         return output
 
     def forward_text(

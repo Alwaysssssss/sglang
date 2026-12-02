@@ -1222,12 +1222,59 @@ class Sam3VideoInferenceWithInstanceInteractivity(Sam3VideoInference):
                     ][frame_idx]
                     yield (
                         frame_idx,
-                        self._postprocess_output(
+                        self._postprocess_tracker_output(
                             inference_state, out, suppressed_obj_ids=suppressed_obj_ids
                         ),
                     )
                 else:
                     yield frame_idx, None
+
+    def _postprocess_tracker_output(self, inference_state, out, suppressed_obj_ids):
+        masks = out["obj_id_to_mask"]
+        if (
+            self.world_size != 1
+            or not perflib.is_enabled
+            or len(masks) != 1
+            or not next(iter(masks.values())).is_cuda
+        ):
+            return self._postprocess_output(
+                inference_state, out, suppressed_obj_ids=suppressed_obj_ids
+            )
+
+        obj_id, mask = next(iter(masks.items()))
+        assert mask.dtype == torch.bool
+        height, width = mask.shape[-2:]
+        ids = np.array([obj_id], dtype=np.int64)
+        scores = torch.tensor([out["obj_id_to_score"][obj_id]], device="cpu").numpy()
+        boxes = np.empty((0, 4), dtype=np.float32)
+        visible = suppressed_obj_ids is None or obj_id not in suppressed_obj_ids
+        if visible:
+            # One host read yields both the nonempty flag and inclusive bounds.
+            # Invisible objects never transfer a full-resolution mask.
+            axes = torch.cat((mask[0].any(dim=1), mask[0].any(dim=0))).cpu().numpy()
+            rows = np.flatnonzero(axes[:height])
+            visible = rows.size > 0
+            if visible:
+                cols = np.flatnonzero(axes[height:])
+                binary_masks = mask.cpu().numpy()
+                boxes = np.array(
+                    [[cols[0], rows[0], cols[-1] - cols[0], rows[-1] - rows[0]]],
+                    dtype=np.float32,
+                )
+                # CUDA scalar division multiplies by the FP32 reciprocal.
+                scale = np.array([width, height, width, height], dtype=np.float32)
+                boxes *= np.reciprocal(scale)
+        if not visible:
+            ids, scores = ids[:0], scores[:0]
+            binary_masks = np.empty((0, height, width), dtype=bool)
+
+        return {
+            "out_obj_ids": ids,
+            "out_probs": scores,
+            "out_boxes_xywh": boxes,
+            "out_binary_masks": binary_masks,
+            "frame_stats": out.get("frame_stats"),
+        }
 
     @staticmethod
     def _forced_propagation(inference_state):
@@ -1460,6 +1507,27 @@ class Sam3VideoInferenceWithInstanceInteractivity(Sam3VideoInference):
     def _prepare_backbone_feats(self, inference_state, frame_idx, reverse):
         input_batch = inference_state["input_batch"]
         feature_cache = inference_state["feature_cache"]
+        if self.world_size == 1:
+            # Partial propagation and explicit object prompts only consume visual
+            # features. Drop any detections prefetched by a preceding full pass.
+            feature_cache.pop("multigpu_buffer", None)
+            if frame_idx not in feature_cache:
+                frame = input_batch.img_batch[frame_idx]
+                image = frame.unsqueeze(0).to(device=self.device, dtype=torch.float32)
+                feats = self.detector.backbone.forward_image(image, need_sam3_out=False)[
+                    "sam2_backbone_out"
+                ]
+                # Match the feature precision used by the detector's gather path.
+                fpn = [
+                    x.to(torch.bfloat16) if x.is_cuda else x
+                    for x in feats["backbone_fpn"]
+                ]
+                feature_cache[frame_idx] = self._tracker_feature_cache_entry(
+                    frame, fpn, feats["vision_pos_enc"]
+                )
+            feature_cache.pop(frame_idx + 1 if reverse else frame_idx - 1, None)
+            return
+
         num_frames = inference_state["num_frames"]
         geometric_prompt = (
             inference_state["constants"]["empty_geometric_prompt"]
