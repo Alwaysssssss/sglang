@@ -587,6 +587,7 @@ class Sam3VideoBase(nn.Module):
             frame_idx=frame_idx,
             num_frames=num_frames,
             multigpu_buffer=feature_cache["multigpu_buffer"],
+            visual_condition=feature_cache.get("visual_condition"),
             track_in_reverse=reverse,
             # also get the SAM2 backbone features
             return_tracker_backbone_feats=True,

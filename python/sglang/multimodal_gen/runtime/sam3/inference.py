@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from PIL import Image
 
+from .benchmark_metrics import RequestBenchmark, measured_stage
 from .inputs import normalize_prompts, scene_ranges
 from .outputs import VideoOutput, image_output
 from .video_ops import (
@@ -130,7 +131,9 @@ class SegmentationRun:
         self.video = job["media"] == "video"
         self.legacy = job["legacy"]
         self.out = Path(job["out"])
+        self.benchmark = RequestBenchmark.create(owner, self.legacy)
 
+    @measured_stage
     def prepare(self):
         check_cancel(self.out)
         if self.video:
@@ -142,6 +145,7 @@ class SegmentationRun:
             self.body, self.info["width"], self.info["height"]
         )
 
+    @measured_stage
     def encode(self):
         if self.video:
             self.sid = self.stack.enter_context(self.owner.video_session(self.source))
@@ -158,6 +162,7 @@ class SegmentationRun:
             self.state = self.owner.encode_image(self.image)
             self.stack.callback(self.state.clear)
 
+    @measured_stage
     def segment(self):
         threshold = self.body.get("threshold", 0.5)
         if not self.video:
@@ -188,6 +193,7 @@ class SegmentationRun:
                     frame=first,
                 )
 
+    @measured_stage
     def propagate(self):
         if not self.video:
             return
@@ -202,7 +208,10 @@ class SegmentationRun:
                 check_cancel(self.out)
                 if self.legacy and not len(result["ids"]):
                     result = empty_frame(self.info["width"], self.info["height"], True)
-                sink.write(frame, result)
+                if self.benchmark is None:
+                    sink.write(frame, result)
+                else:
+                    self.benchmark.write_frame(sink, frame, result)
                 progress = int(95 * sink.count / total)
                 if progress != last_progress:
                     partial = self.out / "progress.tmp"
@@ -236,6 +245,7 @@ class SegmentationRun:
                 seeded=(i == 0),
             )
 
+    @measured_stage
     def export(self):
         if not self.video:
             result = image_output(

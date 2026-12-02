@@ -1,0 +1,741 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "truck_concept_text",
+      "media": "image",
+      "tier": "performance",
+      "description": "Find trucks using a text prompt.",
+      "target": "truck",
+      "asset": "images/truck.jpg",
+      "expected_input": {
+        "width": 1800,
+        "height": 1200
+      },
+      "request": {
+        "mode": "concept",
+        "prompt": {
+          "text": "truck"
+        },
+        "threshold": 0.5,
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "truck_instance_box",
+      "media": "image",
+      "tier": "performance",
+      "description": "Segment the truck using one box.",
+      "target": "the truck",
+      "asset": "images/truck.jpg",
+      "expected_input": {
+        "width": 1800,
+        "height": 1200
+      },
+      "expected_object_count": 1,
+      "request": {
+        "mode": "instance",
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              72,
+              276,
+              1728,
+              864
+            ]
+          }
+        ],
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "bedroom_concept_person",
+      "media": "video",
+      "tier": "performance",
+      "description": "Find and track people throughout the 200-frame bedroom video.",
+      "target": "person; record the actual detected object count",
+      "asset": "videos/bedroom.mp4",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "request": {
+        "mode": "concept",
+        "prompt": {
+          "text": "person"
+        },
+        "threshold": 0.5,
+        "scenes": [
+          [
+            0,
+            200
+          ]
+        ],
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "dancer_concept_person",
+      "media": "video",
+      "tier": "performance",
+      "description": "Find and track people in the 270-frame video reconstructed from 0001 at 30 FPS.",
+      "target": "person; record the actual detected object count",
+      "asset": "videos/dancer.mp4",
+      "expected_input": {
+        "width": 1280,
+        "height": 720,
+        "frames": 270,
+        "fps": 30
+      },
+      "request": {
+        "mode": "concept",
+        "prompt": {
+          "text": "person"
+        },
+        "threshold": 0.5,
+        "scenes": [
+          [
+            0,
+            270
+          ]
+        ],
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "bedroom_instance_one_person",
+      "media": "video",
+      "tier": "performance",
+      "description": "Track the boy on the left using one box on frame zero.",
+      "target": "one person: the boy on the left",
+      "asset": "videos/bedroom.mp4",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "expected_object_count": 1,
+      "request": {
+        "mode": "instance",
+        "objects": [
+          {
+            "id": 1,
+            "frame": 0,
+            "box": [
+              134.4,
+              124.2,
+              307.2,
+              415.8
+            ]
+          }
+        ],
+        "scenes": [
+          [
+            0,
+            200
+          ]
+        ],
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "bedroom_instance_two_people",
+      "media": "video",
+      "tier": "performance",
+      "description": "Track the same boy and the girl using separate boxes on frame zero.",
+      "target": "two people: the boy on the left and the girl on the right",
+      "asset": "videos/bedroom.mp4",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "expected_object_count": 2,
+      "request": {
+        "mode": "instance",
+        "objects": [
+          {
+            "id": 1,
+            "frame": 0,
+            "box": [
+              134.4,
+              124.2,
+              307.2,
+              415.8
+            ]
+          },
+          {
+            "id": 2,
+            "frame": 0,
+            "box": [
+              307.2,
+              5.4,
+              528,
+              405
+            ]
+          }
+        ],
+        "scenes": [
+          [
+            0,
+            200
+          ]
+        ],
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "truck_instance_point",
+      "media": "image",
+      "tier": "coverage",
+      "description": "Segment the truck using one positive point.",
+      "target": "the truck",
+      "asset": "images/truck.jpg",
+      "expected_input": {
+        "width": 1800,
+        "height": 1200
+      },
+      "expected_object_count": 1,
+      "request": {
+        "mode": "instance",
+        "objects": [
+          {
+            "id": 1,
+            "points": [
+              [
+                1044,
+                576
+              ]
+            ],
+            "point_labels": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "truck_instance_points",
+      "media": "image",
+      "tier": "coverage",
+      "description": "Segment the truck using one foreground point and one background point.",
+      "target": "the truck",
+      "asset": "images/truck.jpg",
+      "expected_input": {
+        "width": 1800,
+        "height": 1200
+      },
+      "expected_object_count": 1,
+      "request": {
+        "mode": "instance",
+        "objects": [
+          {
+            "id": 1,
+            "points": [
+              [
+                1044,
+                576
+              ],
+              [
+                900,
+                1020
+              ]
+            ],
+            "point_labels": [
+              1,
+              0
+            ]
+          }
+        ],
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "truck_instance_box_points",
+      "media": "image",
+      "tier": "coverage",
+      "description": "Segment the truck with a box and foreground/background points in one initial prompt.",
+      "target": "the truck",
+      "asset": "images/truck.jpg",
+      "expected_input": {
+        "width": 1800,
+        "height": 1200
+      },
+      "expected_object_count": 1,
+      "request": {
+        "mode": "instance",
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              72,
+              276,
+              1728,
+              864
+            ],
+            "points": [
+              [
+                1044,
+                576
+              ],
+              [
+                900,
+                1020
+              ]
+            ],
+            "point_labels": [
+              1,
+              0
+            ]
+          }
+        ],
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "truck_instance_two_wheels",
+      "media": "image",
+      "tier": "coverage",
+      "description": "Segment the rear and front wheels as two separate instances, each with its own box.",
+      "target": "two wheels; this is a different target from the whole-truck cases",
+      "asset": "images/truck.jpg",
+      "expected_input": {
+        "width": 1800,
+        "height": 1200
+      },
+      "expected_object_count": 2,
+      "request": {
+        "mode": "instance",
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              396,
+              528,
+              720,
+              864
+            ]
+          },
+          {
+            "id": 2,
+            "box": [
+              1368,
+              516,
+              1656,
+              804
+            ]
+          }
+        ],
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "truck_concept_box",
+      "media": "image",
+      "tier": "coverage",
+      "description": "Find objects matching a positive truck example box without text.",
+      "target": "objects matching the truck example",
+      "asset": "images/truck.jpg",
+      "expected_input": {
+        "width": 1800,
+        "height": 1200
+      },
+      "request": {
+        "mode": "concept",
+        "prompt": {
+          "boxes": [
+            {
+              "box": [
+                72,
+                276,
+                1728,
+                864
+              ],
+              "label": 1
+            }
+          ]
+        },
+        "threshold": 0.5,
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "truck_concept_text_box",
+      "media": "image",
+      "tier": "coverage",
+      "description": "Find trucks using text and a positive example box together.",
+      "target": "truck",
+      "asset": "images/truck.jpg",
+      "expected_input": {
+        "width": 1800,
+        "height": 1200
+      },
+      "request": {
+        "mode": "concept",
+        "prompt": {
+          "text": "truck",
+          "boxes": [
+            {
+              "box": [
+                72,
+                276,
+                1728,
+                864
+              ],
+              "label": 1
+            }
+          ]
+        },
+        "threshold": 0.5,
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "bedroom_instance_points",
+      "media": "video",
+      "tier": "coverage",
+      "description": "Track the boy with foreground/background points on frame zero for 16 frames.",
+      "target": "one person: the boy on the left",
+      "asset": "videos/bedroom.mp4",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "expected_object_count": 1,
+      "request": {
+        "mode": "instance",
+        "objects": [
+          {
+            "id": 1,
+            "frame": 0,
+            "points": [
+              [
+                240,
+                259.2
+              ],
+              [
+                768,
+                270
+              ]
+            ],
+            "point_labels": [
+              1,
+              0
+            ]
+          }
+        ],
+        "scenes": [
+          [
+            0,
+            16
+          ]
+        ],
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "bedroom_instance_box_points",
+      "media": "video",
+      "tier": "coverage",
+      "description": "Track the boy with a box and foreground/background points on frame zero for 16 frames.",
+      "target": "one person: the boy on the left",
+      "asset": "videos/bedroom.mp4",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "expected_object_count": 1,
+      "request": {
+        "mode": "instance",
+        "objects": [
+          {
+            "id": 1,
+            "frame": 0,
+            "box": [
+              134.4,
+              124.2,
+              307.2,
+              415.8
+            ],
+            "points": [
+              [
+                240,
+                259.2
+              ],
+              [
+                768,
+                270
+              ]
+            ],
+            "point_labels": [
+              1,
+              0
+            ]
+          }
+        ],
+        "scenes": [
+          [
+            0,
+            16
+          ]
+        ],
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "bedroom_concept_box",
+      "media": "video",
+      "tier": "coverage",
+      "description": "Find people matching one positive example box for 16 frames.",
+      "target": "people matching the boy example; record the actual detected object count",
+      "asset": "videos/bedroom.mp4",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "request": {
+        "mode": "concept",
+        "prompt": {
+          "boxes": [
+            {
+              "box": [
+                134.4,
+                124.2,
+                307.2,
+                415.8
+              ],
+              "label": 1
+            }
+          ]
+        },
+        "threshold": 0.5,
+        "scenes": [
+          [
+            0,
+            16
+          ]
+        ],
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "bedroom_concept_text_box",
+      "media": "video",
+      "tier": "coverage",
+      "description": "Find people with text and one positive example box together for 16 frames.",
+      "target": "person; record the actual detected object count",
+      "asset": "videos/bedroom.mp4",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "request": {
+        "mode": "concept",
+        "prompt": {
+          "text": "person",
+          "boxes": [
+            {
+              "box": [
+                134.4,
+                124.2,
+                307.2,
+                415.8
+              ],
+              "label": 1
+            }
+          ]
+        },
+        "threshold": 0.5,
+        "scenes": [
+          [
+            0,
+            16
+          ]
+        ],
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "bedroom_instance_point",
+      "media": "video",
+      "tier": "coverage",
+      "description": "Track the boy with one positive point on frame zero for 16 frames.",
+      "target": "one person: the boy on the left",
+      "asset": "videos/bedroom.mp4",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "expected_object_count": 1,
+      "request": {
+        "mode": "instance",
+        "objects": [
+          {
+            "id": 1,
+            "frame": 0,
+            "points": [
+              [
+                240,
+                259.2
+              ]
+            ],
+            "point_labels": [
+              1
+            ]
+          }
+        ],
+        "scenes": [
+          [
+            0,
+            16
+          ]
+        ],
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "bedroom_instance_mask",
+      "media": "video",
+      "tier": "coverage",
+      "description": "Track the boy from a fixed binary seed mask on frame zero for 16 frames.",
+      "target": "one person: the boy on the left",
+      "asset": "videos/bedroom.mp4",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "expected_object_count": 1,
+      "prerequisite": "Use make_seed.py with frame 0, object 1 of the frozen bedroom_instance_one_person baseline to create masks/bedroom_person1.png.",
+      "request": {
+        "mode": "instance",
+        "objects": [
+          {
+            "id": 1,
+            "frame": 0,
+            "mask_path": "masks/bedroom_person1.png"
+          }
+        ],
+        "scenes": [
+          [
+            0,
+            16
+          ]
+        ],
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    },
+    {
+      "id": "bedroom_concept_box_full",
+      "media": "video",
+      "tier": "coverage",
+      "description": "Track the visual person concept over the complete 200-frame bedroom video.",
+      "target": "people matching the boy example; record the actual detected object count",
+      "asset": "videos/bedroom.mp4",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "request": {
+        "mode": "concept",
+        "prompt": {
+          "boxes": [
+            {
+              "box": [
+                134.4,
+                124.2,
+                307.2,
+                415.8
+              ],
+              "label": 1
+            }
+          ]
+        },
+        "threshold": 0.5,
+        "scenes": [
+          [
+            0,
+            200
+          ]
+        ],
+        "outputs": [
+          "npz"
+        ]
+      },
+      "expect_nonempty_initial_masks": true
+    }
+  ]
+}

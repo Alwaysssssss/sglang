@@ -369,6 +369,9 @@ class Sam3VideoInference(Sam3VideoBase):
         has_geometric_prompt = (
             inference_state["per_frame_geometric_prompt"][frame_idx] is not None
         )
+        # A visual example conditions the whole session, including frames without
+        # a new box. Keep detector results available for association and births.
+        has_visual_prompt = "visual_condition" in inference_state["feature_cache"]
         # run inference for the current frame
         (
             obj_id_to_mask,
@@ -393,7 +396,9 @@ class Sam3VideoInference(Sam3VideoBase):
             orig_vid_height=inference_state["orig_height"],
             orig_vid_width=inference_state["orig_width"],
             is_image_only=inference_state["is_image_only"],
-            allow_new_detections=has_text_prompt or has_geometric_prompt,
+            allow_new_detections=(
+                has_text_prompt or has_geometric_prompt or has_visual_prompt
+            ),
         )
         # update inference state
         inference_state["tracker_inference_states"] = tracker_states_local_new
@@ -902,6 +907,14 @@ class Sam3VideoInference(Sam3VideoBase):
             )
 
             inference_state["per_frame_geometric_prompt"][frame_idx] = geometric_prompt
+            if geometric_prompt is not None:
+                # Encode the reference example once before detector lookahead.
+                # reset_state() clears this session-local cache for a new prompt.
+                inference_state["feature_cache"]["visual_condition"] = {
+                    "reference_frame": frame_idx,
+                    "prompt": None,
+                    "prompt_mask": None,
+                }
 
         out = self._run_single_frame_inference(
             inference_state, frame_idx, reverse=False

@@ -444,12 +444,28 @@ class Sam3Image(torch.nn.Module):
         find_input,
         find_target,
         geometric_prompt: Prompt,
+        visual_condition: Optional[Dict] = None,
         **kwargs,
     ):
         with torch.profiler.record_function("SAM3Image._encode_prompt"):
-            prompt, prompt_mask, backbone_out = self._encode_prompt(
-                backbone_out, find_input, geometric_prompt
-            )
+            if visual_condition is not None and visual_condition["prompt"] is not None:
+                prompt = visual_condition["prompt"]
+                prompt_mask = visual_condition["prompt_mask"]
+            else:
+                if visual_condition is not None:
+                    reference_frame = visual_condition["reference_frame"]
+                    if not (find_input.img_ids == reference_frame).all().item():
+                        raise RuntimeError(
+                            "Encode the visual condition on its reference frame first"
+                        )
+                prompt, prompt_mask, backbone_out = self._encode_prompt(
+                    backbone_out, find_input, geometric_prompt
+                )
+                if visual_condition is not None:
+                    # Cache only conditioning tokens, before image/prompt fusion.
+                    # Every frame still runs the image encoder, decoder and heads.
+                    visual_condition["prompt"] = prompt.detach().clone()
+                    visual_condition["prompt_mask"] = prompt_mask.detach().clone()
         # Run the encoder
         with torch.profiler.record_function("SAM3Image._run_encoder"):
             backbone_out, encoder_out, _ = self._run_encoder(
@@ -743,12 +759,15 @@ class Sam3ImageOnVideoMultiGPU(Sam3Image):
         run_nms: bool = False,
         nms_prob_thresh: Optional[float] = None,
         nms_iou_thresh: Optional[float] = None,
+        visual_condition: Optional[Dict] = None,
         **kwargs,
     ) -> Tuple[Dict, Dict]:
         """
         Compute the detector's detection outputs in a distributed manner, where all GPUs process
         a chunk of frames (equal to the number of GPUs) at once and store them in cache.
         """
+        if visual_condition is not None and self.world_size != 1:
+            raise RuntimeError("Visual concept prompt caching currently requires one GPU")
         # Step 1: fetch the detector outputs in the current chunk from buffer
         frame_idx_curr_b = frame_idx - frame_idx % self.world_size
         frame_idx_curr_e = min(frame_idx_curr_b + self.world_size, num_frames)
@@ -767,6 +786,7 @@ class Sam3ImageOnVideoMultiGPU(Sam3Image):
                     run_nms=run_nms,
                     nms_prob_thresh=nms_prob_thresh,
                     nms_iou_thresh=nms_iou_thresh,
+                    visual_condition=visual_condition,
                 )
 
         # read out the current frame's results from `multigpu_buffer`
@@ -815,6 +835,7 @@ class Sam3ImageOnVideoMultiGPU(Sam3Image):
                     run_nms=run_nms,
                     nms_prob_thresh=nms_prob_thresh,
                     nms_iou_thresh=nms_iou_thresh,
+                    visual_condition=visual_condition,
                 )
 
         return out, backbone_out
@@ -831,6 +852,7 @@ class Sam3ImageOnVideoMultiGPU(Sam3Image):
         run_nms=False,
         nms_prob_thresh=None,
         nms_iou_thresh=None,
+        visual_condition: Optional[Dict] = None,
     ):
         """Compute detection outputs on a chunk of frames and store their results in multigpu_buffer."""
         # each GPU computes detections on one frame in the chunk (in a round-robin manner)
@@ -842,6 +864,7 @@ class Sam3ImageOnVideoMultiGPU(Sam3Image):
                 find_input=find_inputs[frame_idx_local_gpu],
                 find_target=None,
                 geometric_prompt=geometric_prompt,
+                visual_condition=visual_condition,
             )
         if run_nms:
             with torch.profiler.record_function("nms_masks"):
