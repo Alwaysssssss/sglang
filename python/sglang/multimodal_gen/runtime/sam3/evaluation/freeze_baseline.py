@@ -28,7 +28,10 @@ def main():
     summary = read_json(run / "summary.json")
     if manifest.get("status") != "completed" or summary.get("status") != "completed":
         raise ValueError("Only completed measured runs can become baselines")
-    artifact = (run / manifest["artifacts"]["npz"]).resolve(strict=True)
+    artifact_name = manifest["artifacts"].get("rle") or manifest["artifacts"].get("npz")
+    if not artifact_name:
+        raise ValueError("No representative RLE/NPZ artifact")
+    artifact = (run / artifact_name).resolve(strict=True)
     if (
         not artifact.is_relative_to(run)
         or sha256(artifact) != manifest["artifact_sha256"]

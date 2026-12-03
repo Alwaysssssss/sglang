@@ -1,237 +1,146 @@
-# SAM3 service evaluation
+# SAM3 标准评测工具
 
-Run one named case through the existing HTTP service. There is no run-all mode.
-All requests use `outputs: ["npz"]`: one `masks.npz` for an image, or a
-`frames.zip` containing one NPZ per absolute video frame.
+统一入口：`evaluate.py`。它负责选择用例、自动启动Docker服务、等待初始化、执行评测、关闭服务、生成汇总和原始输出可视化。
+以下命令均在 **Linux GPU服务器终端**执行，宿主机只需要Python 3.10+、Docker和NVIDIA Container Toolkit。
+HTTP客户端、RLE解码和视频编码依赖直接使用Docker镜像中的环境，不依赖`sam3_origin`的虚拟环境。
 
-## Locations
-
-- Versioned scripts and prompts: `python/sglang/multimodal_gen/runtime/sam3/evaluation/`.
-- Existing inputs: `resources/sam3/assets/`; checkpoint: `resources/sam3/checkpoints/sam3.pt`.
-- Measured runs: `resources/sam3/benchmarks/runs/`.
-- Frozen reference runs: `resources/sam3/benchmarks/baselines/`.
-- Personal Chinese notes: `resources/sam3/.docs/`.
-
-Run the client on the server with access to the same input and output paths as
-the service. The client needs HTTPX, NumPy, Pillow and OpenCV, but does not load
-the model or initialize CUDA. Use the service environment after it is installed.
-
-## Cases
-
-| Performance case | Input and target | Frames |
-|---|---|---:|
-| `truck_concept_text` | Text `truck` | 1 |
-| `truck_instance_box` | One box around the same truck | 1 |
-| `bedroom_concept_person` | Text `person`, primary video baseline | 200 |
-| `dancer_concept_person` | Text `person`, reconstructed `dancer.mp4` | 270 |
-| `bedroom_instance_one_person` | Box around the boy, object ID 1 | 200 |
-| `bedroom_instance_two_people` | Separate boxes around boy and girl, IDs 1 and 2 | 200 |
-
-Coverage cases include a single point, positive/negative points, box plus points,
-multiple image instances, concept example boxes, text plus an example box, and
-a fixed video mask seed. Video coverage cases request `[0,16)` only. All prompts
-are initialization prompts on frame zero; later manual corrections are excluded.
-`cases.json` contains original-pixel coordinates and exact request parameters.
-
-Performance defaults: one untimed warmup request, then 10 image or 3 video
-requests. Coverage defaults: one warmup and one measured request. Override with
-`--repeat` and `--warmup`. Model initialization and startup warmup belong to the
-long-lived service, not each client invocation.
-
-## Start the existing service
-
-The following are commands for a **Linux server terminal** from the repository
-root, in the installed SGLang environment. Check GPU 6 or 7 is idle before
-starting a worker. The evaluation tools do not select or launch a GPU worker.
+## 快速运行
 
 ```bash
-CUDA_VISIBLE_DEVICES=6 SGLANG_SAM3_BENCHMARK_METRICS=1 SGLANG_SAM3_OUTPUT_DIR=/data/cheze/sam3/resources/sam3/benchmarks/service_outputs sglang serve --model-path /data/cheze/sam3/resources/sam3/checkpoints/sam3.pt --num-gpus 1 --port 30000
+cd /data/cheze/sam3
+E=python/sglang/multimodal_gen/runtime/sam3/evaluation
+P="$E/profiles/docker_35.json"
+
+# 查看固定用例；不启动服务。
+python3 "$E/evaluate.py" list --profile "$P"
+
+# 先检查本次选择、路径及协议；不访问GPU、不启动Docker。
+python3 "$E/evaluate.py" run --profile "$P" \
+  --task instance_box_posneg --sample bedroom --dry-run
+
+# 单用例：自动选空闲卡、启动服务、测量、释放GPU、保存完整输出。
+python3 "$E/evaluate.py" run --profile "$P" \
+  --task instance_box_posneg --sample bedroom --label baseline_box_posneg
+
+# 指定多个任务与素材，执行它们的组合，共4个用例。
+python3 "$E/evaluate.py" run --profile "$P" \
+  --task instance_point instance_box --sample bedroom dancer --label baseline_instances
+
+# 显式运行配置文件列出的完整35项。
+python3 "$E/evaluate.py" run --profile "$P" --label baseline_v1
 ```
 
-The existing pipeline initializes image and video models, then warms all four
-business suites on CUDA. Keep that worker alive and issue requests serially.
-`SGLANG_SAM3_BENCHMARK_METRICS=1` enables the lightweight timing additions in
-`benchmark_metrics.py`; the default is disabled. Restart the service after
-changing the environment variable or source. The benchmark does not run a
-profiler, add CUDA synchronization, or change the segmentation algorithm.
+无参数只显示帮助。也可用`--case image_instance_box_truck`选择确切case ID，或用`--media image/video`筛选。
+输出目录自动带北京时间、标签及短ID；`--output <新目录>`可显式指定位置，已有目录不会覆盖。
 
-## Explicit examples
+## 默认协议
 
-From the repository root, list cases or validate one input without HTTP/GPU:
+| 项目 | 默认值 |
+|---|---|
+| 用例 | 7种任务 ×（3张图片＋2个视频），35项 |
+| 图片重复 | 每例1次预热＋10次正式测量 |
+| 视频重复 | 每例1次预热＋3次正式测量 |
+| 视频范围 | bedroom完整200帧；dancer完整270帧，30FPS |
+| 输出 | RLE；原始mask、ID、框和分数保持原样 |
+| 并发 | 单GPU、单服务、请求串行；整组复用常驻模型 |
+| 视频加载 | MP4＋TorchCodec异步拆帧；不预拆成图片序列 |
+| 模型参数核对 | compile=false、threads=8、seed=0、offload_video_to_cpu=true |
+| 结果展示 | 第一次正式输出直接生成图片PNG / 完整视频MP4 |
+| 校验 | 默认只检查尺寸、帧号、ID等结构；空输出在报告中标注 |
+
+7种任务：文本概念、示例框概念、单点实例、单框实例、文本＋示例框、框＋正负点、双框双实例。
+坐标、正负标签和目标说明固定在`cases_v1.json`；完整选择清单为`plan_v1.json`。
+单点、单框、框＋正负点在同一素材上选同一主目标，双框增加第二个实例。
+
+模型初始化与启动预热由服务worker完成；每次请求使用独立任务状态。
+表中的`runtime_seconds`从任务准备到RLE写出完成；HTTP端到端耗时另列，包含轮询和会话清理。
+可视化在测量后执行，先关闭GPU服务，再启动CPU容器编码。传播耗时已包含RLE写出，不重复相加。
+
+## 镜像、权重与选卡
+
+默认镜像为已构建的`sglang-sam3:local`。每次运行保存实际镜像ID，恢复时复用该ID。
+服务入口沿用镜像的`/work/serve.sh`及SGLang CLI；服务层和模型代码不由评测工具改写。
+客户端会读取实际服务进程的Python包/动态库路径，避免混用镜像中的不同Torch环境。
+
+默认权重：`resources/sam3/checkpoints/sam3.pt`；默认素材：`resources/sam3/assets/`。
+这两处可在profile中修改，数据和源码均以只读方式挂载。模型对应包资源仍从现有项目与镜像加载。
+
+只在GPU6/7中选卡：连续两次检查利用率为0、显存占用不超过100MiB，并为本工具设置选卡锁。
+默认无空闲卡立即结束并保存状态；可显式等待或指定其中一张：
 
 ```bash
-python python/sglang/multimodal_gen/runtime/sam3/evaluation/bench_image.py --list-cases
-python python/sglang/multimodal_gen/runtime/sam3/evaluation/bench_video.py --list-cases
-python python/sglang/multimodal_gen/runtime/sam3/evaluation/bench_video.py --case bedroom_concept_person --dry-run
+python3 "$E/evaluate.py" run --profile "$P" --label baseline_v1 --wait-gpu 600
+python3 "$E/evaluate.py" run --profile "$P" --label candidate_v1 --gpu 7
 ```
 
-Run **one selected example** at a time:
+显存报告包含worker中已常驻的图片、视频模型，分别记录peak allocated、peak reserved和分配增量。
+每组只操作自己创建并标记的容器，正常退出、失败和Ctrl+C都会执行关闭流程。
+
+## 输出目录
+
+默认位于`resources/sam3/benchmarks/standard/<时间_标签_ID>/`：
+
+```text
+suite.json                 运行状态、源码/模型/素材身份、Docker及GPU记录
+profile.json / cases.json   本轮冻结的配置与用例
+source_snapshot.tar.gz     本轮SAM3代码快照
+progress.json              已完成、失败和当前用例；恢复依据
+runs/                      每例的请求、原始响应、逐次测量和代表RLE
+service_outputs/           服务写出的原始结果、缓存
+report/README.md           主要耗时、显存、对象数和输出入口
+report/DETAILS.md          HTTP完成、首帧、传播、写出、FPS等逐项指标
+report/results.json        机器可读汇总；保留重复测量的统计值
+report/rle/                代表原始RLE副本
+report/previews/           原始输出的PNG/完整MP4
+service.log / measure.log / render.log
+```
+
+模型初始化/启动预热事件、软件环境和真实运行参数保存在原始measurement及汇总JSON中。
+不默认做人工质量审核或重复输出的像素审核；需要时使用显式对比命令。
+
+## 恢复与重新汇总
 
 ```bash
-python python/sglang/multimodal_gen/runtime/sam3/evaluation/bench_image.py --case truck_concept_text --label baseline --require-metrics
+RUN=resources/sam3/benchmarks/standard/<本轮目录>
+
+# 中断后只重跑未完成/失败用例，已经完成且产物完整的用例跳过。
+python3 "$E/evaluate.py" resume --run "$RUN" --wait-gpu 600
+
+# 只重新汇总已有测量，不运行模型、不访问GPU。
+python3 "$E/evaluate.py" report --run "$RUN" --visualization none
+
+# 补齐原始输出可视化，在CPU容器执行，不重新推理。
+python3 "$E/evaluate.py" report --run "$RUN" --visualization full
 ```
+
+恢复会核对源码、镜像、素材、权重和测量协议。修改优化代码后，用新标签创建新评测。
+每例失败保留日志与原始返回；默认失败即停。`protocol.fail_fast=false`可继续其他用例。
+重复次数可通过`--image-repeats`、`--video-repeats`和`--warmup`显式覆盖，实际值会写入本轮配置。
+
+## 对比基线
 
 ```bash
-python python/sglang/multimodal_gen/runtime/sam3/evaluation/bench_image.py --case truck_instance_box_points --label baseline --require-metrics
+python3 "$E/evaluate.py" compare \
+  --reference <基线评测目录> --candidate <优化后评测目录> \
+  --output resources/sam3/benchmarks/comparisons/opt_v1
+
+# 可选：同时检查完整代表输出的mask、ID顺序、框和分数，使用CPU容器。
+python3 "$E/evaluate.py" compare \
+  --reference <基线评测目录> --candidate <优化后评测目录> \
+  --output resources/sam3/benchmarks/comparisons/opt_v1_pixels --check-masks
 ```
 
-```bash
-python python/sglang/multimodal_gen/runtime/sam3/evaluation/bench_video.py --case bedroom_concept_person --label baseline --require-metrics
-```
+默认比较共同用例的`runtime_seconds`和显存，列出两边对象数。素材、权重或请求不同的项标为不可比。
+`--check-masks`默认要求完全一致；发现差异时保存明细并返回非零退出码。
+性能汇总支持此前的`run_plan.py`、原版对照输出以及单个case目录；历史结果保持原样。
 
-```bash
-python python/sglang/multimodal_gen/runtime/sam3/evaluation/bench_video.py --case bedroom_instance_two_people --label baseline --require-metrics
-```
+## 文件职责与旧入口
 
-Use `--url` for a different endpoint, `--repo-root` for a different checkout,
-and `--output-root` for a different result root. A video POST acknowledgment is
-not completion: the client waits for `succeeded`, with a default 50 ms status
-poll interval. Timeouts attempt cancellation of only that invocation's unique
-task ID and stop the run. Rejected or failed requests are not retried.
+- `evaluate.py`：宿主机入口、运行快照、恢复与报告调度。
+- `suite_config.py` / `profiles/docker_35.json`：配置、用例选择和协议。
+- `suite_docker.py`：空闲卡选择、容器生命周期、CPU后处理。
+- `suite_worker.py`：容器内HTTP测量和原始RLE可视化，复用`runner.py`。
+- `suite_report.py`：统一Markdown/JSON指标与跨版本性能汇总。
 
-## What is measured
-
-- `client_completion_observed_seconds`: request submission to image response or
-  final successful video status response. Includes service queueing, output
-  encoding and status polling. Excludes client artifact copying and validation.
-- `runtime_seconds`: worker `SegmentationRun` creation through export. Includes
-  preparation, session creation, segmentation, propagation and NPZ/ZIP export.
-  Excludes later session cleanup, HTTP/scheduler queueing and metric assembly.
-- `first_frame_ready_seconds`: same runtime origin to the first frame result
-  reaching the output loop, before NPZ writing. Empty detection frames count.
-  This is neither HTTP delivery nor a per-frame latency average.
-- `stage_seconds`: host wall times for prepare, encode, segment, propagate and
-  export. Propagate includes per-frame NPZ writing and ZIP finalization.
-  `frame_write_seconds` is the included `sink.write` portion; do not add it again.
-- `cuda_memory`: allocator bytes before the request and peak allocated/reserved
-  bytes in this worker. They include its persistent image and video models.
-  They are PyTorch allocator statistics, not total board memory from `nvidia-smi`.
-
-The summary reports median/min/max and no p95 from three observations.
-Video FPS is processed output frames divided by client completion time.
-The first case warmup is excluded and saved separately. No model is reloaded
-between repeats. For compile experiments record cold startup separately; these
-defaults describe warmed performance only.
-
-Video requests use the service's native asynchronous TorchCodec loader. Enabled
-metrics check its actual settings. It overlaps decoding with inference but still
-prefetches/caches the complete video; this is not a bounded frame buffer.
-
-## Results and regression comparison
-
-Each run has `case.json`, `manifest.json`, `summary.json`, untimed `warmup_*`
-directories and measured `repeat_*` directories. Each attempt saves request,
-response and measurements. The manifest records the checkout, SAM3 source tree
-hash (including untracked Python/JSON), input/checkpoint hashes and case hash.
-The first measured NPZ/ZIP is copied into the run by default; use
-`--keep-artifacts all` to retain every repetition. Service-side artifacts remain
-in the configured service output root; manage their retention separately.
-
-The configured instance count describes initialized targets. Validation requires
-their IDs on frame zero and rejects unrelated IDs later. Actual objects returned
-per frame are recorded; the regression comparator checks the saved frame/ID
-sequence and masks. Concept detections are counted rather than assumed to be two.
-
-After reviewing one completed run, freeze it under a new name (never overwritten):
-
-```bash
-python python/sglang/multimodal_gen/runtime/sam3/evaluation/freeze_baseline.py --run /absolute/path/to/completed-run --name bedroom_concept_person_baseline_v1
-```
-
-Compare a candidate against that frozen reference:
-
-```bash
-python python/sglang/multimodal_gen/runtime/sam3/evaluation/compare.py --reference /data/cheze/sam3/resources/sam3/benchmarks/baselines/bedroom_concept_person_baseline_v1 --candidate /absolute/path/to/candidate-run --output /absolute/path/to/comparison.json
-```
-
-Defaults require identical masks, IDs/order, frames/order, boxes and scores.
-The output includes per-object IoU, different pixels and maximum box/score
-deltas. Explicit threshold flags support changes that intentionally alter
-numerics. Exit codes: 0 passed, 1 mismatch/incomparable, 2 invalid input.
-Run comparisons verify case, media, checkpoint and optional seed hashes.
-Raw NPZ-to-NPZ or ZIP-to-ZIP comparison is also available, without provenance
-checking. These comparisons measure consistency with a fixed implementation;
-dataset accuracy metrics require separately supplied ground-truth annotations.
-
-Summarize selected completed runs without launching inference:
-
-```bash
-python python/sglang/multimodal_gen/runtime/sam3/evaluation/summarize.py --runs /absolute/path/to/baseline-run /absolute/path/to/candidate-run --output resources/sam3/.docs/SAM3_benchmark_summary.md
-```
-
-## Video reconstruction and mask seed
-
-`0001` is encoded once in numeric frame order, keeping the original directory:
-
-```bash
-python python/sglang/multimodal_gen/runtime/sam3/evaluation/prepare_video.py --frames resources/sam3/assets/videos/0001 --output resources/sam3/assets/videos/dancer.mp4 --fps 30 --expected-count 270
-```
-
-The FPS is a benchmark convention matching bedroom, not recovered source
-metadata. OpenCV `mp4v` performs lossy MPEG-4 encoding; baseline and candidate
-must consume this same frozen MP4. The accompanying `.conversion.json` records
-the source-frame hashes, codec, dimensions and verified full decode count.
-Existing outputs are never overwritten.
-
-`bedroom_instance_mask` needs a fixed PNG generated from a reviewed, frozen
-`bedroom_instance_one_person` run. This preparation uses saved arrays only:
-
-```bash
-python python/sglang/multimodal_gen/runtime/sam3/evaluation/make_seed.py --run /absolute/path/to/bedroom_instance_one_person-baseline --frame 0 --object-id 1 --output resources/sam3/assets/masks/bedroom_person1.png
-```
-
-Then select `--case bedroom_instance_mask` in `bench_video.py`. The seed hash is
-recorded and must stay fixed when comparing optimization candidates.
-
-## Tested server environment (2026-12-01)
-
-The L40-4 validation used a Docker base image with isolated overlays under
-`resources/sam3/environment/{deps,reused-cuda}`: Python 3.11.10, Torch 2.9.1
-cu128, TorchCodec 0.9.1, sglang-kernel 0.4.1, FlashInfer 0.6.7.post2 and
-Triton 3.5.1. It bound the current checkout at the same absolute path inside
-the container, exposing port 30006 on localhost and physical GPU 6 as CUDA 0.
-
-Exact launch arguments, the image digest, versions and logs are preserved in
-`resources/sam3/benchmarks/test_20261130/`. Read the test-script guide in `resources/sam3/doc_chenze/`
-for Docker reproduction when using this server; the native launch example
-above assumes SGLang has already been installed in the active host environment.
-All twelve coverage cases now produce nonempty target masks. The visual-only
-video concept bug was fixed by retaining session visual conditioning across all
-frame detections and keeping detection results enabled during propagation.
-The two affected 16-frame cases were retested with one warmup and three measured
-requests each. The full 200-frame visual-only case, late target arrival, reverse
-propagation and session isolation also passed. All six original baseline NPZ
-comparisons remained exact; their earlier performance statistics are retained.
-
-The curated positive-target cases require nonempty initial masks through
-`expect_nonempty_initial_masks`. Per-frame checks and repeat consistency for the
-affected cases are stored in `resources/sam3/benchmarks/visual_fix_20261201/`.
-The bug handoff is in `resources/sam3/doc_chenze/`; pre-fix records are retained in
-the experiment's `before_fix/` directory. Test containers were removed and GPU 6
-was released. The fixed visual conditioning currently supports one GPU.
-
-
-## Compare the preserved checkout
-
-`plain_runner.py` measures one explicitly chosen case using a persistent Owner.
-Run it inside the matched Docker environment and mount the preserved checkout
-read-only at its original absolute path. For example, from the repository root:
-
-```bash
-python python/sglang/multimodal_gen/runtime/sam3/evaluation/plain_runner.py --edition origin --case bedroom_concept_person --original-root /data/cheze/sam3_origin --output resources/sam3/benchmarks/manual_origin_bedroom
-```
-
-Use `--edition current` to measure the current `run_job` path directly. Each
-invocation loads and warms image and video models once, then performs one case
-warmup and 10 image or 3 video measurements. There is no default traversal.
-
-The preserved version uses its own Owner, initial prompts and native predictor.
-Its output is standardized to the same compressed NPZ/ZIP format using an
-independent NumPy writer; legacy PNG, JSONL and per-frame area statistics are
-excluded. The origin process does not import SGLang. `source_identity` records
-the loaded code locations. `wall_seconds` includes session cleanup;
-`runtime_seconds` ends after export. `native_next_seconds` measures only native
-iterator advances and excludes result normalization and output writing.
-
-The 2026-12-01 comparison records, launch commands and all three measured paths
-are preserved in `resources/sam3/benchmarks/origin_comparison_20261201/`.
+旧的`benchmark.py`、`run_plan.py`、`bench_native_rle.py`等保留兼容；使用说明见[LEGACY.md](LEGACY.md)。
+本工具的改动限定在`python/sglang/multimodal_gen/runtime/sam3/evaluation/`；模型、素材和实验结果放在`resources/sam3/`。

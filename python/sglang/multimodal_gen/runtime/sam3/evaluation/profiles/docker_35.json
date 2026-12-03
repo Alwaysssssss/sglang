@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "name": "sam3_infra_v1",
+  "manifest": "../cases_v1.json",
+  "plan": "../plan_v1.json",
+  "output_root": "resources/sam3/benchmarks/standard",
+  "checkpoint": "resources/sam3/checkpoints/sam3.pt",
+  "assets_root": "resources/sam3/assets",
+  "gpu_candidates": [6],
+  "docker": {
+    "image": "sglang-sam3:local",
+    "port": 30000,
+    "shm_size": "12g",
+    "startup_timeout": 300
+  },
+  "protocol": {
+    "warmup": 1,
+    "image_repeats": 10,
+    "video_repeats": 3,
+    "validation": "structure",
+    "keep_artifacts": "first",
+    "fail_fast": true
+  },
+  "visualization": "full"
+}

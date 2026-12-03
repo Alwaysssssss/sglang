@@ -1,4 +1,4 @@
-"""Compare SAM3 NPZ outputs without changing frame or object identities.
+"""Compare SAM3 RLE or historical NPZ outputs, preserving frame/object identity.
 
 The comparison uses NumPy and the standard library only. It deliberately does
 not sort objects by ID or match objects by mask overlap: an ID or order change
@@ -17,6 +17,11 @@ from typing import Any
 from zipfile import BadZipFile, ZipFile
 
 import numpy as np
+
+if __package__:
+    from .rle_io import decode_frame, read_document
+else:
+    from rle_io import decode_frame, read_document
 
 ARRAY_KEYS = ("masks", "ids", "boxes_xyxy_pixels", "scores")
 FRAME_NAME = re.compile(r"[0-9]{8}\.npz\Z")
@@ -134,6 +139,45 @@ def compare_artifacts(reference: Path, candidate: Path) -> dict[str, Any]:
         raise ValueError(
             "Artifact types differ: expected two NPZ files or two ZIP files"
         )
+    if reference.suffix.lower() == ".json":
+        media, expected = read_document(reference)
+        other_media, actual = read_document(candidate)
+        if media != other_media:
+            raise ValueError("RLE media types differ")
+        expected_ids = [row[0] for row in expected]
+        actual_ids = [row[0] for row in actual]
+        if len(set(expected_ids)) != len(expected_ids) or len(set(actual_ids)) != len(
+            actual_ids
+        ):
+            raise ValueError("Duplicate RLE frame indices")
+        actual_map = {frame: (size, objects) for frame, size, objects in actual}
+        rows = []
+        for frame, size, objects in expected:
+            if frame not in actual_map:
+                continue
+            other_size, other_objects = actual_map[frame]
+            row = compare_arrays(
+                decode_frame(frame, size, objects, media),
+                decode_frame(frame, other_size, other_objects, media),
+            )
+            row["frame_index"] = frame
+            rows.append(row)
+        return {
+            "media": media,
+            "frame_ids_equal": expected_ids == actual_ids,
+            "reference_frame_ids": expected_ids,
+            "candidate_frame_ids": actual_ids,
+            "missing_frame_ids": [f for f in expected_ids if f not in set(actual_ids)],
+            "unexpected_frame_ids": [
+                f for f in actual_ids if f not in set(expected_ids)
+            ],
+            "frames": rows,
+            "errors": (
+                []
+                if expected_ids == actual_ids
+                else ["Absolute RLE frame indices/order differ"]
+            ),
+        }
     if reference.suffix.lower() == ".npz":
         row = compare_arrays(
             _load_arrays(reference, str(reference)),
@@ -241,7 +285,7 @@ def _summarize(report: dict[str, Any], thresholds: dict[str, Any]) -> None:
 def _resolve_input(path: Path) -> tuple[Path, dict[str, Any] | None]:
     """Locate a run's copied artifact or accept an explicit NPZ/ZIP file."""
     if path.is_file():
-        if path.suffix.lower() not in (".npz", ".zip"):
+        if path.suffix.lower() not in (".json", ".npz", ".zip"):
             raise ValueError(f"{path}: expected a run directory or an NPZ/ZIP artifact")
         return path, None
     if not path.is_dir():
@@ -253,7 +297,11 @@ def _resolve_input(path: Path) -> tuple[Path, dict[str, Any] | None]:
     if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
         raise ValueError(f"{manifest_path}: expected manifest schema_version 1")
     artifacts = manifest.get("artifacts")
-    artifact_name = artifacts.get("npz") if isinstance(artifacts, dict) else None
+    artifact_name = (
+        (artifacts.get("rle") or artifacts.get("npz"))
+        if isinstance(artifacts, dict)
+        else None
+    )
     if not isinstance(artifact_name, str) or not artifact_name:
         raise ValueError(
             f"{manifest_path}: artifacts.npz must name the copied artifact"

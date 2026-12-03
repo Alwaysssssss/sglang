@@ -1,0 +1,2979 @@
+{
+  "schema_version": 2,
+  "profile": "infra_v1_rle",
+  "samples": [
+    {
+      "id": "truck",
+      "media": "image",
+      "asset": "images/truck.jpg",
+      "concept": "wheel",
+      "expected_input": {
+        "width": 1800,
+        "height": 1200
+      },
+      "objects": [
+        {
+          "id": 1,
+          "name": "rear wheel on the left",
+          "box": [
+            435,
+            610,
+            690,
+            860
+          ],
+          "positive_point": [
+            470,
+            740
+          ]
+        },
+        {
+          "id": 2,
+          "name": "front wheel on the right",
+          "box": [
+            1385,
+            550,
+            1640,
+            790
+          ],
+          "positive_point": [
+            1530,
+            672
+          ]
+        }
+      ],
+      "background_point": [
+        420,
+        555
+      ],
+      "review_note": "All paths use the wheel class. ID1 is the rear wheel; ID2 adds the front wheel. Boxes enclose the tyres, excluding the upper wheel arches. A point on the wheel hub selected only the hub; the final foreground point lies on the tyre and selects the full wheel. The negative point is on the vehicle panel above/left of the rear tyre, outside the wheel."
+    },
+    {
+      "id": "groceries",
+      "media": "image",
+      "asset": "images/groceries.jpg",
+      "concept": "paper bag",
+      "expected_input": {
+        "width": 800,
+        "height": 534
+      },
+      "objects": [
+        {
+          "id": 1,
+          "name": "leftmost paper grocery bag",
+          "box": [
+            350,
+            160,
+            452,
+            350
+          ],
+          "positive_point": [
+            408,
+            320
+          ]
+        },
+        {
+          "id": 2,
+          "name": "rightmost paper grocery bag",
+          "box": [
+            575,
+            130,
+            645,
+            350
+          ],
+          "positive_point": [
+            611,
+            265
+          ]
+        }
+      ],
+      "background_point": [
+        355,
+        250
+      ],
+      "review_note": "ID1 is the leftmost paper bag; ID2 is the rightmost bag. The primary foreground point is on the lower paper surface. This location avoids the neighbouring bag being included in the single-point result. The negative point is on the grey luggage-compartment panel to the left of ID1, outside the paper bag."
+    },
+    {
+      "id": "test_image",
+      "media": "image",
+      "asset": "images/test_image.jpg",
+      "concept": "child",
+      "expected_input": {
+        "width": 1280,
+        "height": 720
+      },
+      "objects": [
+        {
+          "id": 1,
+          "name": "leftmost child wearing a red bib",
+          "box": [
+            340,
+            270,
+            505,
+            665
+          ],
+          "positive_point": [
+            408,
+            575
+          ]
+        },
+        {
+          "id": 2,
+          "name": "rightmost child wearing a blue bib",
+          "box": [
+            912,
+            300,
+            1160,
+            610
+          ],
+          "positive_point": [
+            1040,
+            430
+          ]
+        }
+      ],
+      "background_point": [
+        350,
+        560
+      ],
+      "review_note": "ID1 and ID2 are the two outermost children. The primary foreground point is on the trouser leg: torso/head clicks selected the bib or face, while this click selects the whole child. The second anchor is on the rightmost child torso; the negative point is on the court to the left of ID1 legs. At threshold 0.5, person/people returned no masks and child returned six valid children; freeze child as the text prompt."
+    },
+    {
+      "id": "bedroom",
+      "media": "video",
+      "asset": "videos/bedroom.mp4",
+      "concept": "person",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "objects": [
+        {
+          "id": 1,
+          "name": "boy kneeling on the left",
+          "box": [
+            134,
+            124,
+            307,
+            416
+          ],
+          "positive_point": [
+            230,
+            260
+          ]
+        },
+        {
+          "id": 2,
+          "name": "girl jumping on the right",
+          "box": [
+            307,
+            0,
+            530,
+            405
+          ],
+          "positive_point": [
+            393,
+            212
+          ]
+        }
+      ],
+      "background_point": [
+        145,
+        145
+      ],
+      "review_note": "All prompts use the original frame zero. ID1 is the boy; the negative point is on the curtain near the upper-left corner of his loose box. ID2 is the girl, with a positive anchor on her blue shorts."
+    },
+    {
+      "id": "dancer",
+      "media": "video",
+      "asset": "videos/dancer.mp4",
+      "concept": "person",
+      "expected_input": {
+        "width": 1280,
+        "height": 720,
+        "frames": 270,
+        "fps": 30
+      },
+      "objects": [
+        {
+          "id": 1,
+          "name": "foreground dancer wearing a white shirt",
+          "box": [
+            620,
+            270,
+            981,
+            720
+          ],
+          "positive_point": [
+            765,
+            485
+          ]
+        },
+        {
+          "id": 2,
+          "name": "rightmost dancer wearing a purple top",
+          "box": [
+            985,
+            85,
+            1280,
+            677
+          ],
+          "positive_point": [
+            1140,
+            270
+          ]
+        }
+      ],
+      "background_point": [
+        955,
+        330
+      ],
+      "review_note": "The primary target is the foreground woman, not the partly occluded man behind her. ID2 is the distinct purple-shirted woman on the right. The negative point lies on the brown wall between the two targets."
+    }
+  ],
+  "cases": [
+    {
+      "id": "image_concept_text_truck",
+      "media": "image",
+      "task": "concept_text",
+      "sample": "truck",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "文本概念分割 / truck",
+      "target": "wheel",
+      "asset": "images/truck.jpg",
+      "expected_input": {
+        "width": 1800,
+        "height": 1200
+      },
+      "request": {
+        "mode": "concept",
+        "outputs": [
+          "rle"
+        ],
+        "prompt": {
+          "text": "wheel"
+        },
+        "threshold": 0.5
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "rear wheel on the left",
+            "box": [
+              435,
+              610,
+              690,
+              860
+            ],
+            "positive_point": [
+              470,
+              740
+            ]
+          },
+          {
+            "id": 2,
+            "name": "front wheel on the right",
+            "box": [
+              1385,
+              550,
+              1640,
+              790
+            ],
+            "positive_point": [
+              1530,
+              672
+            ]
+          }
+        ],
+        "background_point": [
+          420,
+          555
+        ],
+        "review_note": "All paths use the wheel class. ID1 is the rear wheel; ID2 adds the front wheel. Boxes enclose the tyres, excluding the upper wheel arches. A point on the wheel hub selected only the hub; the final foreground point lies on the tyre and selects the full wheel. The negative point is on the vehicle panel above/left of the rear tyre, outside the wheel."
+      }
+    },
+    {
+      "id": "image_concept_text_groceries",
+      "media": "image",
+      "task": "concept_text",
+      "sample": "groceries",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "文本概念分割 / groceries",
+      "target": "paper bag",
+      "asset": "images/groceries.jpg",
+      "expected_input": {
+        "width": 800,
+        "height": 534
+      },
+      "request": {
+        "mode": "concept",
+        "outputs": [
+          "rle"
+        ],
+        "prompt": {
+          "text": "paper bag"
+        },
+        "threshold": 0.5
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "leftmost paper grocery bag",
+            "box": [
+              350,
+              160,
+              452,
+              350
+            ],
+            "positive_point": [
+              408,
+              320
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost paper grocery bag",
+            "box": [
+              575,
+              130,
+              645,
+              350
+            ],
+            "positive_point": [
+              611,
+              265
+            ]
+          }
+        ],
+        "background_point": [
+          355,
+          250
+        ],
+        "review_note": "ID1 is the leftmost paper bag; ID2 is the rightmost bag. The primary foreground point is on the lower paper surface. This location avoids the neighbouring bag being included in the single-point result. The negative point is on the grey luggage-compartment panel to the left of ID1, outside the paper bag."
+      }
+    },
+    {
+      "id": "image_concept_text_test_image",
+      "media": "image",
+      "task": "concept_text",
+      "sample": "test_image",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "文本概念分割 / test_image",
+      "target": "child",
+      "asset": "images/test_image.jpg",
+      "expected_input": {
+        "width": 1280,
+        "height": 720
+      },
+      "request": {
+        "mode": "concept",
+        "outputs": [
+          "rle"
+        ],
+        "prompt": {
+          "text": "child"
+        },
+        "threshold": 0.5
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "leftmost child wearing a red bib",
+            "box": [
+              340,
+              270,
+              505,
+              665
+            ],
+            "positive_point": [
+              408,
+              575
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost child wearing a blue bib",
+            "box": [
+              912,
+              300,
+              1160,
+              610
+            ],
+            "positive_point": [
+              1040,
+              430
+            ]
+          }
+        ],
+        "background_point": [
+          350,
+          560
+        ],
+        "review_note": "ID1 and ID2 are the two outermost children. The primary foreground point is on the trouser leg: torso/head clicks selected the bib or face, while this click selects the whole child. The second anchor is on the rightmost child torso; the negative point is on the court to the left of ID1 legs. At threshold 0.5, person/people returned no masks and child returned six valid children; freeze child as the text prompt."
+      }
+    },
+    {
+      "id": "video_concept_text_bedroom",
+      "media": "video",
+      "task": "concept_text",
+      "sample": "bedroom",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "文本概念分割 / bedroom",
+      "target": "person",
+      "asset": "videos/bedroom.mp4",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "request": {
+        "mode": "concept",
+        "outputs": [
+          "rle"
+        ],
+        "prompt": {
+          "text": "person"
+        },
+        "threshold": 0.5,
+        "scenes": [
+          [
+            0,
+            200
+          ]
+        ]
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "boy kneeling on the left",
+            "box": [
+              134,
+              124,
+              307,
+              416
+            ],
+            "positive_point": [
+              230,
+              260
+            ]
+          },
+          {
+            "id": 2,
+            "name": "girl jumping on the right",
+            "box": [
+              307,
+              0,
+              530,
+              405
+            ],
+            "positive_point": [
+              393,
+              212
+            ]
+          }
+        ],
+        "background_point": [
+          145,
+          145
+        ],
+        "review_note": "All prompts use the original frame zero. ID1 is the boy; the negative point is on the curtain near the upper-left corner of his loose box. ID2 is the girl, with a positive anchor on her blue shorts."
+      }
+    },
+    {
+      "id": "video_concept_text_dancer",
+      "media": "video",
+      "task": "concept_text",
+      "sample": "dancer",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "文本概念分割 / dancer",
+      "target": "person",
+      "asset": "videos/dancer.mp4",
+      "expected_input": {
+        "width": 1280,
+        "height": 720,
+        "frames": 270,
+        "fps": 30
+      },
+      "request": {
+        "mode": "concept",
+        "outputs": [
+          "rle"
+        ],
+        "prompt": {
+          "text": "person"
+        },
+        "threshold": 0.5,
+        "scenes": [
+          [
+            0,
+            270
+          ]
+        ]
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "foreground dancer wearing a white shirt",
+            "box": [
+              620,
+              270,
+              981,
+              720
+            ],
+            "positive_point": [
+              765,
+              485
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost dancer wearing a purple top",
+            "box": [
+              985,
+              85,
+              1280,
+              677
+            ],
+            "positive_point": [
+              1140,
+              270
+            ]
+          }
+        ],
+        "background_point": [
+          955,
+          330
+        ],
+        "review_note": "The primary target is the foreground woman, not the partly occluded man behind her. ID2 is the distinct purple-shirted woman on the right. The negative point lies on the brown wall between the two targets."
+      }
+    },
+    {
+      "id": "image_concept_box_truck",
+      "media": "image",
+      "task": "concept_box",
+      "sample": "truck",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "示例框概念分割 / truck",
+      "target": "wheel",
+      "asset": "images/truck.jpg",
+      "expected_input": {
+        "width": 1800,
+        "height": 1200
+      },
+      "request": {
+        "mode": "concept",
+        "outputs": [
+          "rle"
+        ],
+        "prompt": {
+          "boxes": [
+            {
+              "box": [
+                435,
+                610,
+                690,
+                860
+              ],
+              "label": 1
+            }
+          ]
+        },
+        "threshold": 0.5
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "rear wheel on the left",
+            "box": [
+              435,
+              610,
+              690,
+              860
+            ],
+            "positive_point": [
+              470,
+              740
+            ]
+          },
+          {
+            "id": 2,
+            "name": "front wheel on the right",
+            "box": [
+              1385,
+              550,
+              1640,
+              790
+            ],
+            "positive_point": [
+              1530,
+              672
+            ]
+          }
+        ],
+        "background_point": [
+          420,
+          555
+        ],
+        "review_note": "All paths use the wheel class. ID1 is the rear wheel; ID2 adds the front wheel. Boxes enclose the tyres, excluding the upper wheel arches. A point on the wheel hub selected only the hub; the final foreground point lies on the tyre and selects the full wheel. The negative point is on the vehicle panel above/left of the rear tyre, outside the wheel."
+      }
+    },
+    {
+      "id": "image_concept_box_groceries",
+      "media": "image",
+      "task": "concept_box",
+      "sample": "groceries",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "示例框概念分割 / groceries",
+      "target": "paper bag",
+      "asset": "images/groceries.jpg",
+      "expected_input": {
+        "width": 800,
+        "height": 534
+      },
+      "request": {
+        "mode": "concept",
+        "outputs": [
+          "rle"
+        ],
+        "prompt": {
+          "boxes": [
+            {
+              "box": [
+                350,
+                160,
+                452,
+                350
+              ],
+              "label": 1
+            }
+          ]
+        },
+        "threshold": 0.5
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "leftmost paper grocery bag",
+            "box": [
+              350,
+              160,
+              452,
+              350
+            ],
+            "positive_point": [
+              408,
+              320
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost paper grocery bag",
+            "box": [
+              575,
+              130,
+              645,
+              350
+            ],
+            "positive_point": [
+              611,
+              265
+            ]
+          }
+        ],
+        "background_point": [
+          355,
+          250
+        ],
+        "review_note": "ID1 is the leftmost paper bag; ID2 is the rightmost bag. The primary foreground point is on the lower paper surface. This location avoids the neighbouring bag being included in the single-point result. The negative point is on the grey luggage-compartment panel to the left of ID1, outside the paper bag."
+      }
+    },
+    {
+      "id": "image_concept_box_test_image",
+      "media": "image",
+      "task": "concept_box",
+      "sample": "test_image",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "示例框概念分割 / test_image",
+      "target": "child",
+      "asset": "images/test_image.jpg",
+      "expected_input": {
+        "width": 1280,
+        "height": 720
+      },
+      "request": {
+        "mode": "concept",
+        "outputs": [
+          "rle"
+        ],
+        "prompt": {
+          "boxes": [
+            {
+              "box": [
+                340,
+                270,
+                505,
+                665
+              ],
+              "label": 1
+            }
+          ]
+        },
+        "threshold": 0.5
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "leftmost child wearing a red bib",
+            "box": [
+              340,
+              270,
+              505,
+              665
+            ],
+            "positive_point": [
+              408,
+              575
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost child wearing a blue bib",
+            "box": [
+              912,
+              300,
+              1160,
+              610
+            ],
+            "positive_point": [
+              1040,
+              430
+            ]
+          }
+        ],
+        "background_point": [
+          350,
+          560
+        ],
+        "review_note": "ID1 and ID2 are the two outermost children. The primary foreground point is on the trouser leg: torso/head clicks selected the bib or face, while this click selects the whole child. The second anchor is on the rightmost child torso; the negative point is on the court to the left of ID1 legs. At threshold 0.5, person/people returned no masks and child returned six valid children; freeze child as the text prompt."
+      }
+    },
+    {
+      "id": "video_concept_box_bedroom",
+      "media": "video",
+      "task": "concept_box",
+      "sample": "bedroom",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "示例框概念分割 / bedroom",
+      "target": "person",
+      "asset": "videos/bedroom.mp4",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "request": {
+        "mode": "concept",
+        "outputs": [
+          "rle"
+        ],
+        "prompt": {
+          "boxes": [
+            {
+              "box": [
+                134,
+                124,
+                307,
+                416
+              ],
+              "label": 1
+            }
+          ]
+        },
+        "threshold": 0.5,
+        "scenes": [
+          [
+            0,
+            200
+          ]
+        ]
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "boy kneeling on the left",
+            "box": [
+              134,
+              124,
+              307,
+              416
+            ],
+            "positive_point": [
+              230,
+              260
+            ]
+          },
+          {
+            "id": 2,
+            "name": "girl jumping on the right",
+            "box": [
+              307,
+              0,
+              530,
+              405
+            ],
+            "positive_point": [
+              393,
+              212
+            ]
+          }
+        ],
+        "background_point": [
+          145,
+          145
+        ],
+        "review_note": "All prompts use the original frame zero. ID1 is the boy; the negative point is on the curtain near the upper-left corner of his loose box. ID2 is the girl, with a positive anchor on her blue shorts."
+      }
+    },
+    {
+      "id": "video_concept_box_dancer",
+      "media": "video",
+      "task": "concept_box",
+      "sample": "dancer",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "示例框概念分割 / dancer",
+      "target": "person",
+      "asset": "videos/dancer.mp4",
+      "expected_input": {
+        "width": 1280,
+        "height": 720,
+        "frames": 270,
+        "fps": 30
+      },
+      "request": {
+        "mode": "concept",
+        "outputs": [
+          "rle"
+        ],
+        "prompt": {
+          "boxes": [
+            {
+              "box": [
+                620,
+                270,
+                981,
+                720
+              ],
+              "label": 1
+            }
+          ]
+        },
+        "threshold": 0.5,
+        "scenes": [
+          [
+            0,
+            270
+          ]
+        ]
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "foreground dancer wearing a white shirt",
+            "box": [
+              620,
+              270,
+              981,
+              720
+            ],
+            "positive_point": [
+              765,
+              485
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost dancer wearing a purple top",
+            "box": [
+              985,
+              85,
+              1280,
+              677
+            ],
+            "positive_point": [
+              1140,
+              270
+            ]
+          }
+        ],
+        "background_point": [
+          955,
+          330
+        ],
+        "review_note": "The primary target is the foreground woman, not the partly occluded man behind her. ID2 is the distinct purple-shirted woman on the right. The negative point lies on the brown wall between the two targets."
+      }
+    },
+    {
+      "id": "image_instance_point_truck",
+      "media": "image",
+      "task": "instance_point",
+      "sample": "truck",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "单点实例分割 / truck",
+      "target": "rear wheel on the left",
+      "asset": "images/truck.jpg",
+      "expected_input": {
+        "width": 1800,
+        "height": 1200
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "points": [
+              [
+                470,
+                740
+              ]
+            ],
+            "point_labels": [
+              1
+            ]
+          }
+        ],
+        "multimask": false
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "rear wheel on the left",
+            "box": [
+              435,
+              610,
+              690,
+              860
+            ],
+            "positive_point": [
+              470,
+              740
+            ]
+          },
+          {
+            "id": 2,
+            "name": "front wheel on the right",
+            "box": [
+              1385,
+              550,
+              1640,
+              790
+            ],
+            "positive_point": [
+              1530,
+              672
+            ]
+          }
+        ],
+        "background_point": [
+          420,
+          555
+        ],
+        "review_note": "All paths use the wheel class. ID1 is the rear wheel; ID2 adds the front wheel. Boxes enclose the tyres, excluding the upper wheel arches. A point on the wheel hub selected only the hub; the final foreground point lies on the tyre and selects the full wheel. The negative point is on the vehicle panel above/left of the rear tyre, outside the wheel."
+      },
+      "expected_object_count": 1
+    },
+    {
+      "id": "image_instance_point_groceries",
+      "media": "image",
+      "task": "instance_point",
+      "sample": "groceries",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "单点实例分割 / groceries",
+      "target": "leftmost paper grocery bag",
+      "asset": "images/groceries.jpg",
+      "expected_input": {
+        "width": 800,
+        "height": 534
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "points": [
+              [
+                408,
+                320
+              ]
+            ],
+            "point_labels": [
+              1
+            ]
+          }
+        ],
+        "multimask": false
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "leftmost paper grocery bag",
+            "box": [
+              350,
+              160,
+              452,
+              350
+            ],
+            "positive_point": [
+              408,
+              320
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost paper grocery bag",
+            "box": [
+              575,
+              130,
+              645,
+              350
+            ],
+            "positive_point": [
+              611,
+              265
+            ]
+          }
+        ],
+        "background_point": [
+          355,
+          250
+        ],
+        "review_note": "ID1 is the leftmost paper bag; ID2 is the rightmost bag. The primary foreground point is on the lower paper surface. This location avoids the neighbouring bag being included in the single-point result. The negative point is on the grey luggage-compartment panel to the left of ID1, outside the paper bag."
+      },
+      "expected_object_count": 1
+    },
+    {
+      "id": "image_instance_point_test_image",
+      "media": "image",
+      "task": "instance_point",
+      "sample": "test_image",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "单点实例分割 / test_image",
+      "target": "leftmost child wearing a red bib",
+      "asset": "images/test_image.jpg",
+      "expected_input": {
+        "width": 1280,
+        "height": 720
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "points": [
+              [
+                408,
+                575
+              ]
+            ],
+            "point_labels": [
+              1
+            ]
+          }
+        ],
+        "multimask": false
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "leftmost child wearing a red bib",
+            "box": [
+              340,
+              270,
+              505,
+              665
+            ],
+            "positive_point": [
+              408,
+              575
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost child wearing a blue bib",
+            "box": [
+              912,
+              300,
+              1160,
+              610
+            ],
+            "positive_point": [
+              1040,
+              430
+            ]
+          }
+        ],
+        "background_point": [
+          350,
+          560
+        ],
+        "review_note": "ID1 and ID2 are the two outermost children. The primary foreground point is on the trouser leg: torso/head clicks selected the bib or face, while this click selects the whole child. The second anchor is on the rightmost child torso; the negative point is on the court to the left of ID1 legs. At threshold 0.5, person/people returned no masks and child returned six valid children; freeze child as the text prompt."
+      },
+      "expected_object_count": 1
+    },
+    {
+      "id": "video_instance_point_bedroom",
+      "media": "video",
+      "task": "instance_point",
+      "sample": "bedroom",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "单点实例分割 / bedroom",
+      "target": "boy kneeling on the left",
+      "asset": "videos/bedroom.mp4",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "points": [
+              [
+                230,
+                260
+              ]
+            ],
+            "point_labels": [
+              1
+            ],
+            "frame": 0
+          }
+        ],
+        "multimask": false,
+        "scenes": [
+          [
+            0,
+            200
+          ]
+        ]
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "boy kneeling on the left",
+            "box": [
+              134,
+              124,
+              307,
+              416
+            ],
+            "positive_point": [
+              230,
+              260
+            ]
+          },
+          {
+            "id": 2,
+            "name": "girl jumping on the right",
+            "box": [
+              307,
+              0,
+              530,
+              405
+            ],
+            "positive_point": [
+              393,
+              212
+            ]
+          }
+        ],
+        "background_point": [
+          145,
+          145
+        ],
+        "review_note": "All prompts use the original frame zero. ID1 is the boy; the negative point is on the curtain near the upper-left corner of his loose box. ID2 is the girl, with a positive anchor on her blue shorts."
+      },
+      "expected_object_count": 1
+    },
+    {
+      "id": "video_instance_point_dancer",
+      "media": "video",
+      "task": "instance_point",
+      "sample": "dancer",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "单点实例分割 / dancer",
+      "target": "foreground dancer wearing a white shirt",
+      "asset": "videos/dancer.mp4",
+      "expected_input": {
+        "width": 1280,
+        "height": 720,
+        "frames": 270,
+        "fps": 30
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "points": [
+              [
+                765,
+                485
+              ]
+            ],
+            "point_labels": [
+              1
+            ],
+            "frame": 0
+          }
+        ],
+        "multimask": false,
+        "scenes": [
+          [
+            0,
+            270
+          ]
+        ]
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "foreground dancer wearing a white shirt",
+            "box": [
+              620,
+              270,
+              981,
+              720
+            ],
+            "positive_point": [
+              765,
+              485
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost dancer wearing a purple top",
+            "box": [
+              985,
+              85,
+              1280,
+              677
+            ],
+            "positive_point": [
+              1140,
+              270
+            ]
+          }
+        ],
+        "background_point": [
+          955,
+          330
+        ],
+        "review_note": "The primary target is the foreground woman, not the partly occluded man behind her. ID2 is the distinct purple-shirted woman on the right. The negative point lies on the brown wall between the two targets."
+      },
+      "expected_object_count": 1
+    },
+    {
+      "id": "image_instance_box_truck",
+      "media": "image",
+      "task": "instance_box",
+      "sample": "truck",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "单框实例分割 / truck",
+      "target": "rear wheel on the left",
+      "asset": "images/truck.jpg",
+      "expected_input": {
+        "width": 1800,
+        "height": 1200
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              435,
+              610,
+              690,
+              860
+            ]
+          }
+        ],
+        "multimask": false
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "rear wheel on the left",
+            "box": [
+              435,
+              610,
+              690,
+              860
+            ],
+            "positive_point": [
+              470,
+              740
+            ]
+          },
+          {
+            "id": 2,
+            "name": "front wheel on the right",
+            "box": [
+              1385,
+              550,
+              1640,
+              790
+            ],
+            "positive_point": [
+              1530,
+              672
+            ]
+          }
+        ],
+        "background_point": [
+          420,
+          555
+        ],
+        "review_note": "All paths use the wheel class. ID1 is the rear wheel; ID2 adds the front wheel. Boxes enclose the tyres, excluding the upper wheel arches. A point on the wheel hub selected only the hub; the final foreground point lies on the tyre and selects the full wheel. The negative point is on the vehicle panel above/left of the rear tyre, outside the wheel."
+      },
+      "expected_object_count": 1
+    },
+    {
+      "id": "image_instance_box_groceries",
+      "media": "image",
+      "task": "instance_box",
+      "sample": "groceries",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "单框实例分割 / groceries",
+      "target": "leftmost paper grocery bag",
+      "asset": "images/groceries.jpg",
+      "expected_input": {
+        "width": 800,
+        "height": 534
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              350,
+              160,
+              452,
+              350
+            ]
+          }
+        ],
+        "multimask": false
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "leftmost paper grocery bag",
+            "box": [
+              350,
+              160,
+              452,
+              350
+            ],
+            "positive_point": [
+              408,
+              320
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost paper grocery bag",
+            "box": [
+              575,
+              130,
+              645,
+              350
+            ],
+            "positive_point": [
+              611,
+              265
+            ]
+          }
+        ],
+        "background_point": [
+          355,
+          250
+        ],
+        "review_note": "ID1 is the leftmost paper bag; ID2 is the rightmost bag. The primary foreground point is on the lower paper surface. This location avoids the neighbouring bag being included in the single-point result. The negative point is on the grey luggage-compartment panel to the left of ID1, outside the paper bag."
+      },
+      "expected_object_count": 1
+    },
+    {
+      "id": "image_instance_box_test_image",
+      "media": "image",
+      "task": "instance_box",
+      "sample": "test_image",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "单框实例分割 / test_image",
+      "target": "leftmost child wearing a red bib",
+      "asset": "images/test_image.jpg",
+      "expected_input": {
+        "width": 1280,
+        "height": 720
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              340,
+              270,
+              505,
+              665
+            ]
+          }
+        ],
+        "multimask": false
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "leftmost child wearing a red bib",
+            "box": [
+              340,
+              270,
+              505,
+              665
+            ],
+            "positive_point": [
+              408,
+              575
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost child wearing a blue bib",
+            "box": [
+              912,
+              300,
+              1160,
+              610
+            ],
+            "positive_point": [
+              1040,
+              430
+            ]
+          }
+        ],
+        "background_point": [
+          350,
+          560
+        ],
+        "review_note": "ID1 and ID2 are the two outermost children. The primary foreground point is on the trouser leg: torso/head clicks selected the bib or face, while this click selects the whole child. The second anchor is on the rightmost child torso; the negative point is on the court to the left of ID1 legs. At threshold 0.5, person/people returned no masks and child returned six valid children; freeze child as the text prompt."
+      },
+      "expected_object_count": 1
+    },
+    {
+      "id": "video_instance_box_bedroom",
+      "media": "video",
+      "task": "instance_box",
+      "sample": "bedroom",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "单框实例分割 / bedroom",
+      "target": "boy kneeling on the left",
+      "asset": "videos/bedroom.mp4",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              134,
+              124,
+              307,
+              416
+            ],
+            "frame": 0
+          }
+        ],
+        "multimask": false,
+        "scenes": [
+          [
+            0,
+            200
+          ]
+        ]
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "boy kneeling on the left",
+            "box": [
+              134,
+              124,
+              307,
+              416
+            ],
+            "positive_point": [
+              230,
+              260
+            ]
+          },
+          {
+            "id": 2,
+            "name": "girl jumping on the right",
+            "box": [
+              307,
+              0,
+              530,
+              405
+            ],
+            "positive_point": [
+              393,
+              212
+            ]
+          }
+        ],
+        "background_point": [
+          145,
+          145
+        ],
+        "review_note": "All prompts use the original frame zero. ID1 is the boy; the negative point is on the curtain near the upper-left corner of his loose box. ID2 is the girl, with a positive anchor on her blue shorts."
+      },
+      "expected_object_count": 1
+    },
+    {
+      "id": "video_instance_box_dancer",
+      "media": "video",
+      "task": "instance_box",
+      "sample": "dancer",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "单框实例分割 / dancer",
+      "target": "foreground dancer wearing a white shirt",
+      "asset": "videos/dancer.mp4",
+      "expected_input": {
+        "width": 1280,
+        "height": 720,
+        "frames": 270,
+        "fps": 30
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              620,
+              270,
+              981,
+              720
+            ],
+            "frame": 0
+          }
+        ],
+        "multimask": false,
+        "scenes": [
+          [
+            0,
+            270
+          ]
+        ]
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "foreground dancer wearing a white shirt",
+            "box": [
+              620,
+              270,
+              981,
+              720
+            ],
+            "positive_point": [
+              765,
+              485
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost dancer wearing a purple top",
+            "box": [
+              985,
+              85,
+              1280,
+              677
+            ],
+            "positive_point": [
+              1140,
+              270
+            ]
+          }
+        ],
+        "background_point": [
+          955,
+          330
+        ],
+        "review_note": "The primary target is the foreground woman, not the partly occluded man behind her. ID2 is the distinct purple-shirted woman on the right. The negative point lies on the brown wall between the two targets."
+      },
+      "expected_object_count": 1
+    },
+    {
+      "id": "image_concept_text_box_truck",
+      "media": "image",
+      "task": "concept_text_box",
+      "sample": "truck",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "文本＋示例框概念分割 / truck",
+      "target": "wheel",
+      "asset": "images/truck.jpg",
+      "expected_input": {
+        "width": 1800,
+        "height": 1200
+      },
+      "request": {
+        "mode": "concept",
+        "outputs": [
+          "rle"
+        ],
+        "prompt": {
+          "text": "wheel",
+          "boxes": [
+            {
+              "box": [
+                435,
+                610,
+                690,
+                860
+              ],
+              "label": 1
+            }
+          ]
+        },
+        "threshold": 0.5
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "rear wheel on the left",
+            "box": [
+              435,
+              610,
+              690,
+              860
+            ],
+            "positive_point": [
+              470,
+              740
+            ]
+          },
+          {
+            "id": 2,
+            "name": "front wheel on the right",
+            "box": [
+              1385,
+              550,
+              1640,
+              790
+            ],
+            "positive_point": [
+              1530,
+              672
+            ]
+          }
+        ],
+        "background_point": [
+          420,
+          555
+        ],
+        "review_note": "All paths use the wheel class. ID1 is the rear wheel; ID2 adds the front wheel. Boxes enclose the tyres, excluding the upper wheel arches. A point on the wheel hub selected only the hub; the final foreground point lies on the tyre and selects the full wheel. The negative point is on the vehicle panel above/left of the rear tyre, outside the wheel."
+      }
+    },
+    {
+      "id": "image_concept_text_box_groceries",
+      "media": "image",
+      "task": "concept_text_box",
+      "sample": "groceries",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "文本＋示例框概念分割 / groceries",
+      "target": "paper bag",
+      "asset": "images/groceries.jpg",
+      "expected_input": {
+        "width": 800,
+        "height": 534
+      },
+      "request": {
+        "mode": "concept",
+        "outputs": [
+          "rle"
+        ],
+        "prompt": {
+          "text": "paper bag",
+          "boxes": [
+            {
+              "box": [
+                350,
+                160,
+                452,
+                350
+              ],
+              "label": 1
+            }
+          ]
+        },
+        "threshold": 0.5
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "leftmost paper grocery bag",
+            "box": [
+              350,
+              160,
+              452,
+              350
+            ],
+            "positive_point": [
+              408,
+              320
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost paper grocery bag",
+            "box": [
+              575,
+              130,
+              645,
+              350
+            ],
+            "positive_point": [
+              611,
+              265
+            ]
+          }
+        ],
+        "background_point": [
+          355,
+          250
+        ],
+        "review_note": "ID1 is the leftmost paper bag; ID2 is the rightmost bag. The primary foreground point is on the lower paper surface. This location avoids the neighbouring bag being included in the single-point result. The negative point is on the grey luggage-compartment panel to the left of ID1, outside the paper bag."
+      }
+    },
+    {
+      "id": "image_concept_text_box_test_image",
+      "media": "image",
+      "task": "concept_text_box",
+      "sample": "test_image",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "文本＋示例框概念分割 / test_image",
+      "target": "child",
+      "asset": "images/test_image.jpg",
+      "expected_input": {
+        "width": 1280,
+        "height": 720
+      },
+      "request": {
+        "mode": "concept",
+        "outputs": [
+          "rle"
+        ],
+        "prompt": {
+          "text": "child",
+          "boxes": [
+            {
+              "box": [
+                340,
+                270,
+                505,
+                665
+              ],
+              "label": 1
+            }
+          ]
+        },
+        "threshold": 0.5
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "leftmost child wearing a red bib",
+            "box": [
+              340,
+              270,
+              505,
+              665
+            ],
+            "positive_point": [
+              408,
+              575
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost child wearing a blue bib",
+            "box": [
+              912,
+              300,
+              1160,
+              610
+            ],
+            "positive_point": [
+              1040,
+              430
+            ]
+          }
+        ],
+        "background_point": [
+          350,
+          560
+        ],
+        "review_note": "ID1 and ID2 are the two outermost children. The primary foreground point is on the trouser leg: torso/head clicks selected the bib or face, while this click selects the whole child. The second anchor is on the rightmost child torso; the negative point is on the court to the left of ID1 legs. At threshold 0.5, person/people returned no masks and child returned six valid children; freeze child as the text prompt."
+      }
+    },
+    {
+      "id": "video_concept_text_box_bedroom",
+      "media": "video",
+      "task": "concept_text_box",
+      "sample": "bedroom",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "文本＋示例框概念分割 / bedroom",
+      "target": "person",
+      "asset": "videos/bedroom.mp4",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "request": {
+        "mode": "concept",
+        "outputs": [
+          "rle"
+        ],
+        "prompt": {
+          "text": "person",
+          "boxes": [
+            {
+              "box": [
+                134,
+                124,
+                307,
+                416
+              ],
+              "label": 1
+            }
+          ]
+        },
+        "threshold": 0.5,
+        "scenes": [
+          [
+            0,
+            200
+          ]
+        ]
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "boy kneeling on the left",
+            "box": [
+              134,
+              124,
+              307,
+              416
+            ],
+            "positive_point": [
+              230,
+              260
+            ]
+          },
+          {
+            "id": 2,
+            "name": "girl jumping on the right",
+            "box": [
+              307,
+              0,
+              530,
+              405
+            ],
+            "positive_point": [
+              393,
+              212
+            ]
+          }
+        ],
+        "background_point": [
+          145,
+          145
+        ],
+        "review_note": "All prompts use the original frame zero. ID1 is the boy; the negative point is on the curtain near the upper-left corner of his loose box. ID2 is the girl, with a positive anchor on her blue shorts."
+      }
+    },
+    {
+      "id": "video_concept_text_box_dancer",
+      "media": "video",
+      "task": "concept_text_box",
+      "sample": "dancer",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "文本＋示例框概念分割 / dancer",
+      "target": "person",
+      "asset": "videos/dancer.mp4",
+      "expected_input": {
+        "width": 1280,
+        "height": 720,
+        "frames": 270,
+        "fps": 30
+      },
+      "request": {
+        "mode": "concept",
+        "outputs": [
+          "rle"
+        ],
+        "prompt": {
+          "text": "person",
+          "boxes": [
+            {
+              "box": [
+                620,
+                270,
+                981,
+                720
+              ],
+              "label": 1
+            }
+          ]
+        },
+        "threshold": 0.5,
+        "scenes": [
+          [
+            0,
+            270
+          ]
+        ]
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "foreground dancer wearing a white shirt",
+            "box": [
+              620,
+              270,
+              981,
+              720
+            ],
+            "positive_point": [
+              765,
+              485
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost dancer wearing a purple top",
+            "box": [
+              985,
+              85,
+              1280,
+              677
+            ],
+            "positive_point": [
+              1140,
+              270
+            ]
+          }
+        ],
+        "background_point": [
+          955,
+          330
+        ],
+        "review_note": "The primary target is the foreground woman, not the partly occluded man behind her. ID2 is the distinct purple-shirted woman on the right. The negative point lies on the brown wall between the two targets."
+      }
+    },
+    {
+      "id": "image_instance_box_posneg_truck",
+      "media": "image",
+      "task": "instance_box_posneg",
+      "sample": "truck",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "框＋正负点实例分割 / truck",
+      "target": "rear wheel on the left",
+      "asset": "images/truck.jpg",
+      "expected_input": {
+        "width": 1800,
+        "height": 1200
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              435,
+              610,
+              690,
+              860
+            ],
+            "points": [
+              [
+                470,
+                740
+              ],
+              [
+                420,
+                555
+              ]
+            ],
+            "point_labels": [
+              1,
+              0
+            ]
+          }
+        ],
+        "multimask": false
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "rear wheel on the left",
+            "box": [
+              435,
+              610,
+              690,
+              860
+            ],
+            "positive_point": [
+              470,
+              740
+            ]
+          },
+          {
+            "id": 2,
+            "name": "front wheel on the right",
+            "box": [
+              1385,
+              550,
+              1640,
+              790
+            ],
+            "positive_point": [
+              1530,
+              672
+            ]
+          }
+        ],
+        "background_point": [
+          420,
+          555
+        ],
+        "review_note": "All paths use the wheel class. ID1 is the rear wheel; ID2 adds the front wheel. Boxes enclose the tyres, excluding the upper wheel arches. A point on the wheel hub selected only the hub; the final foreground point lies on the tyre and selects the full wheel. The negative point is on the vehicle panel above/left of the rear tyre, outside the wheel."
+      },
+      "expected_object_count": 1
+    },
+    {
+      "id": "image_instance_box_posneg_groceries",
+      "media": "image",
+      "task": "instance_box_posneg",
+      "sample": "groceries",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "框＋正负点实例分割 / groceries",
+      "target": "leftmost paper grocery bag",
+      "asset": "images/groceries.jpg",
+      "expected_input": {
+        "width": 800,
+        "height": 534
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              350,
+              160,
+              452,
+              350
+            ],
+            "points": [
+              [
+                408,
+                320
+              ],
+              [
+                355,
+                250
+              ]
+            ],
+            "point_labels": [
+              1,
+              0
+            ]
+          }
+        ],
+        "multimask": false
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "leftmost paper grocery bag",
+            "box": [
+              350,
+              160,
+              452,
+              350
+            ],
+            "positive_point": [
+              408,
+              320
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost paper grocery bag",
+            "box": [
+              575,
+              130,
+              645,
+              350
+            ],
+            "positive_point": [
+              611,
+              265
+            ]
+          }
+        ],
+        "background_point": [
+          355,
+          250
+        ],
+        "review_note": "ID1 is the leftmost paper bag; ID2 is the rightmost bag. The primary foreground point is on the lower paper surface. This location avoids the neighbouring bag being included in the single-point result. The negative point is on the grey luggage-compartment panel to the left of ID1, outside the paper bag."
+      },
+      "expected_object_count": 1
+    },
+    {
+      "id": "image_instance_box_posneg_test_image",
+      "media": "image",
+      "task": "instance_box_posneg",
+      "sample": "test_image",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "框＋正负点实例分割 / test_image",
+      "target": "leftmost child wearing a red bib",
+      "asset": "images/test_image.jpg",
+      "expected_input": {
+        "width": 1280,
+        "height": 720
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              340,
+              270,
+              505,
+              665
+            ],
+            "points": [
+              [
+                408,
+                575
+              ],
+              [
+                350,
+                560
+              ]
+            ],
+            "point_labels": [
+              1,
+              0
+            ]
+          }
+        ],
+        "multimask": false
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "leftmost child wearing a red bib",
+            "box": [
+              340,
+              270,
+              505,
+              665
+            ],
+            "positive_point": [
+              408,
+              575
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost child wearing a blue bib",
+            "box": [
+              912,
+              300,
+              1160,
+              610
+            ],
+            "positive_point": [
+              1040,
+              430
+            ]
+          }
+        ],
+        "background_point": [
+          350,
+          560
+        ],
+        "review_note": "ID1 and ID2 are the two outermost children. The primary foreground point is on the trouser leg: torso/head clicks selected the bib or face, while this click selects the whole child. The second anchor is on the rightmost child torso; the negative point is on the court to the left of ID1 legs. At threshold 0.5, person/people returned no masks and child returned six valid children; freeze child as the text prompt."
+      },
+      "expected_object_count": 1
+    },
+    {
+      "id": "video_instance_box_posneg_bedroom",
+      "media": "video",
+      "task": "instance_box_posneg",
+      "sample": "bedroom",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "框＋正负点实例分割 / bedroom",
+      "target": "boy kneeling on the left",
+      "asset": "videos/bedroom.mp4",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              134,
+              124,
+              307,
+              416
+            ],
+            "points": [
+              [
+                230,
+                260
+              ],
+              [
+                145,
+                145
+              ]
+            ],
+            "point_labels": [
+              1,
+              0
+            ],
+            "frame": 0
+          }
+        ],
+        "multimask": false,
+        "scenes": [
+          [
+            0,
+            200
+          ]
+        ]
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "boy kneeling on the left",
+            "box": [
+              134,
+              124,
+              307,
+              416
+            ],
+            "positive_point": [
+              230,
+              260
+            ]
+          },
+          {
+            "id": 2,
+            "name": "girl jumping on the right",
+            "box": [
+              307,
+              0,
+              530,
+              405
+            ],
+            "positive_point": [
+              393,
+              212
+            ]
+          }
+        ],
+        "background_point": [
+          145,
+          145
+        ],
+        "review_note": "All prompts use the original frame zero. ID1 is the boy; the negative point is on the curtain near the upper-left corner of his loose box. ID2 is the girl, with a positive anchor on her blue shorts."
+      },
+      "expected_object_count": 1
+    },
+    {
+      "id": "video_instance_box_posneg_dancer",
+      "media": "video",
+      "task": "instance_box_posneg",
+      "sample": "dancer",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "框＋正负点实例分割 / dancer",
+      "target": "foreground dancer wearing a white shirt",
+      "asset": "videos/dancer.mp4",
+      "expected_input": {
+        "width": 1280,
+        "height": 720,
+        "frames": 270,
+        "fps": 30
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              620,
+              270,
+              981,
+              720
+            ],
+            "points": [
+              [
+                765,
+                485
+              ],
+              [
+                955,
+                330
+              ]
+            ],
+            "point_labels": [
+              1,
+              0
+            ],
+            "frame": 0
+          }
+        ],
+        "multimask": false,
+        "scenes": [
+          [
+            0,
+            270
+          ]
+        ]
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "foreground dancer wearing a white shirt",
+            "box": [
+              620,
+              270,
+              981,
+              720
+            ],
+            "positive_point": [
+              765,
+              485
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost dancer wearing a purple top",
+            "box": [
+              985,
+              85,
+              1280,
+              677
+            ],
+            "positive_point": [
+              1140,
+              270
+            ]
+          }
+        ],
+        "background_point": [
+          955,
+          330
+        ],
+        "review_note": "The primary target is the foreground woman, not the partly occluded man behind her. ID2 is the distinct purple-shirted woman on the right. The negative point lies on the brown wall between the two targets."
+      },
+      "expected_object_count": 1
+    },
+    {
+      "id": "image_instance_multi_box_truck",
+      "media": "image",
+      "task": "instance_multi_box",
+      "sample": "truck",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "双框、双实例分割 / truck",
+      "target": "rear wheel on the left; front wheel on the right",
+      "asset": "images/truck.jpg",
+      "expected_input": {
+        "width": 1800,
+        "height": 1200
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              435,
+              610,
+              690,
+              860
+            ]
+          },
+          {
+            "id": 2,
+            "box": [
+              1385,
+              550,
+              1640,
+              790
+            ]
+          }
+        ],
+        "multimask": false
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "rear wheel on the left",
+            "box": [
+              435,
+              610,
+              690,
+              860
+            ],
+            "positive_point": [
+              470,
+              740
+            ]
+          },
+          {
+            "id": 2,
+            "name": "front wheel on the right",
+            "box": [
+              1385,
+              550,
+              1640,
+              790
+            ],
+            "positive_point": [
+              1530,
+              672
+            ]
+          }
+        ],
+        "background_point": [
+          420,
+          555
+        ],
+        "review_note": "All paths use the wheel class. ID1 is the rear wheel; ID2 adds the front wheel. Boxes enclose the tyres, excluding the upper wheel arches. A point on the wheel hub selected only the hub; the final foreground point lies on the tyre and selects the full wheel. The negative point is on the vehicle panel above/left of the rear tyre, outside the wheel."
+      },
+      "expected_object_count": 2
+    },
+    {
+      "id": "image_instance_multi_box_groceries",
+      "media": "image",
+      "task": "instance_multi_box",
+      "sample": "groceries",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "双框、双实例分割 / groceries",
+      "target": "leftmost paper grocery bag; rightmost paper grocery bag",
+      "asset": "images/groceries.jpg",
+      "expected_input": {
+        "width": 800,
+        "height": 534
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              350,
+              160,
+              452,
+              350
+            ]
+          },
+          {
+            "id": 2,
+            "box": [
+              575,
+              130,
+              645,
+              350
+            ]
+          }
+        ],
+        "multimask": false
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "leftmost paper grocery bag",
+            "box": [
+              350,
+              160,
+              452,
+              350
+            ],
+            "positive_point": [
+              408,
+              320
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost paper grocery bag",
+            "box": [
+              575,
+              130,
+              645,
+              350
+            ],
+            "positive_point": [
+              611,
+              265
+            ]
+          }
+        ],
+        "background_point": [
+          355,
+          250
+        ],
+        "review_note": "ID1 is the leftmost paper bag; ID2 is the rightmost bag. The primary foreground point is on the lower paper surface. This location avoids the neighbouring bag being included in the single-point result. The negative point is on the grey luggage-compartment panel to the left of ID1, outside the paper bag."
+      },
+      "expected_object_count": 2
+    },
+    {
+      "id": "image_instance_multi_box_test_image",
+      "media": "image",
+      "task": "instance_multi_box",
+      "sample": "test_image",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "双框、双实例分割 / test_image",
+      "target": "leftmost child wearing a red bib; rightmost child wearing a blue bib",
+      "asset": "images/test_image.jpg",
+      "expected_input": {
+        "width": 1280,
+        "height": 720
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              340,
+              270,
+              505,
+              665
+            ]
+          },
+          {
+            "id": 2,
+            "box": [
+              912,
+              300,
+              1160,
+              610
+            ]
+          }
+        ],
+        "multimask": false
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "leftmost child wearing a red bib",
+            "box": [
+              340,
+              270,
+              505,
+              665
+            ],
+            "positive_point": [
+              408,
+              575
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost child wearing a blue bib",
+            "box": [
+              912,
+              300,
+              1160,
+              610
+            ],
+            "positive_point": [
+              1040,
+              430
+            ]
+          }
+        ],
+        "background_point": [
+          350,
+          560
+        ],
+        "review_note": "ID1 and ID2 are the two outermost children. The primary foreground point is on the trouser leg: torso/head clicks selected the bib or face, while this click selects the whole child. The second anchor is on the rightmost child torso; the negative point is on the court to the left of ID1 legs. At threshold 0.5, person/people returned no masks and child returned six valid children; freeze child as the text prompt."
+      },
+      "expected_object_count": 2
+    },
+    {
+      "id": "video_instance_multi_box_bedroom",
+      "media": "video",
+      "task": "instance_multi_box",
+      "sample": "bedroom",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "双框、双实例分割 / bedroom",
+      "target": "boy kneeling on the left; girl jumping on the right",
+      "asset": "videos/bedroom.mp4",
+      "expected_input": {
+        "width": 960,
+        "height": 540,
+        "frames": 200,
+        "fps": 30
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              134,
+              124,
+              307,
+              416
+            ],
+            "frame": 0
+          },
+          {
+            "id": 2,
+            "box": [
+              307,
+              0,
+              530,
+              405
+            ],
+            "frame": 0
+          }
+        ],
+        "multimask": false,
+        "scenes": [
+          [
+            0,
+            200
+          ]
+        ]
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "boy kneeling on the left",
+            "box": [
+              134,
+              124,
+              307,
+              416
+            ],
+            "positive_point": [
+              230,
+              260
+            ]
+          },
+          {
+            "id": 2,
+            "name": "girl jumping on the right",
+            "box": [
+              307,
+              0,
+              530,
+              405
+            ],
+            "positive_point": [
+              393,
+              212
+            ]
+          }
+        ],
+        "background_point": [
+          145,
+          145
+        ],
+        "review_note": "All prompts use the original frame zero. ID1 is the boy; the negative point is on the curtain near the upper-left corner of his loose box. ID2 is the girl, with a positive anchor on her blue shorts."
+      },
+      "expected_object_count": 2
+    },
+    {
+      "id": "video_instance_multi_box_dancer",
+      "media": "video",
+      "task": "instance_multi_box",
+      "sample": "dancer",
+      "profile": "infra_v1_rle",
+      "tier": "performance",
+      "description": "双框、双实例分割 / dancer",
+      "target": "foreground dancer wearing a white shirt; rightmost dancer wearing a purple top",
+      "asset": "videos/dancer.mp4",
+      "expected_input": {
+        "width": 1280,
+        "height": 720,
+        "frames": 270,
+        "fps": 30
+      },
+      "request": {
+        "mode": "instance",
+        "outputs": [
+          "rle"
+        ],
+        "objects": [
+          {
+            "id": 1,
+            "box": [
+              620,
+              270,
+              981,
+              720
+            ],
+            "frame": 0
+          },
+          {
+            "id": 2,
+            "box": [
+              985,
+              85,
+              1280,
+              677
+            ],
+            "frame": 0
+          }
+        ],
+        "multimask": false,
+        "scenes": [
+          [
+            0,
+            270
+          ]
+        ]
+      },
+      "expect_nonempty_initial_masks": true,
+      "prompt_audit": {
+        "objects": [
+          {
+            "id": 1,
+            "name": "foreground dancer wearing a white shirt",
+            "box": [
+              620,
+              270,
+              981,
+              720
+            ],
+            "positive_point": [
+              765,
+              485
+            ]
+          },
+          {
+            "id": 2,
+            "name": "rightmost dancer wearing a purple top",
+            "box": [
+              985,
+              85,
+              1280,
+              677
+            ],
+            "positive_point": [
+              1140,
+              270
+            ]
+          }
+        ],
+        "background_point": [
+          955,
+          330
+        ],
+        "review_note": "The primary target is the foreground woman, not the partly occluded man behind her. ID2 is the distinct purple-shirted woman on the right. The negative point lies on the brown wall between the two targets."
+      },
+      "expected_object_count": 2
+    }
+  ]
+}

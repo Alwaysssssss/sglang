@@ -53,8 +53,17 @@ def default_repo():
     return Path.cwd()
 
 
-def load_cases():
-    items = read_json(Path(__file__).with_name("cases.json"))["cases"]
+def load_cases(manifest=None):
+    # The no-argument default is retained for the historical NPZ direct runner.
+    # HTTP entry points explicitly select cases_v1.json for the new RLE profile.
+    document = read_json(manifest or Path(__file__).with_name("cases.json"))
+    if document.get("profile") == "infra_v1_rle":
+        if __package__:
+            from .profile_v1 import validate_profile
+        else:
+            from profile_v1 import validate_profile
+        validate_profile(document)
+    items = document["cases"]
     cases = {item["id"]: item for item in items}
     if len(cases) != len(items):
         raise ValueError("Duplicate case IDs")
@@ -151,6 +160,12 @@ def expected_frames(case):
 
 def inspect_artifact(path, case):
     """Validate each output without retaining the full video in host memory."""
+    if Path(path).suffix.lower() == ".json":
+        if __package__:
+            from .rle_io import inspect_rle
+        else:
+            from rle_io import inspect_rle
+        return inspect_rle(path, case, expected_frames(case))
     import numpy as np
 
     frames, counts, object_ids = [], [], set()
@@ -215,3 +230,38 @@ def inspect_artifact(path, case):
         "objects_per_frame_mean": sum(counts) / len(counts),
         "object_count_per_frame": counts,
     }
+
+
+def parse_path_maps(values):
+    """Explicit server=client prefixes for Docker mounts; no copying is timed."""
+    mappings = []
+    for value in values:
+        server, separator, client = value.partition("=")
+        if (
+            not separator
+            or not Path(server).is_absolute()
+            or not Path(client).is_absolute()
+        ):
+            raise ValueError("Use absolute SERVER_PREFIX=CLIENT_PREFIX path maps")
+        mappings.append((Path(server), Path(client).resolve()))
+    return mappings
+
+
+def server_to_client(path, mappings):
+    path = Path(path)
+    for server, client in sorted(
+        mappings, key=lambda pair: len(pair[0].parts), reverse=True
+    ):
+        if path.is_relative_to(server):
+            return client / path.relative_to(server)
+    return path
+
+
+def client_to_server(path, mappings):
+    path = Path(path).resolve()
+    for server, client in sorted(
+        mappings, key=lambda pair: len(pair[1].parts), reverse=True
+    ):
+        if path.is_relative_to(client):
+            return server / path.relative_to(client)
+    return path
