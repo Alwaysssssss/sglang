@@ -33,6 +33,29 @@ python3 "$E/evaluate.py" run --profile "$P" --label baseline_v1
 无参数只显示帮助。也可用`--case image_instance_box_truck`选择确切case ID，或用`--media image/video`筛选。
 输出目录自动带北京时间、标签及短ID；`--output <新目录>`可显式指定位置，已有目录不会覆盖。
 
+## SAM2 兼容接口评测
+
+在仓库根目录运行以下命令。它复用 profile 指定的本地镜像、当前工作树源码、权重和选卡机制。所有兼容请求均省略 `mode`。
+
+```bash
+E=python/sglang/multimodal_gen/runtime/sam3/evaluation
+python3 "$E/evaluate.py" sam2 --profile "$E/profiles/docker_35.json"
+```
+
+| 接口 | 用例与校验 |
+|---|---|
+| `GET /healthz` | 检查 HTTP 成功及返回值 `"OK"` |
+| `POST /imageMask` | 3 张固定图片分别用框、单正点、正负点分割。检查成功码、原始尺寸、可解码的 RLE 和提示位置。逐个省略必填字段检查 422，另查错误 kind 和损坏图片的兼容错误响应 |
+| `POST /videoMask` | 用图片接口实际返回的关键帧 RLE 跟踪 bedroom 完整 200 帧和 dancer 完整 270 帧。两段素材另测第 3、5 帧修正、向前后传播及无提示场景 |
+| 视频产物和回调 | 逐帧检查绝对帧号、尺寸、对象 ID 0 和非空目标；无提示场景应为空。由掩码计算像素框并对照 CSV，核对上传 key、进度 99 和终态回调 |
+| 任务查询、取消与错误 | 检查未知任务、忙时拒绝、主动取消、终态重复取消、复用 taskId，以及输入对象缺失、RLE 损坏或尺寸错误、场景重叠和场景内无关键帧 |
+
+视频请求通过 `minioConfig` 和 `callbackUrl` 指向隔离容器内的回环 HTTP 测试端点。服务使用实际 SDK 下载视频、上传产物并发送回调。生产 MOS/COS 的鉴权、TLS 和网络延迟需在对应部署环境另测。
+
+默认图片每例预热 1 次、正式 10 次，视频每例预热 1 次、正式 3 次，均取自 profile 的 `protocol`。图片记录同步 HTTP 时长，视频记录从提交到首次查询到终态的时长，包含本地存储传输。旧协议没有返回模型阶段耗时或显存指标。
+
+命令打印独立的本轮输出目录，可用 `--output <新目录>` 指定。在目录中打开 `README.md` 查看各场景的中位数，`results.xml` 查看逐项通过或失败原因，`runs/` 查看逐次耗时、图片响应、视频种子、上传的 JSON/CSV 和回调。任一测试失败都会返回非零退出码。
+
 ## 默认协议
 
 | 项目 | 默认值 |
@@ -58,7 +81,7 @@ python3 "$E/evaluate.py" run --profile "$P" --label baseline_v1
 
 ## 镜像、权重与选卡
 
-默认镜像为已构建的`sglang-sam3:local`。每次运行保存实际镜像ID，恢复时复用该ID。
+首次评测前，在仓库根目录执行 `bash scripts/build_sam3_image.sh` 构建默认镜像 `sglang-sam3:local`。每次运行保存实际镜像 ID，恢复时复用该 ID。
 服务入口沿用镜像的`/work/serve.sh`及SGLang CLI；服务层和模型代码不由评测工具改写。
 客户端会读取实际服务进程的Python包/动态库路径，避免混用镜像中的不同Torch环境。
 

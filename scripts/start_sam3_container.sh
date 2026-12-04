@@ -7,26 +7,24 @@ name=${SAM3_CONTAINER:-sam3-dev}
 port=${SAM3_PORT:-30000}
 output=${SAM3_OUTPUT:-$root/resources/sam3/outputs/$name}
 mode=${SAM3_RUNTIME:-project}
+image=${SAM3_IMAGE:-sglang-sam3:local}
 test -s resources/sam3/checkpoints/sam3.pt || { echo '缺少 resources/sam3/checkpoints/sam3.pt' >&2; exit 1; }
 args=()
 case "$mode" in
   project)
-    image=${SAM3_IMAGE:-vsr3:20261117}
-    for dir in .local/sam3-gpu/{torch29,compat,deps} .local/sam3-test/deps; do
-      test -d "$dir" || { echo "缺少 $dir" >&2; exit 1; }
-      args+=(-v "$root/$dir:/work/$dir:ro")
-    done
     args+=(-v "$root/python:/work/python:ro"
-      -v "$root/scripts/sam3_alignment.py:/work/scripts/sam3_alignment.py:ro"
-      -v "$root/docker/sam3/serve.sh:/work/serve.sh:ro"
-      --entrypoint /work/serve.sh)
+      -v "$root/scripts/sam3_alignment.py:/work/scripts/sam3_alignment.py:ro")
+    if [[ "${SKIP_BUILD:-0}" == 1 ]]; then
+      docker image inspect "$image" >/dev/null
+    else
+      SAM3_IMAGE="$image" bash scripts/build_sam3_image.sh
+    fi
     ;;
   standalone)
-    image=${SAM3_IMAGE:-sglang-sam3:local}
+    docker image inspect "$image" >/dev/null
     ;;
   *) echo 'SAM3_RUNTIME 应取 project 或 standalone' >&2; exit 2 ;;
 esac
-docker image inspect "$image" >/dev/null
 mkdir -p "$output"
 if [[ -d "$root/config" ]]; then
   args+=(-v "$root/config:/work/config:ro")

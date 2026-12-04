@@ -10,6 +10,37 @@ from suite_config import read, write
 from common import expected_frames
 
 
+def sam2_report(root, record):
+    import xml.etree.ElementTree as ET
+
+    suite = ET.parse(root / "results.xml").getroot().find("testsuite")
+    lines = [
+        "# SAM2 兼容接口评测",
+        "",
+        f"镜像 `{record['image_id']}`，GPU {record['docker']['gpu']}。",
+        f"共 {suite.get('tests')} 个用例，失败 {suite.get('failures')}，"
+        f"错误 {suite.get('errors')}，跳过 {suite.get('skipped')}。",
+        "",
+        "图片耗时取同步请求时长。视频耗时从提交开始，到首次查询到终态为止。"
+        "中位数仅使用正式测量。",
+        "",
+        "| 用例 | 预热次数 | 正式次数 | HTTP 中位数（秒） |",
+        "|---|---:|---:|---:|",
+    ]
+    for path in sorted((root / "runs").glob("*/timing.json")):
+        timing = read(path)
+        lines.append(
+            f"| `{path.parent.name}` | {timing['warmup']} | "
+            f"{len(timing['http_seconds'])} | {timing['median_http_seconds']:.3f} |"
+        )
+    lines += [
+        "",
+        "[逐项测试结果](results.xml) · [请求耗时和原始产物](runs/) · "
+        "[测试日志](measure.log) · [服务日志](service.log)",
+    ]
+    (root / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def relocated(path, root, aliases=()):
     path = Path(path)
     if not path.is_absolute():

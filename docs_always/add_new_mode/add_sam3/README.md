@@ -26,13 +26,13 @@ cd /afs-mt/shanhai-ai/zhouhao6/zhouhao6/VideoEdit/sglang
 
 成功时显示 `resources/sam3/checkpoints/sam3.pt: OK` 和可见 GPU。权重约 3.45 GB，首次计算校验值需要读取整个文件。选择一张空闲卡，例如在启动前执行 `export SAM3_GPU=0`。若默认端口已占用，可执行 `export SAM3_PORT=31000`。
 
-新克隆的仓库需要另行准备权重、媒体和运行环境。共用项目环境时，按 [Docker 环境交付](docker.md#在另一台机器复用验收环境) 从共享工作区复制。自行准备权重和素材时见 [资源来源](env.md#获取权重与样例)。仅在做逐像素对齐时才需要 `resources/sam3/reference/gpu/`。
+新克隆的仓库需要另行准备权重和媒体，Docker 启动脚本会自动构建运行环境。可从共享工作区[复制验收资源](docker.md#在另一台机器复用验收环境)，也可按[资源来源](env.md#获取权重与样例)自行下载。仅在做逐像素对齐时才需要 `resources/sam3/reference/gpu/`。
 
 ## 2. 启动一个服务
 
 | 手头的环境 | 下一步 |
 | --- | --- |
-| 项目 GPU 机器，或已取得验收镜像和依赖目录 | 执行 [Docker 启动命令](docker.md#在项目-gpu-机器上启动)。容器在后台运行，接着在同一宿主机终端发请求。 |
+| 已配置 Docker 和 NVIDIA Container Toolkit 的 GPU 机器 | 执行 [Docker 构建并启动](docker.md#在项目-gpu-机器上启动)。离线交付机可直接[导入独立镜像](docker.md#构建和交付独立镜像)。 |
 | 自己的 Linux x86_64 GPU 开发机 | 完成 [原生环境安装和自检](env.md#安装和自检)，再按 [原生环境启动](cli.md#原生环境启动) 在终端 A 保持服务运行。 |
 | 仅有 CPU，希望核对迁移结果 | 在匹配的 CPU 环境中运行 [离线 CPU 回归](env.md#离线-cpu-回归)。这条路径在进程内调用接口。 |
 
@@ -49,13 +49,15 @@ cd /afs-mt/shanhai-ai/zhouhao6/zhouhao6/VideoEdit/sglang
 
 需要验收算法精度时，再执行 [GPU 对齐](cli.md#与原始-sam3-做-gpu-对齐)。开发时查阅 [接口、坐标与推理阶段](sam3-serving.md) 和 [单卡性能对比](performance.md)。结束后按 [Docker 停止步骤](docker.md#对齐与停止) 或在原生服务终端按 Ctrl+C。
 
-2026-12-01 使用单张 L40S 分别验证了项目挂载模式和独立镜像。两种模式均通过健康检查、双车轮分割、16 帧视频跟踪、忙时拒绝和取消。项目模式另通过 6 项接口契约测试；重放 7 组 GPU 基准的 39 帧、60 个对象观测，掩码差异像素、最大框坐标差和最大分数差均为 0。图片与视频请求的实际输出见[接口效果图](api.md)。
+2026-12-04 在单张 L40S 上验证了基于 SGLang v0.5.10 自动构建的镜像。项目模式和独立模式均通过健康检查，独立模式在 `truck.jpg` 中检测到 1 个目标，并在 `bedroom.mp4` 中完成 16 帧跟踪。
+
+2026-12-01 的迁移验收使用当时的容器环境和单张 L40S。项目挂载模式和独立镜像均通过健康检查、双车轮分割、16 帧视频跟踪、忙时拒绝和取消。项目模式另通过 6 项接口契约测试。重放 7 组 GPU 基准的 39 帧、60 个对象观测，掩码差异像素、最大框坐标差和最大分数差均为 0。图片与视频请求的实际输出见[接口效果图](api.md)。
 
 ## 常见问题
 
 | 现象 | 检查与处理 |
 | --- | --- |
-| Docker 提示找不到镜像或依赖目录 | `vsr3:20261117` 是项目验收底图。核对 `docker image inspect vsr3:20261117` 和 Docker 文档列出的四个目录，或走原生安装路径。 |
+| Docker 构建或镜像检查失败 | 首次构建检查 Docker Hub 和 Python 包源的连通性。离线启动前先用 `docker load` 导入镜像，并核对 `SAM3_IMAGE` 标签。 |
 | 端口绑定失败或健康检查超时 | 先看 `docker ps -a` 和 `docker logs --tail 100 "$SAM3_CONTAINER"`，原生启动查看终端 A。核对 GPU 空闲显存、权重校验值和客户端端口。 |
 | 服务能访问，`/healthz` 却返回 404 | 确认该端口运行的是本分支的 `sglang serve`，模型文件名为 `sam3.pt`，启动日志中有 `Sam3Pipeline`。 |
 | 请求提示找不到输入或产物 | 服务以工作目录解析相对路径。Docker 容器内可用 `docker exec "$SAM3_CONTAINER" ls /work/resources/sam3/assets/videos/bedroom.mp4` 核对输入；宿主机用 CLI 的「打开产物」步骤转换输出路径。 |

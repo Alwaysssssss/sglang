@@ -37,7 +37,7 @@ from suite_docker import (
     render_cpu,
     stream_command,
 )
-from suite_report import compare_reports, load_runs, report
+from suite_report import compare_reports, load_runs, report, sam2_report
 
 
 @contextmanager
@@ -361,6 +361,60 @@ def compare_masks(profile, reference, candidate, output):
     return stream_command(args, out / "masks.log")
 
 
+def run_sam2(profile, output, wait_gpu):
+    samples = read(profile["manifest"])["samples"]
+    checkpoint, assets = check_inputs(profile, {s["id"]: s for s in samples})
+    if wait_gpu < 0 or not math.isfinite(wait_gpu):
+        raise ValueError("--wait-gpu must be finite and nonnegative")
+    image = inspect_image(profile["docker"]["image"])
+    run_id = uuid4().hex
+    root = (output or Path(profile["output_root"]) / f"sam2_{run_id[:12]}").resolve()
+    root.mkdir(parents=True, exist_ok=False)
+    print(f"Output: {root}", flush=True)
+    write(root / "samples.json", samples)
+    write(root / "profile.json", profile)
+    record = {
+        "kind": "sam2_http_compatibility",
+        "started_at": utc_now(),
+        "image_id": image,
+        "source": source_record(Path(profile["repo_root"])),
+        "checkpoint": file_record(checkpoint),
+        "assets": [file_record(p) for p in assets],
+        "status": "running",
+    }
+    write(root / "suite.json", record)
+    try:
+        with GpuLease(profile["repo_root"], profile["gpu_candidates"], wait_gpu) as gpu:
+            service = DockerService(profile, root, run_id, image, gpu)
+            try:
+                record["docker"] = service.start()
+                service.wait_ready()
+                case_file = "/work/python/sglang/multimodal_gen/runtime/sam3/evaluation/tests/sam2_http_cases.py"
+                code = service.run_client(
+                    [
+                        "-m",
+                        "pytest",
+                        "-v",
+                        "--tb=short",
+                        "-p",
+                        "no:cacheprovider",
+                        "--junitxml=/evaluation/results.xml",
+                        case_file,
+                    ]
+                )
+            finally:
+                service.close()
+        if (root / "results.xml").exists():
+            sam2_report(root, record)
+        record["status"] = "completed" if code == 0 else "failed"
+        return code
+    except BaseException as error:
+        record.update(status="failed", error=str(error))
+        raise
+    finally:
+        write(root / "suite.json", {**record, "finished_at": utc_now()})
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command")
@@ -382,6 +436,13 @@ def main(argv=None):
             item.add_argument("--warmup", type=int)
             item.add_argument("--visualization", choices=["full", "none"])
             item.add_argument("--dry-run", action="store_true")
+    item = commands.add_parser(
+        "sam2", help="Run the SAM2-compatible HTTP contract and timing suite"
+    )
+    item.add_argument("--profile", type=Path, default=DEFAULT_PROFILE)
+    item.add_argument("--output", type=Path)
+    item.add_argument("--gpu", type=int, choices=[6, 7])
+    item.add_argument("--wait-gpu", type=float, default=0)
     item = commands.add_parser("resume")
     item.add_argument("--run", required=True, type=Path)
     item.add_argument("--gpu", type=int, choices=[6, 7])
@@ -402,6 +463,11 @@ def main(argv=None):
         parser.print_help()
         return 0
     try:
+        if args.command == "sam2":
+            profile = load_profile(args.profile)
+            if args.gpu is not None:
+                profile["gpu_candidates"] = [args.gpu]
+            return run_sam2(profile, args.output, args.wait_gpu)
         if args.command in ("run", "list"):
             profile = load_profile(args.profile, args.repo_root)
             cases = select_cases(

@@ -164,7 +164,7 @@ class DockerService:
             **config["environment"],
             "SGLANG_SAM3_BENCHMARK_METRICS": "1",
             "SGLANG_SAM3_OUTPUT_DIR": "/results/jobs",
-            "SGLANG_SAM3_CALLBACK_URL_TEMPLATE": "",
+            "SGLANG_SAM3_CALLBACK_TEMPLATE": "",
             "HOME": "/results",
             "USER": "sam3-eval",
             "LOGNAME": "sam3-eval",
@@ -232,9 +232,7 @@ class DockerService:
                 check=False,
             )
             if result.returncode == 0:
-                # serve.sh exports the real torch29 / codec paths before exec.
-                # Use that environment for the CPU client, rather than the
-                # image's unrelated default Python package search path.
+                # Run the CPU client with the service's Python and library paths.
                 code = (
                     "import json; print(json.dumps(dict(x.split('=',1) for x in open('/proc/1/environ','rb').read().decode().split(chr(0)) if x and x.split('=',1)[0] in "
                     + repr(RUNTIME_ENV_KEYS)
@@ -251,6 +249,17 @@ class DockerService:
         )
 
     def measure(self):
+        return self.run_client(
+            [
+                "-u",
+                "/work/python/sglang/multimodal_gen/runtime/sam3/evaluation/suite_worker.py",
+                "measure",
+                "--root",
+                "/evaluation",
+            ]
+        )
+
+    def run_client(self, python_args):
         args = [
             "docker",
             "exec",
@@ -264,11 +273,7 @@ class DockerService:
         args += [
             self.name,
             self.profile["docker"]["client_python"],
-            "-u",
-            "/work/python/sglang/multimodal_gen/runtime/sam3/evaluation/suite_worker.py",
-            "measure",
-            "--root",
-            "/evaluation",
+            *python_args,
         ]
         return stream_command(args, self.root / "measure.log")
 

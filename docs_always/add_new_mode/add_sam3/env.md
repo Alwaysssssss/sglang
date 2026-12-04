@@ -1,6 +1,6 @@
 # SAM3 运行环境
 
-第一次运行建议先看[开发者快速上手](README.md)。下方的版本表用于复现迁移验收。
+第一次运行见[开发者快速上手](README.md)。当前 Docker 镜像使用 Python 3.12.3、PyTorch 2.9.1+cu129、torchvision 0.24.1+cu129、sglang-kernel 0.4.1、TorchCodec 0.9.1 和系统 FFmpeg 6.1.1。下表记录历史迁移验收环境，原生安装示例沿用表中的版本。[Docker 构建与启动](docker.md)
 
 ## 已验证的 GPU 配置
 
