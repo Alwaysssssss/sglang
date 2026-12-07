@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1475" height="807" viewBox="0 0 1475 807" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">双模态 flow sampling · 网格、单步与循环</title><desc id="desc">标准 CFG 蒸馏视频权重仅计算一个正条件分支。此版默认 N=50，对应 51 个网格点、50 次联合前向。</desc><defs><marker id="red" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#ae3b35" stroke-width="1.8"/></marker><marker id="blue" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#185d98" stroke-width="1.8"/></marker><marker id="ink" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#435465" stroke-width="1.8"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="32" text-anchor="start" font-size="33" fill="#232d38"><tspan x="32" y="51.01">双模态 flow sampling · 网格、单步与循环</tspan></text>
+<text x="32" text-anchor="start" font-size="18" fill="#475a6b"><tspan x="32" y="89.46">标准 CFG 蒸馏视频权重仅计算一个正条件分支。此版默认 N=50，对应 51 个网格点、50 次联合前向。</tspan></text>
+<text x="32" text-anchor="start" font-size="15" fill="#185d98"><tspan x="32" y="128.55">蓝框：输入或输出</tspan></text>
+<text x="187" text-anchor="start" font-size="15" fill="#885000"><tspan x="187" y="128.55">橙框：汇合或更新</tspan></text>
+<text x="342" text-anchor="start" font-size="15" fill="#ae3b35"><tspan x="342" y="128.55">红线：旁路或残差</tspan></text>
+<text x="497" text-anchor="start" font-size="15" fill="#185d98"><tspan x="497" y="128.55">蓝虚线：条件或另一路径</tspan></text>
+<rect x="32" y="164" width="658" height="443" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="50" text-anchor="start" font-size="22" fill="#185d98"><tspan x="50" y="197.34">两种 sigma 与条件时间</tspan></text>
+<text x="50" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="50" y="226.55">t 表示模型时间，σ 表示噪声强度</tspan></text>
+<path d="M221.25 297.21 L221.25 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M215 377.46 L215 411.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M344.75 479.46 L344.75 513.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M349.75 297.21 L349.75 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M356 377.46 L356 411.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M496.25 479.46 L496.25 513.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="167.5" y="252" width="230" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="282.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="282.5" y="280.37">u_i = 1−i/N，i=0…N</tspan></text>
+<rect x="54" y="332" width="221" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="164.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="164.5" y="360.37">σ_v = 12u/(1+11u)</tspan></text>
+<rect x="302" y="332" width="199" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="401.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="401.5" y="360.37">σ_a = 3u/(1+2u)</tspan></text>
+<rect x="155" y="412" width="255" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="282.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="282.5" y="440.74">在同一步构造 t_v 与 t_a</tspan><tspan x="282.5" y="461.99">t_m = 1−σ_m</tspan></text>
+<rect x="437" y="412" width="231" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="552.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="552.5" y="440.74">固定视觉条件 t=0.999</tspan><tspan x="552.5" y="461.99">固定音频参考 t=1</tspan></text>
+<rect x="279.5" y="514" width="276" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="417.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="417.5" y="542.74">按目标／参考、模态分配时间</tspan><tspan x="417.5" y="563.99">文本和填充取视频时间</tspan></text>
+<rect x="714" y="164" width="729" height="603" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="732" text-anchor="start" font-size="22" fill="#185d98"><tspan x="732" y="197.34">一次联合预测，两次状态更新</tspan></text>
+<text x="732" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="732" y="226.55">x 表示一种模态的目标后缀；更新算术采用 FP32</tspan></text>
+<path d="M1118.5 297.21 L1118.5 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1118.5 377.21 L1118.5 411.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1221.25 457.46 L1221.25 491.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1214.5 559.38 L1214.5 593.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M823.75 684.58 L823.75 354 L978.89 354" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1055.75 548.46 L1055.75 593.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M980.5 639.46 L980.5 684.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1139.5 639.46 L1139.5 673.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1257.99 274 L1340.75 274 L1340.75 491.58" fill="none" stroke="#ae3b35" stroke-width="1.8" marker-end="url(#red)"/>
+<rect x="979.5" y="252" width="278" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1118.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1118.5" y="280.37">x_v、x_a + 固定参考与语义</tspan></text>
+<rect x="979" y="332" width="279" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1118.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1118.5" y="360.37">DiT(x_v,x_a,t_v,t_a,位置)</tspan></text>
+<rect x="976.5" y="412" width="284" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1118.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1118.5" y="440.37">v_v、v_a → 分别取目标速度</tspan></text>
+<rect x="1182" y="492" width="239" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1301.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1301.5" y="520.74">对模态 m 分别计算</tspan><tspan x="1301.5" y="541.99">x0 = x + σ_m × v_m</tspan></text>
+<rect x="911.5" y="503" width="244" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1033.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1033.5" y="531.37">r = σ_m,next / σ_m</tspan></text>
+<rect x="956" y="594" width="291" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="1101.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1101.5" y="622.37">x_next = r×x + (1−r)×x0</tspan></text>
+<rect x="736" y="685" width="269" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="870.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="870.5" y="713.37">下一点 σ&gt;0：写回目标后缀</tspan></text>
+<rect x="1032" y="674" width="227" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1145.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1145.5" y="702.74">下一点 σ=0：输出 x0</tspan><tspan x="1145.5" y="723.99">视频、音频分别解包</tspan></text>
+</svg>

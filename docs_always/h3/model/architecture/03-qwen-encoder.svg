@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1753" height="967" viewBox="0 0 1753 967" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">H3-Encoder · 视觉塔、GQA 与第 50 层输出</title><desc id="desc">Qwen3-VL-32B 提取语义。L 表示包含视觉占位的有效序列长度；VAE 视觉 patch 将另外进入 DiT。</desc><defs><marker id="red" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#ae3b35" stroke-width="1.8"/></marker><marker id="blue" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#185d98" stroke-width="1.8"/></marker><marker id="ink" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#435465" stroke-width="1.8"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="32" text-anchor="start" font-size="33" fill="#232d38"><tspan x="32" y="51.01">H3-Encoder · 视觉塔、GQA 与第 50 层输出</tspan></text>
+<text x="32" text-anchor="start" font-size="18" fill="#475a6b"><tspan x="32" y="89.46">Qwen3-VL-32B 提取语义。L 表示包含视觉占位的有效序列长度；VAE 视觉 patch 将另外进入 DiT。</tspan></text>
+<text x="32" text-anchor="start" font-size="15" fill="#185d98"><tspan x="32" y="128.55">蓝框：输入或输出</tspan></text>
+<text x="187" text-anchor="start" font-size="15" fill="#885000"><tspan x="187" y="128.55">橙框：汇合或更新</tspan></text>
+<text x="342" text-anchor="start" font-size="15" fill="#ae3b35"><tspan x="342" y="128.55">红线：旁路或残差</tspan></text>
+<text x="497" text-anchor="start" font-size="15" fill="#185d98"><tspan x="497" y="128.55">蓝虚线：条件或另一路径</tspan></text>
+<rect x="32" y="164" width="599.5" height="647" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="50" text-anchor="start" font-size="22" fill="#185d98"><tspan x="50" y="197.34">视觉输入与空间合并</tspan></text>
+<text x="50" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="50" y="226.55">Qwen3VLProcessor / visual tower</tspan></text>
+<path d="M330 297.46 L330 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M330 399.38 L330 433.63" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M330 479.46 L330 513.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M258 581.46 L258 615.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M241.75 683.46 L241.75 717.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M401.25 581.46 L401.25 615.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M417.5 683.46 L417.5 717.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="200.5" y="252" width="259" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="330" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="330" y="280.37">关键帧、参考图或视频抽帧</tspan></text>
+<rect x="189" y="332" width="282" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="330" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="330" y="360.74">图像块：空间 patch 16×16</tspan><tspan x="330" y="381.99">时间 patch 为 2</tspan></text>
+<rect x="189" y="434" width="282" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="330" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="330" y="462.37">嵌入宽 1152，三维网格 THW</tspan></text>
+<rect x="200" y="514" width="260" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="330" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="330" y="542.74">视觉 Transformer ×27</tspan><tspan x="330" y="563.99">16 heads，MLP 宽 4304</tspan></text>
+<rect x="54" y="616" width="262" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="185" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="185" y="644.74">空间 merge 2×2</tspan><tspan x="185" y="665.99">为语言栈准备 5120 维特征</tspan></text>
+<rect x="342.5" y="616" width="267" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="476" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="476" y="644.74">DeepStack 特征</tspan><tspan x="476" y="665.99">选取视觉层索引 8、16、24</tspan></text>
+<rect x="167.5" y="718" width="325" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="330" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="330" y="746.74">对应占位数 = prod(grid_thw)/4</tspan><tspan x="330" y="767.99">输出视觉特征及多层特征</tspan></text>
+<rect x="655.5" y="164" width="378" height="763" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="673.5" text-anchor="start" font-size="22" fill="#185d98"><tspan x="673.5" y="197.34">语言块 · 重复到第 50 层</tspan></text>
+<text x="673.5" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="673.5" y="226.55">language hidden=5120；全量配置声明 64 层</tspan></text>
+<path d="M853.5 297.21 L853.5 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M853.5 377.46 L853.5 411.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M853.5 479.38 L853.5 513.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M853.5 559.21 L853.5 593.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M731.4 274 L694 274 L694 616 L765.82 616" fill="none" stroke="#ae3b35" stroke-width="1.8" marker-end="url(#red)"/>
+<path d="M853.5 639.21 L853.5 673.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M853.5 719.46 L853.5 753.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M853.5 821.39 L853.5 855.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M941.27 616 L986.75 616 L986.75 878 L926.36 878" fill="none" stroke="#ae3b35" stroke-width="1.8" marker-end="url(#red)"/>
+<rect x="731.5" y="252" width="244" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="853.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="853.5" y="280.37">token 表示 x[L,5120]</tspan></text>
+<rect x="781" y="332" width="145" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="853.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="853.5" y="360.37">RMSNorm</tspan></text>
+<rect x="712" y="412" width="283" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="853.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="853.5" y="440.74">GQA 注意力：64 个 Q 头</tspan><tspan x="853.5" y="461.99">8 个 KV 头；head_dim=128</tspan></text>
+<rect x="743" y="514" width="221" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="853.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="853.5" y="542.37">注意力输出回投 5120</tspan></text>
+<rect x="766" y="594" width="175" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="853.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="853.5" y="622.37">x + attention</tspan></text>
+<rect x="781" y="674" width="145" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="853.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="853.5" y="702.37">RMSNorm</tspan></text>
+<rect x="728.5" y="754" width="250" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="853.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="853.5" y="782.74">门控 SiLU FFN</tspan><tspan x="853.5" y="803.99">5120 → 25600 → 5120</tspan></text>
+<rect x="781" y="856" width="145" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="853.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="853.5" y="884.37">r + FFN</tspan></text>
+<rect x="1057.5" y="164" width="663.5" height="647" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="1075.5" text-anchor="start" font-size="22" fill="#185d98"><tspan x="1075.5" y="197.34">输入拼接与 H3 提取点</tspan></text>
+<text x="1075.5" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="1075.5" y="226.55">Qwen 的多模态位置与 DiT 的三轴位置分别生成</tspan></text>
+<path d="M1238.25 319.38 L1238.25 353.63" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1387.57 285 L1367.75 285 L1367.75 353.88" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1543.5 308.46 L1543.5 353.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1467.5 399.46 L1467.5 433.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1313.25 399.46 L1313.25 433.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1393.5 501.46 L1393.5 535.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1393.5 603.38 L1393.5 637.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1393.5 683.46 L1393.5 717.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="1079.5" y="252" width="282" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1220.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1220.5" y="280.74">tokenizer：文本与素材编号</tspan><tspan x="1220.5" y="301.99">视觉占位；音频仅带标签</tspan></text>
+<rect x="1388" y="263" width="311" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1543.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1543.5" y="291.37">processor：像素和 grid_thw</tspan></text>
+<rect x="1400.5" y="354" width="286" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1543.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1543.5" y="382.37">Qwen mRoPE position_ids</tspan></text>
+<rect x="1115" y="354" width="259" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1244.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1244.5" y="382.37">视觉特征写入图／视频占位</tspan></text>
+<rect x="1252.5" y="434" width="282" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1393.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1393.5" y="462.74">语言块使用 DeepStack 特征</tspan><tspan x="1393.5" y="483.99">执行有效前缀 50 层</tspan></text>
+<rect x="1224" y="536" width="339" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1393.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1393.5" y="564.74">取中间 residual stream</tspan><tspan x="1393.5" y="585.99">[L,5120] BF16，无最终 LM norm</tspan></text>
+<rect x="1238" y="638" width="311" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1393.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1393.5" y="666.37">condition_proj 5120 → 5376</tspan></text>
+<rect x="1270.5" y="718" width="246" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1393.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1393.5" y="746.74">两个 token refiner 块</tspan><tspan x="1393.5" y="767.99">作为静态正条件复用</tspan></text>
+</svg>

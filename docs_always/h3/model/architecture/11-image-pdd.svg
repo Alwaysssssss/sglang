@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2138" height="989" viewBox="0 0 2138 989" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">H3-Image · 有序编辑条件与六步 PDD</title><desc id="desc">以 4096×4096 生成画布为例。编辑的固定参考在六次前向中可见，只有目标画布累积更新。</desc><defs><marker id="red" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#ae3b35" stroke-width="1.8"/></marker><marker id="blue" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#185d98" stroke-width="1.8"/></marker><marker id="ink" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#435465" stroke-width="1.8"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="32" text-anchor="start" font-size="33" fill="#232d38"><tspan x="32" y="51.01">H3-Image · 有序编辑条件与六步 PDD</tspan></text>
+<text x="32" text-anchor="start" font-size="18" fill="#475a6b"><tspan x="32" y="89.46">以 4096×4096 生成画布为例。编辑的固定参考在六次前向中可见，只有目标画布累积更新。</tspan></text>
+<text x="32" text-anchor="start" font-size="15" fill="#185d98"><tspan x="32" y="128.55">蓝框：输入或输出</tspan></text>
+<text x="187" text-anchor="start" font-size="15" fill="#885000"><tspan x="187" y="128.55">橙框：汇合或更新</tspan></text>
+<text x="342" text-anchor="start" font-size="15" fill="#ae3b35"><tspan x="342" y="128.55">红线：旁路或残差</tspan></text>
+<text x="497" text-anchor="start" font-size="15" fill="#185d98"><tspan x="497" y="128.55">蓝虚线：条件或另一路径</tspan></text>
+<rect x="32" y="164" width="940.5" height="567" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="50" text-anchor="start" font-size="22" fill="#185d98"><tspan x="50" y="197.34">语义、参考与目标三种输入</tspan></text>
+<text x="50" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="50" y="226.55">本地 T2I 省去参考支路；编辑保留每张图的输入顺序</tspan></text>
+<path d="M314.75 297.46 L314.75 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M355 399.19 L355 535.76" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M460.75 297.46 L460.75 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M525.75 399.46 L525.75 433.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M502 501.46 L502 535.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M667.04 467 L649 467 L649 535.65" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M502 603.46 L502 637.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="245.5" y="252" width="265" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="378" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="378" y="280.37">prompt 与可选有序参考图</tspan></text>
+<rect x="54" y="332" width="330" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="219" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="219" y="360.74">Qwen3-VL → [L,5120]</tspan><tspan x="219" y="381.99">condition_proj → 两层 refiner</tspan></text>
+<rect x="411" y="332" width="252" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="537" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="537" y="360.74">参考图 → 纠正 EXIF 方向</tspan><tspan x="537" y="381.99">VAE 按参考尺度编码</tspan></text>
+<rect x="363.5" y="434" width="277" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="502" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="502" y="462.74">参考 posterior + 锚点噪声</tspan><tspan x="502" y="483.99">固定参考时间 τ=0.999</tspan></text>
+<rect x="667.5" y="434" width="283" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="809" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="809" y="462.74">目标网格 24×256×256</tspan><tspan x="809" y="483.99">2×2 patch → [16384,96]</tspan></text>
+<rect x="346.5" y="536" width="311" height="67" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="502" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="502" y="564.74">文本、参考 patch、目标 patch</tspan><tspan x="502" y="585.99">按对应位置进入单流主干</tspan></text>
+<rect x="381" y="638" width="242" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="502" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="502" y="666.74">启用图像与文本条件</tspan><tspan x="502" y="687.99">audio_enabled=false</tspan></text>
+<rect x="996.5" y="164" width="440.5" height="785" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="1014.5" text-anchor="start" font-size="22" fill="#185d98"><tspan x="1014.5" y="197.34">按区间选择输出头</tspan></text>
+<text x="1014.5" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="1014.5" y="226.55">σ 以发布配置的近似值显示；步号 i=0…5</tspan></text>
+<path d="M1257 297.21 L1257 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1257 377.21 L1257 411.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1257 457.21 L1257 491.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1257 537.46 L1257 571.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1217 639.46 L1217 673.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1229.25 741.46 L1229.25 775.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1257 843.39 L1257 877.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1337.25 639.19 L1337.25 775.76" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="1125" y="252" width="264" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1257" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1257" y="280.37">σ₀=1 → σ₁=0.967524</tspan></text>
+<rect x="1099" y="332" width="316" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1257" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1257" y="360.37">→ σ₂=0.887549 → σ₃=0.75</tspan></text>
+<rect x="1157" y="412" width="200" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1257" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1257" y="440.37">→ σ₄=0.532774</tspan></text>
+<rect x="1113" y="492" width="288" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1257" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1257" y="520.37">→ σ₅=0.232009 → σ₆=0</tspan></text>
+<rect x="1124.5" y="572" width="265" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1257" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1257" y="600.74">取当前区间 (σᵢ,σᵢ₊₁)</tspan><tspan x="1257" y="621.99">模型时间 tᵢ=1−σᵢ</tspan></text>
+<rect x="1018.5" y="674" width="291" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1164" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1164" y="702.74">主干 ×50，hidden 5376</tspan><tspan x="1164" y="723.99">56×128 注意力，FFN 14336</tspan></text>
+<rect x="1149" y="776" width="216" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1257" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1257" y="804.74">取第 i 个 PDD 输出头</tspan><tspan x="1257" y="825.99">每行输出 96 维速度</tspan></text>
+<rect x="1163.5" y="878" width="187" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1257" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1257" y="906.37">抽取目标后缀 vᵢ</tspan></text>
+<rect x="1461" y="164" width="645" height="523" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="1479" text-anchor="start" font-size="22" fill="#185d98"><tspan x="1479" y="197.34">目标的 Euler 更新</tspan></text>
+<text x="1479" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="1479" y="226.55">同一随机生成器的消费顺序也影响编辑结果</tspan></text>
+<path d="M1866 319.38 L1866 353.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1866 399.21 L1866 433.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1821.25 479.21 L1821.25 513.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1856.75 559.46 L1856.75 604.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1736.65 376 L1723.5 376 L1723.5 513.5" fill="none" stroke="#ae3b35" stroke-width="1.8" marker-end="url(#red)"/>
+<path d="M1950.25 604.79 L1950.25 479.3" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1633.75 559.46 L1633.75 593.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="1710" y="252" width="312" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1866" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1866" y="280.74">请求 seed → 目标噪声</tspan><tspan x="1866" y="301.99">随后各参考锚点噪声、后验随机数</tspan></text>
+<rect x="1737" y="354" width="258" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1866" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1866" y="382.37">xᵢ 与固定语义、参考条件</tspan></text>
+<rect x="1737" y="434" width="258" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1866" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1866" y="462.37">共享 DiT，选择当前输出头</tspan></text>
+<rect x="1486.5" y="514" width="419" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="1696" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1696" y="542.37">FP32：xᵢ₊₁ = xᵢ + (σᵢ−σᵢ₊₁) vᵢ</tspan></text>
+<rect x="1808" y="605" width="276" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1946" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1946" y="633.37">恢复参考锚点，移到下一区间</tspan></text>
+<rect x="1483" y="594" width="298" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1632" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1632" y="622.74">第六次更新结束</tspan><tspan x="1632" y="643.99">unpatchify → 图像 VAE 解码</tspan></text>
+</svg>

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1614" height="953" viewBox="0 0 1614 953" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">Latent Upscaler · 24 通道视频网格的三维卷积放大</title><desc id="desc">按 v1 BF16 权重展开。T 在集成路径中保持不变，H、W 在两组残差网络之间改变。</desc><defs><marker id="red" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#ae3b35" stroke-width="1.8"/></marker><marker id="blue" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#185d98" stroke-width="1.8"/></marker><marker id="ink" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#435465" stroke-width="1.8"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="32" text-anchor="start" font-size="33" fill="#232d38"><tspan x="32" y="51.01">Latent Upscaler · 24 通道视频网格的三维卷积放大</tspan></text>
+<text x="32" text-anchor="start" font-size="18" fill="#475a6b"><tspan x="32" y="89.46">按 v1 BF16 权重展开。T 在集成路径中保持不变，H、W 在两组残差网络之间改变。</tspan></text>
+<text x="32" text-anchor="start" font-size="15" fill="#185d98"><tspan x="32" y="128.55">蓝框：输入或输出</tspan></text>
+<text x="187" text-anchor="start" font-size="15" fill="#885000"><tspan x="187" y="128.55">橙框：汇合或更新</tspan></text>
+<text x="342" text-anchor="start" font-size="15" fill="#ae3b35"><tspan x="342" y="128.55">红线：旁路或残差</tspan></text>
+<text x="497" text-anchor="start" font-size="15" fill="#185d98"><tspan x="497" y="128.55">蓝虚线：条件或另一路径</tspan></text>
+<rect x="32" y="164" width="429" height="749" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="50" text-anchor="start" font-size="22" fill="#185d98"><tspan x="50" y="197.34">在潜空间内放大画布</tspan></text>
+<text x="50" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="50" y="226.55">示例从 36×64 latent 网格去往 90×160</tspan></text>
+<path d="M246.5 297.21 L246.5 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M246.5 377.46 L246.5 411.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M246.5 479.46 L246.5 513.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M246.5 581.46 L246.5 615.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M246.5 683.46 L246.5 717.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M246.5 785.46 L246.5 819.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="156" y="252" width="181" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="246.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="246.5" y="280.37">[B,24,T,36,64]</tspan></text>
+<rect x="124.5" y="332" width="244" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="246.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="246.5" y="360.37">Conv3d k3：24 → 512</tspan></text>
+<rect x="54" y="412" width="385" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="246.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="246.5" y="440.74">低分辨率：12 个 ResBlockEmb3D</tspan><tspan x="246.5" y="461.99">每隔两块插一个 TemporalConv，共 6 个</tspan></text>
+<rect x="122" y="514" width="249" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="246.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="246.5" y="542.74">三线性插值到 (T,90,160)</tspan><tspan x="246.5" y="563.99">align_corners=false</tspan></text>
+<rect x="116" y="616" width="261" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="246.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="246.5" y="644.74">高分辨率：12 个残差块</tspan><tspan x="246.5" y="665.99">另有 6 个 TemporalConv</tspan></text>
+<rect x="102" y="718" width="289" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="246.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="246.5" y="746.74">Norm → SiLU → Conv3d k3</tspan><tspan x="246.5" y="767.99">512 → 24</tspan></text>
+<rect x="111" y="820" width="271" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="246.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="246.5" y="848.74">[B,24,T,90,160]</tspan><tspan x="246.5" y="869.99">对应 1440×2560 目标画面</tspan></text>
+<rect x="485" y="164" width="716" height="603" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="503" text-anchor="start" font-size="22" fill="#185d98"><tspan x="503" y="197.34">缩放量怎样影响残差</tspan></text>
+<text x="503" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="503" y="226.55">输入、输出两段中的 ResBlockEmb3D 共享此拓扑</tspan></text>
+<path d="M662.5 399.46 L662.5 444.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M678.25 490.46 L678.25 535.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M683.5 581.21 L683.5 615.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M683.5 661.21 L683.5 695.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M982.5 319.38 L982.5 353.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M982.5 399.46 L982.5 433.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M841.27 495 L819.25 495 L819.25 535.58" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M566.23 376 L507 376 L507 718 L607.62 718" fill="none" stroke="#ae3b35" stroke-width="1.8" marker-end="url(#red)"/>
+<rect x="566.5" y="354" width="192" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="662.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="662.5" y="382.37">块输入：512 通道</tspan></text>
+<rect x="525" y="445" width="289" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="669.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="669.5" y="473.37">Norm → SiLU → Conv3d k3</tspan></text>
+<rect x="851" y="252" width="263" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="982.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="982.5" y="280.74">缩放条件：scale−1</tspan><tspan x="982.5" y="301.99">仅给 target_size 时取 0</tspan></text>
+<rect x="786" y="354" width="393" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="982.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="982.5" y="382.37">Linear 1→64 → SiLU → Linear 64→64</tspan></text>
+<rect x="841.5" y="434" width="282" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="982.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="982.5" y="462.74">SiLU → Linear 64→1024</tspan><tspan x="982.5" y="483.99">拆成 512 维 scale 与 shift</tspan></text>
+<rect x="542.5" y="536" width="282" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="683.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="683.5" y="564.37">Norm(h)×(1+scale)+shift</tspan></text>
+<rect x="525" y="616" width="317" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="683.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="683.5" y="644.37">SiLU → Dropout → Conv3d k3</tspan></text>
+<rect x="608" y="696" width="151" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="683.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="683.5" y="724.37">输出 = x + c</tspan></text>
+<rect x="1225" y="164" width="357" height="545" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="1243" text-anchor="start" font-size="22" fill="#185d98"><tspan x="1243" y="197.34">TemporalConv 的时间感受野</tspan></text>
+<text x="1243" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="1243" y="226.55">插在块索引 0、2、4、6、8、10 之后</tspan></text>
+<path d="M1394.5 297.21 L1394.5 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1394.5 377.46 L1394.5 411.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1394.5 479.46 L1394.5 513.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1394.5 581.46 L1394.5 615.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1487.89 274 L1529.5 274 L1529.5 649 L1497.85 649" fill="none" stroke="#ae3b35" stroke-width="1.8" marker-end="url(#red)"/>
+<rect x="1301.5" y="252" width="186" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1394.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1394.5" y="280.37">x[B,512,T,H,W]</tspan></text>
+<rect x="1312" y="332" width="165" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1394.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1394.5" y="360.37">Norm → SiLU</tspan></text>
+<rect x="1277.5" y="412" width="234" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1394.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1394.5" y="440.74">深度卷积 groups=512</tspan><tspan x="1394.5" y="461.99">权重 [512,1,5,1,1]</tspan></text>
+<rect x="1292" y="514" width="205" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1394.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1394.5" y="542.74">逐点 Conv3d，k=1</tspan><tspan x="1394.5" y="563.99">混合 512 个通道</tspan></text>
+<rect x="1291.5" y="616" width="206" height="67" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="1394.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1394.5" y="644.74">y = x + p</tspan><tspan x="1394.5" y="665.99">空间与时间尺寸保持</tspan></text>
+</svg>

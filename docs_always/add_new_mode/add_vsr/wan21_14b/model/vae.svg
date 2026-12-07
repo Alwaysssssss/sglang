@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg aria-labelledby="title desc" font-family="Inter, 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 970 640" width="970" height="640" role="img">
+  <title id="title">Wan2.1 VAE 编码器与解码器</title>
+  <desc id="desc">两条流共享 VAE 权重，各自保留因果卷积历史。左列向下编码，经底部 DiT 转入右列向上解码。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#53667c" />
+    </marker>
+  </defs>
+  <rect width="970" height="640" fill="#fbfcfe" />
+  <text x="24" y="37" fill="#18314b" font-size="25" font-weight="700">Wan2.1 VAE 编码器与解码器</text>
+  <text x="24" y="65" fill="#18314b" font-size="15" font-weight="400">两条流共享 VAE 权重，各自保留因果卷积历史。左列向下编码，经底部 DiT 转入右列向上解码。</text>
+  <rect x="24" y="88" width="453" height="72" rx="10" fill="#edf7f4" stroke="#3b8272" />
+  <text x="39" y="118" fill="#18314b" font-size="18" font-weight="650">LQ 输入帧组</text>
+  <text x="39" y="144" fill="#18314b" font-size="15" font-weight="400">首组 1 帧，其后每组 4 帧。</text>
+  <polyline points="250.5,160 250.5,182" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+  <rect x="24" y="182" width="453" height="96" rx="10" fill="#edf3fc" stroke="#5276a5" />
+  <text x="39" y="212" fill="#18314b" font-size="18" font-weight="650">因果输入卷积 → 四级 down block</text>
+  <text x="39" y="238" fill="#18314b" font-size="15" font-weight="400">3 → 96 通道，各级宽度 96 / 192 / 384 / 384。</text>
+  <text x="39" y="262" fill="#18314b" font-size="15" font-weight="400">每级 2 个残差块，依次下采样空间、时空、时空。</text>
+  <polyline points="250.5,278 250.5,300" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+  <rect x="24" y="300" width="453" height="96" rx="10" fill="#edf3fc" stroke="#5276a5" />
+  <text x="39" y="330" fill="#18314b" font-size="18" font-weight="650">Mid block → 后验参数</text>
+  <text x="39" y="356" fill="#18314b" font-size="15" font-weight="400">残差 → 空间自注意力 → 残差；输出头与</text>
+  <text x="39" y="380" fill="#18314b" font-size="15" font-weight="400">quant_conv 生成 32 通道的均值和对数方差参数。</text>
+  <polyline points="250.5,396 250.5,418" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+  <rect x="24" y="418" width="453" height="72" rx="10" fill="#edf7f4" stroke="#3b8272" />
+  <text x="39" y="448" fill="#18314b" font-size="18" font-weight="650">取后验均值 → 逐通道标准化</text>
+  <text x="39" y="474" fill="#18314b" font-size="15" font-weight="400">每组 LQ latent 形状 [1, 16, 1, H/8, W/8]。</text>
+  <rect x="493" y="88" width="453" height="72" rx="10" fill="#edf7f4" stroke="#3b8272" />
+  <text x="508" y="118" fill="#18314b" font-size="18" font-weight="650">视频输出</text>
+  <text x="508" y="144" fill="#18314b" font-size="15" font-weight="400">RGB 输出头 → 裁回有效画幅与帧数 → 写出。</text>
+  <polyline points="719,182 719,160" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+  <rect x="493" y="182" width="453" height="96" rx="10" fill="#edf3fc" stroke="#5276a5" />
+  <text x="508" y="212" fill="#18314b" font-size="18" font-weight="650">四级 up block</text>
+  <text x="508" y="238" fill="#18314b" font-size="15" font-weight="400">各级宽度 384 / 384 / 192 / 96，每级 3 个残差块。</text>
+  <text x="508" y="262" fill="#18314b" font-size="15" font-weight="400">前两次上采样时空，第三次上采样空间。</text>
+  <polyline points="719,300 719,278" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+  <rect x="493" y="300" width="453" height="96" rx="10" fill="#edf3fc" stroke="#5276a5" />
+  <text x="508" y="330" fill="#18314b" font-size="18" font-weight="650">因果输入卷积 → Mid block</text>
+  <text x="508" y="356" fill="#18314b" font-size="15" font-weight="400">16 → 384 通道，再经残差 → 空间自注意力 → 残差。</text>
+  <text x="508" y="380" fill="#18314b" font-size="15" font-weight="400">逐个 latent 时间片解码，跨窗口延续缓存。</text>
+  <polyline points="719,418 719,396" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+  <rect x="493" y="418" width="453" height="72" rx="10" fill="#edf7f4" stroke="#3b8272" />
+  <text x="508" y="448" fill="#18314b" font-size="18" font-weight="650">逐通道反标准化 → post_quant_conv</text>
+  <text x="508" y="474" fill="#18314b" font-size="15" font-weight="400">只接收本窗真实新增的 16 通道 SR latent。</text>
+  <rect x="200" y="535" width="570" height="72" rx="10" fill="#faf3e6" stroke="#a47b38" />
+  <text x="215" y="565" fill="#18314b" font-size="18" font-weight="650">DiT 窗口采样</text>
+  <text x="215" y="591" fill="#18314b" font-size="15" font-weight="400">LQ latent 与图文条件、历史前缀共同参与三步更新，得到 SR latent。</text>
+  <polyline points="245,490 245,535" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+  <polyline points="719,535 719,490" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+</svg>

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2587" height="727" viewBox="0 0 2587 727" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">托管视频 · Context-IR、Highspeed、Lite 与再生成</title><desc id="desc">仅绘制已公开的请求、素材、画幅和任务交接。托管权重的块数、通道和采样表未随接口披露。</desc><defs><marker id="red" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#ae3b35" stroke-width="1.8"/></marker><marker id="blue" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#185d98" stroke-width="1.8"/></marker><marker id="ink" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#435465" stroke-width="1.8"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="32" text-anchor="start" font-size="33" fill="#232d38"><tspan x="32" y="51.01">托管视频 · Context-IR、Highspeed、Lite 与再生成</tspan></text>
+<text x="32" text-anchor="start" font-size="18" fill="#475a6b"><tspan x="32" y="89.46">仅绘制已公开的请求、素材、画幅和任务交接。托管权重的块数、通道和采样表未随接口披露。</tspan></text>
+<text x="32" text-anchor="start" font-size="15" fill="#185d98"><tspan x="32" y="128.55">蓝框：输入或输出</tspan></text>
+<text x="187" text-anchor="start" font-size="15" fill="#885000"><tspan x="187" y="128.55">橙框：汇合或更新</tspan></text>
+<text x="342" text-anchor="start" font-size="15" fill="#ae3b35"><tspan x="342" y="128.55">红线：旁路或残差</tspan></text>
+<text x="497" text-anchor="start" font-size="15" fill="#185d98"><tspan x="497" y="128.55">蓝虚线：条件或另一路径</tspan></text>
+<rect x="32" y="164" width="605.5" height="479" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="50" text-anchor="start" font-size="22" fill="#185d98"><tspan x="50" y="197.34">H3-Context-IR</tspan></text>
+<text x="50" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="50" y="226.55">视频提示词扩写是异步任务</tspan></text>
+<path d="M228.75 297.21 L228.75 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M284.5 377.21 L284.5 411.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M284.5 457.21 L284.5 491.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M284.5 537.21 L284.5 571.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M382 297.21 L382 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M445.25 297.26 L445.25 571.65" fill="none" stroke="#ae3b35" stroke-width="1.8" marker-end="url(#red)"/>
+<rect x="54" y="252" width="259" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="183.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="183.5" y="280.37">非空文字、时长、适用画幅</tspan></text>
+<rect x="339.5" y="252" width="276" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="477.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="477.5" y="280.37">有序素材：首尾帧或通用参考</tspan></text>
+<rect x="144.5" y="332" width="280" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="284.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="284.5" y="360.37">POST /v2/h3_context_ir</tspan></text>
+<rect x="136.5" y="412" width="296" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="284.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="284.5" y="440.37">取得 task_id → 查询生成状态</tspan></text>
+<rect x="132.5" y="492" width="304" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="284.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="284.5" y="520.37">成功：task.content.prompt</tspan></text>
+<rect x="115" y="572" width="339" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="284.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="284.5" y="600.37">原素材与扩写文本 → Base 或再生成</tspan></text>
+<rect x="661.5" y="164" width="1070.5" height="501" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="679.5" text-anchor="start" font-size="22" fill="#185d98"><tspan x="679.5" y="197.34">Highspeed 与 Lite</tspan></text>
+<text x="679.5" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="679.5" y="226.55">POST /v2/video_generation 按 model 路由</tspan></text>
+<path d="M1134.13 274 L830.5 274 L830.5 411.5" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M830.5 457.34 L830.5 525 L1177.54 525" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1219.5 297.21 L1219.5 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1206.25 377.21 L1206.25 411.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1250.25 457.46 L1250.25 491.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1335.75 377.49 L1335.75 434 L1349.73 434" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1408.5 457.46 L1408.5 491.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1304.55 274 L1598.5 274 L1598.5 331.65" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1661.5 377.49 L1661.5 525 L1467.25 525" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1322.5 559.39 L1322.5 593.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="1134.5" y="252" width="170" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1219.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1219.5" y="280.37">非空文字与模式</tspan></text>
+<rect x="683.5" y="412" width="294" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="830.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="830.5" y="440.37">关键帧模式：首帧、尾帧或两者</tspan></text>
+<rect x="1090" y="332" width="259" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1219.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1219.5" y="360.37">参考模式：图、视频、声音</tspan></text>
+<rect x="1004.5" y="412" width="318" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1163.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1163.5" y="440.37">Highspeed：参考可用自适应比例</tspan></text>
+<rect x="1350" y="412" width="263" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1481.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1481.5" y="440.37">Lite：参考需指定具体比例</tspan></text>
+<rect x="1487" y="332" width="223" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1598.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1598.5" y="360.37">纯文本：均显式给比例</tspan></text>
+<rect x="1178" y="492" width="289" height="67" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="1322.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1322.5" y="520.74">选定 model + 480P 或 768P</tspan><tspan x="1322.5" y="541.99">4–15 秒；generate_audio</tspan></text>
+<rect x="1160.5" y="594" width="324" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1322.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1322.5" y="622.37">task_id → 查询成功 → 视频 URL</tspan></text>
+<rect x="1756" y="164" width="798.5" height="523" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="1774" text-anchor="start" font-size="22" fill="#185d98"><tspan x="1774" y="197.34">H3-Regenerate-2K</tspan></text>
+<text x="1774" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="1774" y="226.55">草稿或来源任务二选一，查询新返回的任务 ID</tspan></text>
+<path d="M1968.75 297.46 L1968.75 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2130.25 399.46 L2130.25 433.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2121.75 297.46 L2121.75 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2286.75 399.46 L2286.75 433.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2213 501.38 L2213 535.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2213 581.21 L2213 615.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="1778" y="252" width="248" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1902" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1902" y="280.37">本地 Base 的 768P 草稿</tspan></text>
+<rect x="2053" y="252" width="294" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="2200" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2200" y="280.37">原提示、对应关键帧或参考素材</tspan></text>
+<rect x="1911.5" y="332" width="279" height="67" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="2051" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2051" y="360.74">草稿作为 role=base_video</tspan><tspan x="2051" y="381.99">与原上下文组成 content</tspan></text>
+<rect x="2217.5" y="332" width="315" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="2375" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2375" y="360.74">本账号符合条件的云端 768P 任务</tspan><tspan x="2375" y="381.99">以 source_task_id 指定</tspan></text>
+<rect x="2070" y="434" width="286" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="2213" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2213" y="462.74">model=MiniMax-H3</tspan><tspan x="2213" y="483.99">resolution=2K，提交再生成</tspan></text>
+<rect x="2071" y="536" width="284" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="2213" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2213" y="564.37">返回新的 task_id，轮询查询</tspan></text>
+<rect x="2044" y="616" width="338" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="2213" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2213" y="644.37">succeeded → task.content.url</tspan></text>
+</svg>

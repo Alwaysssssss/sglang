@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2611" height="829" viewBox="0 0 2611 829" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">H3-Base · 从请求到双模态成片</title><desc id="desc">视频算例取单样本、5 秒、16:9、名义短边 768。宽高以 W × H 书写，视觉张量使用 B,C,T,H,W。</desc><defs><marker id="red" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#ae3b35" stroke-width="1.8"/></marker><marker id="blue" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#185d98" stroke-width="1.8"/></marker><marker id="ink" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#435465" stroke-width="1.8"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="32" text-anchor="start" font-size="33" fill="#232d38"><tspan x="32" y="51.01">H3-Base · 从请求到双模态成片</tspan></text>
+<text x="32" text-anchor="start" font-size="18" fill="#475a6b"><tspan x="32" y="89.46">视频算例取单样本、5 秒、16:9、名义短边 768。宽高以 W × H 书写，视觉张量使用 B,C,T,H,W。</tspan></text>
+<text x="32" text-anchor="start" font-size="15" fill="#185d98"><tspan x="32" y="128.55">蓝框：输入或输出</tspan></text>
+<text x="187" text-anchor="start" font-size="15" fill="#885000"><tspan x="187" y="128.55">橙框：汇合或更新</tspan></text>
+<text x="342" text-anchor="start" font-size="15" fill="#ae3b35"><tspan x="342" y="128.55">红线：旁路或残差</tspan></text>
+<text x="497" text-anchor="start" font-size="15" fill="#185d98"><tspan x="497" y="128.55">蓝虚线：条件或另一路径</tspan></text>
+<rect x="32" y="164" width="998" height="443" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="50" text-anchor="start" font-size="22" fill="#185d98"><tspan x="50" y="197.34">目标画布与时间轴</tspan></text>
+<text x="50" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="50" y="226.55">resolved_plan / time_request</tspan></text>
+<path d="M227.5 297.46 L227.5 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M227.5 399.46 L227.5 444.61" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M227.5 490.46 L227.5 535.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M551.5 297.46 L551.5 342.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M551.5 388.39 L551.5 433.84" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M551.5 501.39 L551.5 535.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M658.24 467 L849.5 467 L849.5 535.88" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="54" y="252" width="347" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="227.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="227.5" y="280.37">target：16:9，short_edge=768</tspan></text>
+<rect x="109.5" y="332" width="236" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="227.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="227.5" y="360.74">按名义短边缩放</tspan><tspan x="227.5" y="381.99">面积软上限 768×1344</tspan></text>
+<rect x="98.5" y="445" width="258" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="227.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="227.5" y="473.37">两轴分别取最近的 32 倍数</tspan></text>
+<rect x="84.5" y="536" width="286" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="227.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="227.5" y="564.37">输出画布 W×H = 1344×768</tspan></text>
+<rect x="427.5" y="252" width="248" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="551.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="551.5" y="280.37">duration=5 s，24 fps</tspan></text>
+<rect x="441" y="343" width="221" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="551.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="551.5" y="371.37">round(5×24) = 120</tspan></text>
+<rect x="445" y="434" width="213" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="551.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="551.5" y="462.74">向上对齐 F = 17n+5</tspan><tspan x="551.5" y="483.99">n=7，实际 F=124</tspan></text>
+<rect x="411.5" y="536" width="252" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="537.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="537.5" y="564.37">视频潜时间 Tv=5n+2=37</tspan></text>
+<rect x="691" y="536" width="317" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="849.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="849.5" y="564.37">每声道 Ta=round(40F/24)=207</tspan></text>
+<rect x="1054" y="164" width="921" height="523" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="1072" text-anchor="start" font-size="22" fill="#185d98"><tspan x="1072" y="197.34">单次请求的模型调用</tspan></text>
+<text x="1072" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="1072" y="226.55">MiniMaxH3Pipeline.create_pipeline_stages</tspan></text>
+<path d="M1213.5 297.21 L1213.5 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1351.39 354 L1371.75 354 L1371.75 411.69" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1503.5 297.21 L1503.5 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1503.5 377.46 L1503.5 411.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1655.67 354 L1635.25 354 L1635.25 411.69" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1503.5 479.38 L1503.5 513.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1432 559.46 L1432 593.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1579.25 559.46 L1579.25 593.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="1084" y="252" width="259" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1213.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1213.5" y="280.37">prompt、图片／视频语义</tspan></text>
+<rect x="1076" y="332" width="275" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1213.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1213.5" y="360.37">Qwen3-VL → 第 50 层特征</tspan></text>
+<rect x="1400.5" y="252" width="206" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1503.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1503.5" y="280.37">可选视觉／声音参考</tspan></text>
+<rect x="1378" y="332" width="251" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1503.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1503.5" y="360.37">视觉与音频 VAE 分别编码</tspan></text>
+<rect x="1656" y="332" width="297" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1804.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1804.5" y="360.37">基于 seed 初始化两份目标噪声</tspan></text>
+<rect x="1365.5" y="412" width="276" height="67" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="1503.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1503.5" y="440.74">FL2VA 或 Ref2VA DiT</tspan><tspan x="1503.5" y="461.99">每步同时预测视频和声音速度</tspan></text>
+<rect x="1370" y="514" width="267" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1503.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1503.5" y="542.37">两套 sigma，分别更新目标</tspan></text>
+<rect x="1241" y="594" width="253" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1367.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1367.5" y="622.74">视频输出 → unpatchify</tspan><tspan x="1367.5" y="643.99">[1,24,37,48,84]</tspan></text>
+<rect x="1521.5" y="594" width="236" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1639.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1639.5" y="622.74">音频输出 → 按声道还原</tspan><tspan x="1639.5" y="643.99">[2,32,207]</tspan></text>
+<rect x="1999" y="164" width="579.5" height="625" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="2017" text-anchor="start" font-size="22" fill="#185d98"><tspan x="2017" y="197.34">解码与交付边界</tspan></text>
+<text x="2017" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="2017" y="226.55">MiniMaxH3DecodingStage → video adapter</tspan></text>
+<path d="M2153 297.46 L2153 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2153 399.46 L2153 433.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2153 501.46 L2153 546.61" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2215 592.46 L2215 637.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2425 388.39 L2425 444.69" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2425 490.39 L2425 535.84" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2353.75 603.38 L2353.75 637.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2289 683.21 L2289 717.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="2060.5" y="252" width="185" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="2153" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2153" y="280.37">最终视觉 latent</tspan></text>
+<rect x="2021" y="332" width="264" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="2153" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2153" y="360.74">按 24 个通道反标准化</tspan><tspan x="2153" y="381.99">z_raw = z×std + mean</tspan></text>
+<rect x="2027.5" y="434" width="251" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="2153" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2153" y="462.74">视觉 VAE 解码、窗口融合</tspan><tspan x="2153" y="483.99">还原 RGB 并裁至目标画布</tspan></text>
+<rect x="2040" y="547" width="226" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="2153" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2153" y="575.37">[1,3,124,768,1344]</tspan></text>
+<rect x="2332.5" y="343" width="185" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="2425" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2425" y="371.37">最终音频 latent</tspan></text>
+<rect x="2314" y="445" width="222" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="2425" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2425" y="473.37">按 32 个通道反标准化</tspan></text>
+<rect x="2293.5" y="536" width="263" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="2425" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2425" y="564.74">音频 VAE：左右共享解码器</tspan><tspan x="2425" y="585.99">[2,1,L] → [1,2,L]</tspan></text>
+<rect x="2164" y="638" width="250" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="2289" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2289" y="666.37">合成 MP4，检查两条轨道</tspan></text>
+<rect x="2160" y="718" width="258" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="2289" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2289" y="746.37">24 fps · 32 kHz 立体声</tspan></text>
+</svg>

@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg aria-labelledby="title desc" font-family="Inter, 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 607" width="680" height="607" role="img">
+  <title id="title">UMT5-XXL 文本编码器</title>
+  <desc id="desc">每个 worker 启动时编码固定提示词，文本投影由所有窗口共享。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#53667c" />
+    </marker>
+  </defs>
+  <rect width="680" height="607" fill="#fbfcfe" />
+  <text x="24" y="37" fill="#18314b" font-size="25" font-weight="700">UMT5-XXL 文本编码器</text>
+  <text x="24" y="65" fill="#18314b" font-size="15" font-weight="400">每个 worker 启动时编码固定提示词，文本投影由所有窗口共享。</text>
+  <rect x="24" y="90" width="632" height="72" rx="10" fill="#edf7f4" stroke="#3b8272" />
+  <text x="39" y="120" fill="#18314b" font-size="18" font-weight="650">固定正向提示词 → Tokenizer</text>
+  <text x="39" y="146" fill="#18314b" font-size="15" font-weight="400">截断并填充到 512 位，输出 input_ids 和 attention_mask。</text>
+  <polyline points="340.0,162 340.0,184" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+  <rect x="24" y="184" width="632" height="72" rx="10" fill="#edf3fc" stroke="#5276a5" />
+  <text x="39" y="214" fill="#18314b" font-size="18" font-weight="650">词嵌入</text>
+  <text x="39" y="240" fill="#18314b" font-size="15" font-weight="400">每个 token ID 查表得到 4096 维向量。</text>
+  <polyline points="340.0,256 340.0,278" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+  <rect x="24" y="278" width="632" height="96" rx="10" fill="#edf3fc" stroke="#5276a5" />
+  <text x="39" y="308" fill="#18314b" font-size="18" font-weight="650">UMT5 Encoder Block × 24</text>
+  <text x="39" y="334" fill="#18314b" font-size="15" font-weight="400">RMSNorm → 双向自注意力（64 头、相对位置偏置、padding mask）→ 残差</text>
+  <text x="39" y="358" fill="#18314b" font-size="15" font-weight="400">RMSNorm → 门控 FFN（4096 → 10240 → 4096）→ 残差</text>
+  <polyline points="340.0,374 340.0,396" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+  <rect x="24" y="396" width="632" height="72" rx="10" fill="#edf3fc" stroke="#5276a5" />
+  <text x="39" y="426" fill="#18314b" font-size="18" font-weight="650">最终 RMSNorm → last_hidden_state</text>
+  <text x="39" y="452" fill="#18314b" font-size="15" font-weight="400">保留有效 token，padding 位补零，缓存 BF16 张量 [1, 512, 4096]。</text>
+  <polyline points="340.0,468 340.0,490" fill="none" stroke="#53667c" stroke-width="2" marker-end="url(#arrow)" />
+  <rect x="24" y="490" width="632" height="96" rx="10" fill="#faf3e6" stroke="#a47b38" />
+  <text x="39" y="520" fill="#18314b" font-size="18" font-weight="650">DiT 文本投影 → 缓存 projected_text</text>
+  <text x="39" y="546" fill="#18314b" font-size="15" font-weight="400">Linear → GELU → Linear，得到 [1, 512, 5120]。</text>
+  <text x="39" y="570" fill="#18314b" font-size="15" font-weight="400">每窗接在 257 个图像 token 后面，供 DiT 文本交叉注意力读取。</text>
+</svg>

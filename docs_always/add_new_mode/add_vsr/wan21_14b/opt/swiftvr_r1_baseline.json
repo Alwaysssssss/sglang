@@ -1,0 +1,108 @@
+{
+  "baseline_id": "swiftvr-wan21-14b-r1-l40s-20261201",
+  "measured_date_utc": "2026-12-01",
+  "timing": "Wall seconds from the loaded worker receiving the request until the completed MP4 returns. Warmup is the first full request. Hot samples are consecutive requests with trace disabled.",
+  "image_id": "sha256:6135fcf11aeebf5e5cb6dc84e66a8f2dd57d8395f18b36a629c8d883817e82dc",
+  "device": {
+    "name": "NVIDIA L40S",
+    "uuid": "GPU-e3eb391f-a851-0a5f-6687-2a815454be07",
+    "index": 5,
+    "memory_mib": 46068,
+    "driver": "595.84",
+    "power_limit_w": 350.0
+  },
+  "input": {
+    "filename": "wechat_20260806_140526.mp4",
+    "sha256": "657e32ec4f589b87a4275e491e7884699ecff038351de8f79b69b43496f95491",
+    "width": 864,
+    "height": 496,
+    "frames": 121,
+    "fps": 24.0
+  },
+  "config": {
+    "decode_mode": "decode",
+    "tile": 960,
+    "overlap": 128,
+    "seed": 42,
+    "grid": [
+      1.0,
+      0.5,
+      0.25,
+      0.0
+    ],
+    "generation_size": [
+      1440,
+      2560
+    ],
+    "windows": 5,
+    "steps": 15,
+    "dtype": "bfloat16",
+    "vae_cache_offload": "cpu",
+    "dit_offload": "block",
+    "encoder": "libx264",
+    "crf": 12,
+    "preset": "slow"
+  },
+  "model": {
+    "base": "Wan2.1-I2V-14B-720P-Diffusers",
+    "teacher": "sr_ar_mix_r128_sta_s06_degE__step_2600__lora",
+    "student": "dmd_v4_euler_step300",
+    "adapter_sha256": "0bd3670dbda776f2a389fa80c811930e71b9efcb9d27254976b795fd3435d96f",
+    "recipe_sha256": "df1fd433cb65dfac76e7e066577abf7161f3e004ca5d0d974ee6a67c7af140b3",
+    "teacher_config_sha256": "8152fa93e8707a177ed2820f2e38424be72757405e6697978e0fb00626a22c02"
+  },
+  "output": {
+    "sha256": "e46628b4268642d9a40cf326ff1ffa2dc27053d1af9a108eab6bb8fb79061fe4",
+    "frames": 121,
+    "width": 2508,
+    "height": 1440,
+    "fps": 24.0,
+    "video_codec": "h264",
+    "pixel_format": "yuv420p",
+    "audio_codec": "aac",
+    "audio_packets": 220
+  },
+  "reference": {
+    "artifact_dir": "output_results/vsr_wan21_14b/lossless-r1-20261201T111842/reference",
+    "samples": [
+      {
+        "case": "warmup",
+        "seconds": 730.5470066160005,
+        "dit_s": 526.4,
+        "first_write_s": 181,
+        "peak_gib": 35.7
+      },
+      {
+        "case": "benchmark_0",
+        "seconds": 695.3118613229999,
+        "dit_s": 508.8,
+        "first_write_s": 148,
+        "peak_gib": 35.7
+      },
+      {
+        "case": "benchmark_1",
+        "seconds": 694.839376983,
+        "dit_s": 509.6,
+        "first_write_s": 146,
+        "peak_gib": 35.7
+      },
+      {
+        "case": "benchmark_2",
+        "seconds": 695.0886325359997,
+        "dit_s": 509.5,
+        "first_write_s": 146,
+        "peak_gib": 35.7
+      }
+    ],
+    "hot": {
+      "repeats": 3,
+      "mean_seconds": 695.0799569473332,
+      "stdev_seconds": 0.23636161334981484
+    },
+    "first_two_hot": {
+      "repeats": 2,
+      "mean_seconds": 695.0756191529999,
+      "stdev_seconds": 0.33409688081840594
+    }
+  }
+}

@@ -1,0 +1,78 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 1290" width="1120" height="1290" role="img" aria-labelledby="title desc" font-family="WenQuanYi Micro Hei, Noto Sans CJK SC, Microsoft YaHei, DejaVu Sans, sans-serif">
+  <title id="title">一次超分前向怎样使用 RoPE</title>
+  <desc id="desc">左侧跟踪位置表，右侧跟踪窗口特征。两条路径在每个自注意力层的 Q、K 旋转处汇合。</desc>
+  <rect width="1120" height="1290" fill="#ffffff" />
+  <text x="40" y="34" fill="#14695f" font-size="16" font-weight="bold">WAN 2.1  /  14B VIDEO SUPER-RESOLUTION</text>
+  <text x="40" y="85" fill="#183047" font-size="35" font-weight="bold">一次超分前向怎样使用 RoPE</text>
+  <text x="40" y="125" fill="#435b70" font-size="19" font-weight="normal">示例画布为 1440 × 2560，单窗 9 个 latent 帧。左侧跟踪位置，右侧跟踪视频特征。</text>
+  <polyline points="40.00,146.00 1080.00,146.00" fill="none" stroke="#bfd0da" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <text x="40" y="188" fill="#435b70" font-size="17" font-weight="bold">01</text>
+  <text x="88" y="190" fill="#183047" font-size="22" font-weight="bold">DiT 初始化</text>
+  <text x="592" y="188" fill="#435b70" font-size="17" font-weight="bold">02</text>
+  <text x="640" y="190" fill="#183047" font-size="22" font-weight="bold">每个去噪步的窗口输入</text>
+  <rect x="40" y="215" width="488" height="153" fill="#e9f6f1" stroke="#14695f" stroke-width="1.5" />
+  <text x="58" y="249" fill="#14695f" font-size="22" font-weight="bold">三轴位置表  ·  WanRotaryPosEmbed</text>
+  <text x="58" y="282" fill="#183047" font-size="18" font-weight="normal">T / H / W 各生成 1024 行，再沿通道拼接。</text>
+  <text x="58" y="310" fill="#183047" font-size="18" font-weight="normal">freqs_cos、freqs_sin 各为 [1024,128]。</text>
+  <text x="58" y="338" fill="#183047" font-size="18" font-weight="normal">两张表注册为模块 buffer，供后续前向查用。</text>
+  <rect x="592" y="215" width="488" height="153" fill="#eaf3fa" stroke="#285d88" stroke-width="1.5" />
+  <text x="610" y="249" fill="#285d88" font-size="22" font-weight="bold">当前状态、历史掩码、条件 latent</text>
+  <text x="610" y="282" fill="#183047" font-size="18" font-weight="normal">按通道拼成 [1,36,9,180,320]。</text>
+  <text x="610" y="310" fill="#183047" font-size="18" font-weight="normal">各窗位置 0…8，续窗历史占位置 0、1。</text>
+  <text x="610" y="338" fill="#183047" font-size="18" font-weight="normal">每窗 3 步，当前状态随 Euler 更新。</text>
+  <polyline points="283.00,369.00 283.00,460.00" fill="none" stroke="#14695f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="278.65,451.00 283.00,460.00 287.35,451.00" fill="none" stroke="#14695f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <polyline points="837.00,369.00 837.00,460.00" fill="none" stroke="#285d88" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="832.65,451.00 837.00,460.00 841.35,451.00" fill="none" stroke="#285d88" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <polyline points="837.00,405.00 560.00,405.00 560.00,433.00 381.00,433.00 381.00,460.00" fill="none" stroke="#285d88" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="376.65,451.00 381.00,460.00 385.35,451.00" fill="none" stroke="#285d88" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="570" y="390" fill="#285d88" font-size="16" font-weight="normal">latent 的网格尺寸</text>
+  <rect x="40" y="464" width="488" height="167" fill="#e9f6f1" stroke="#14695f" stroke-width="1.5" />
+  <text x="58" y="498" fill="#14695f" font-size="22" font-weight="bold">按 patch 坐标取表  ·  self.rope</text>
+  <text x="58" y="531" fill="#183047" font-size="18" font-weight="normal">网格 9 × 90 × 160，坐标按帧、行、列取值。</text>
+  <text x="58" y="559" fill="#183047" font-size="18" font-weight="normal">三轴分别广播，再拼成 44 + 42 + 42 维。</text>
+  <text x="58" y="587" fill="#183047" font-size="18" font-weight="normal">按 f → h → w 展平，列索引 w 变化最快。</text>
+  <rect x="592" y="464" width="488" height="167" fill="#eaf3fa" stroke="#285d88" stroke-width="1.5" />
+  <text x="610" y="498" fill="#285d88" font-size="22" font-weight="bold">视频 token  ·  patch_embedding</text>
+  <text x="610" y="531" fill="#183047" font-size="18" font-weight="normal">Conv3d 的核和步幅都是 (1,2,2)。</text>
+  <text x="610" y="559" fill="#183047" font-size="18" font-weight="normal">输出 [1,5120,9,90,160]，展平并转置。</text>
+  <text x="610" y="587" fill="#183047" font-size="18" font-weight="normal">token 顺序与左侧位置表的行顺序一致。</text>
+  <polyline points="283.00,632.00 283.00,674.00" fill="none" stroke="#14695f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="278.65,665.00 283.00,674.00 287.35,665.00" fill="none" stroke="#14695f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <polyline points="837.00,632.00 837.00,674.00" fill="none" stroke="#285d88" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="832.65,665.00 837.00,674.00 841.35,665.00" fill="none" stroke="#285d88" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="40" y="678" width="488" height="118" fill="#e9f6f1" stroke="#14695f" stroke-width="1.5" />
+  <text x="58" y="712" fill="#14695f" font-size="22" font-weight="bold">本次前向展开的 rotary_emb</text>
+  <text x="58" y="745" fill="#183047" font-size="18" font-weight="normal">cos、sin 各为 [1,129600,1,128]。</text>
+  <text x="58" y="773" fill="#183047" font-size="18" font-weight="normal">40 个 block 共享，沿 batch 与 head 维广播。</text>
+  <rect x="592" y="678" width="488" height="118" fill="#eaf3fa" stroke="#285d88" stroke-width="1.5" />
+  <text x="610" y="712" fill="#285d88" font-size="22" font-weight="bold">视频 token  [1,129600,5120]</text>
+  <text x="610" y="745" fill="#183047" font-size="18" font-weight="normal">每层投影 Q、K、V。Q/K 经 RMSNorm。</text>
+  <text x="610" y="773" fill="#183047" font-size="18" font-weight="normal">三者拆头后均为 [1,129600,40,128]。</text>
+  <polyline points="283.00,797.00 283.00,870.00" fill="none" stroke="#14695f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="278.65,861.00 283.00,870.00 287.35,861.00" fill="none" stroke="#14695f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <polyline points="837.00,797.00 837.00,828.00 647.00,828.00 647.00,870.00" fill="none" stroke="#285d88" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="642.65,861.00 647.00,870.00 651.35,861.00" fill="none" stroke="#285d88" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <polyline points="930.00,797.00 930.00,870.00" fill="none" stroke="#285d88" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="925.65,861.00 930.00,870.00 934.35,861.00" fill="none" stroke="#285d88" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="703" y="819" fill="#285d88" font-size="16" font-weight="normal">Q、K</text>
+  <rect x="40" y="874" width="716" height="126" fill="#f3edf8" stroke="#67468a" stroke-width="1.5" />
+  <text x="58" y="908" fill="#67468a" font-size="22" font-weight="bold">每层自注意力  ·  _apply_rotary_qk</text>
+  <text x="58" y="941" fill="#183047" font-size="18" font-weight="normal">每个 token 用自己位置的 cos / sin 旋转 Q 和 K 的 64 对相邻通道。</text>
+  <text x="58" y="969" fill="#183047" font-size="18" font-weight="normal">Q′、K′ 保持 [1,129600,40,128]，各头沿用同一组位置系数。</text>
+  <rect x="789" y="874" width="291" height="126" fill="#eaf3fa" stroke="#285d88" stroke-width="1.5" />
+  <text x="807" y="908" fill="#285d88" font-size="22" font-weight="bold">值向量 V</text>
+  <text x="807" y="941" fill="#183047" font-size="18" font-weight="normal">保留投影后的值向量，</text>
+  <text x="807" y="969" fill="#183047" font-size="18" font-weight="normal">随后按注意力权重聚合。</text>
+  <polyline points="404.00,1002.00 404.00,1052.00" fill="none" stroke="#67468a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="399.65,1043.00 404.00,1052.00 408.35,1043.00" fill="none" stroke="#67468a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <polyline points="934.00,1002.00 934.00,1025.00 839.00,1025.00 839.00,1052.00" fill="none" stroke="#285d88" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="834.65,1043.00 839.00,1052.00 843.35,1043.00" fill="none" stroke="#285d88" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="40" y="1056" width="1040" height="118" fill="#f4f7f9" stroke="#435b70" stroke-width="1.5" />
+  <text x="58" y="1090" fill="#435b70" font-size="22" font-weight="bold">同一层的注意力  ·  下游接收 Q′、K′、V</text>
+  <text x="58" y="1123" fill="#183047" font-size="18" font-weight="normal">稀疏自注意力使用旋转后的 Q′、K′ 选择或计算注意力，再对 V 加权。</text>
+  <text x="58" y="1151" fill="#183047" font-size="18" font-weight="normal">图文交叉注意力 attn2 单独执行，传入的 rotary_emb 为 None。</text>
+  <polyline points="40.00,1211.00 1080.00,1211.00" fill="none" stroke="#bfd0da" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <text x="40" y="1251" fill="#435b70" font-size="19" font-weight="normal">每窗调用 3 次 DiT，每次展开一对窗口位置表，遍历 40 个自注意力层。</text>
+</svg>

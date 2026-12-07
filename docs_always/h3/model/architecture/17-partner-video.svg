@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="763" viewBox="0 0 1800 763" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">合作方 H3 · Max、Max-Turbo、NC 与 MG</title><desc id="desc">每栏标明可观察的提供方和接口差异；具体请求的网络层、运行精度与采样步数由服务方管理。</desc><defs><marker id="red" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#ae3b35" stroke-width="1.8"/></marker><marker id="blue" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#185d98" stroke-width="1.8"/></marker><marker id="ink" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#435465" stroke-width="1.8"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="32" text-anchor="start" font-size="33" fill="#232d38"><tspan x="32" y="51.01">合作方 H3 · Max、Max-Turbo、NC 与 MG</tspan></text>
+<text x="32" text-anchor="start" font-size="18" fill="#475a6b"><tspan x="32" y="89.46">每栏标明可观察的提供方和接口差异；具体请求的网络层、运行精度与采样步数由服务方管理。</tspan></text>
+<text x="32" text-anchor="start" font-size="15" fill="#185d98"><tspan x="32" y="128.55">蓝框：输入或输出</tspan></text>
+<text x="187" text-anchor="start" font-size="15" fill="#885000"><tspan x="187" y="128.55">橙框：汇合或更新</tspan></text>
+<text x="342" text-anchor="start" font-size="15" fill="#ae3b35"><tspan x="342" y="128.55">红线：旁路或残差</tspan></text>
+<text x="497" text-anchor="start" font-size="15" fill="#185d98"><tspan x="497" y="128.55">蓝虚线：条件或另一路径</tspan></text>
+<rect x="32" y="164" width="733.5" height="545" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="50" text-anchor="start" font-size="22" fill="#185d98"><tspan x="50" y="197.34">fal · Max 与 Max-Turbo</tspan></text>
+<text x="50" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="50" y="226.55">两款模型在 MiniMax V2 各有独立 model ID</tspan></text>
+<path d="M374.5 319.46 L374.5 353.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M290 421.38 L290 455.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M210.5 501.46 L210.5 535.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M465 421.38 L465 455.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M393.72 478 L376.25 478 L376.25 569 L359.44 569" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M210.5 603.39 L210.5 637.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M539.5 501.46 L539.5 535.53" fill="none" stroke="#185d98" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#blue)"/>
+<rect x="271.5" y="252" width="206" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="374.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="374.5" y="280.74">文字或有序素材</tspan><tspan x="374.5" y="301.99">选首尾帧或通用参考</tspan></text>
+<rect x="213" y="354" width="323" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="374.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="374.5" y="382.74">prompt_expansion_mode</tspan><tspan x="374.5" y="403.99">disabled / balanced / quality</tspan></text>
+<rect x="54" y="456" width="313" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="210.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="210.5" y="484.37">Max：fal 后训练权重和推理引擎</tspan></text>
+<rect x="394" y="456" width="291" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="539.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="539.5" y="484.37">Max-Turbo：fal 高吞吐版本</tspan></text>
+<rect x="62" y="536" width="297" height="67" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="210.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="210.5" y="564.74">V2：480P 或 768P、5–15 秒</tspan><tspan x="210.5" y="585.99">是否附声音由请求指定</tspan></text>
+<rect x="66" y="638" width="289" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="210.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="210.5" y="666.37">task_id → 查询 → 视频 URL</tspan></text>
+<rect x="385.5" y="536" width="358" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="564.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="564.5" y="564.74">fal 自有参考入口另提供 1080P</tspan><tspan x="564.5" y="585.99">从原生 768P 做 latent refinement</tspan></text>
+<rect x="789.5" y="164" width="557" height="501" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="807.5" text-anchor="start" font-size="22" fill="#185d98"><tspan x="807.5" y="197.34">Nunchux · NC</tspan></text>
+<text x="807.5" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="807.5" y="226.55">托管路线 H3 Fast / Radical Speed</tspan></text>
+<path d="M1031.25 297.21 L1031.25 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1038.75 377.21 L1038.75 411.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1160.25 297.21 L1160.25 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1152.75 377.21 L1152.75 411.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1086.5 457.46 L1086.5 491.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1086.5 559.39 L1086.5 593.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="971" y="252" width="231" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1086.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1086.5" y="280.37">选择 MiniMax-H3-NC</tspan></text>
+<rect x="811.5" y="332" width="280" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="951.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="951.5" y="360.37">文字或通用参考：显式 ratio</tspan></text>
+<rect x="1118.5" y="332" width="206" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1221.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1221.5" y="360.37">首尾帧：画幅随图片</tspan></text>
+<rect x="986" y="412" width="201" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1086.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1086.5" y="440.37">Nunchux 推理服务</tspan></text>
+<rect x="950" y="492" width="273" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1086.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1086.5" y="520.74">480P 或 768P，4–15 秒</tspan><tspan x="1086.5" y="541.99">generate_audio 控制声音</tspan></text>
+<rect x="983.5" y="594" width="206" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1086.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1086.5" y="622.37">查询成功：获取视频</tspan></text>
+<rect x="1370.5" y="164" width="397" height="559" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="1388.5" text-anchor="start" font-size="22" fill="#185d98"><tspan x="1388.5" y="197.34">MachGen · MG</tspan></text>
+<text x="1388.5" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="1388.5" y="226.55">MiniMax V2 可选 768P 或 2K</tspan></text>
+<path d="M1574.5 297.21 L1574.5 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1496 377.21 L1496 411.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1521 457.21 L1521 491.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1658.5 377.21 L1658.5 411.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1633.5 457.21 L1633.5 491.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1574.5 537.21 L1574.5 571.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1574.5 617.21 L1574.5 651.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="1456.5" y="252" width="236" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1574.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1574.5" y="280.37">选择 MiniMax-H3-MG</tspan></text>
+<rect x="1425.5" y="332" width="298" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1574.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1574.5" y="360.37">非空文本与可选素材，4–15 秒</tspan></text>
+<rect x="1392.5" y="412" width="174" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1479.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1479.5" y="440.37">请求 768P 画面</tspan></text>
+<rect x="1593.5" y="412" width="152" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1669.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1669.5" y="440.37">请求 2K 画面</tspan></text>
+<rect x="1475.5" y="492" width="198" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="1574.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1574.5" y="520.37">MachGen 托管 H3</tspan></text>
+<rect x="1444" y="572" width="261" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1574.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1574.5" y="600.37">取得 task_id → 查询状态</tspan></text>
+<rect x="1489.5" y="652" width="170" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1574.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1574.5" y="680.37">成功后下载成片</tspan></text>
+</svg>

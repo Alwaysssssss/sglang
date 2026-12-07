@@ -95,6 +95,57 @@ class Model(torch.nn.Module):
 
 
 class SchedulingTests(unittest.TestCase):
+    def test_independent_and_overlapping_cached_weight_suffixes(self):
+        # The persistent weight comes first in registration order. With a short
+        # upload a missing sort can truncate one of the subsequent required views.
+        patterns = [
+            ((), ()),
+            ((".image.weight",), ()),
+            ((), (".text.weight",)),
+            ((".image.weight",), (".text.weight",)),
+            ((".text.weight",), (".text.weight",)),
+            ((".weight",), (".text.weight",)),
+            ((".image.weight",), (".weight",)),
+        ]
+        device = SimpleNamespace(
+            is_available=lambda: True, current_device=lambda: 0, Stream=Stream,
+            Event=Event, current_stream=Stream, stream=lambda unused: nullcontext(),
+        )
+        with patch.object(torch, "get_device_module", return_value=device), \
+             patch.object(offload.current_platform, "device_type", "cpu"):
+            for window, persistent in patterns:
+                with self.subTest(window=window, persistent=persistent):
+                    block = torch.nn.ModuleDict({
+                        name: torch.nn.Linear(3, 2) for name in ("text", "core", "image")
+                    })
+                    model = torch.nn.Module()
+                    model.blocks = torch.nn.ModuleList([block])
+                    reference = {name: p.detach().clone() for name, p in model.named_parameters()}
+                    manager = offload.LayerwiseOffloadManager(
+                        model, layers_attr_str="blocks", num_layers=1, enabled=True,
+                        pin_cpu_memory=False, cached_parameter_suffixes=window,
+                        persistent_parameter_suffixes=persistent,
+                    )
+                    scopes = (
+                        (manager.use_cached_parameters(persistent_only=True), persistent),
+                        (manager.use_cached_parameters(), window + persistent),
+                        (nullcontext(), ()),
+                    )
+                    for scope, omitted in scopes:
+                        manager.release_all()
+                        before = manager.h2d_weight_bytes
+                        with scope:
+                            manager.prefetch_layer(0, non_blocking=False)
+                            copied = 0
+                            for name, param in model.named_parameters():
+                                if name.endswith(omitted):
+                                    self.assertEqual(tuple(param.shape), (1,))
+                                else:
+                                    torch.testing.assert_close(param, reference[name], rtol=0, atol=0)
+                                    copied += param.numel() * param.element_size()
+                            self.assertEqual(manager.h2d_weight_bytes - before, copied)
+                    manager.remove_forward_hooks()
+
     def test_rolling_window_reuses_buffers_and_reloads_after_release(self):
         # CPU arithmetic with simulated streams exercises the real manager,
         # including parameter rebinding, transfer counts and storage reuse.

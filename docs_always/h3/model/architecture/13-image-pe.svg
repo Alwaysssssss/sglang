@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2069" height="887" viewBox="0 0 2069 887" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">Image-PE · 27B 自回归扩写模型</title><desc id="desc">扩写服务先决定描述和建议比例，后续图像生成器另行加载 H3 编码器和 DiT。</desc><defs><marker id="red" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#ae3b35" stroke-width="1.8"/></marker><marker id="blue" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#185d98" stroke-width="1.8"/></marker><marker id="ink" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#435465" stroke-width="1.8"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="32" text-anchor="start" font-size="33" fill="#232d38"><tspan x="32" y="51.01">Image-PE · 27B 自回归扩写模型</tspan></text>
+<text x="32" text-anchor="start" font-size="18" fill="#475a6b"><tspan x="32" y="89.46">扩写服务先决定描述和建议比例，后续图像生成器另行加载 H3 编码器和 DiT。</tspan></text>
+<text x="32" text-anchor="start" font-size="15" fill="#185d98"><tspan x="32" y="128.55">蓝框：输入或输出</tspan></text>
+<text x="187" text-anchor="start" font-size="15" fill="#885000"><tspan x="187" y="128.55">橙框：汇合或更新</tspan></text>
+<text x="342" text-anchor="start" font-size="15" fill="#ae3b35"><tspan x="342" y="128.55">红线：旁路或残差</tspan></text>
+<text x="497" text-anchor="start" font-size="15" fill="#185d98"><tspan x="497" y="128.55">蓝虚线：条件或另一路径</tspan></text>
+<rect x="32" y="164" width="668" height="647" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="50" text-anchor="start" font-size="22" fill="#185d98"><tspan x="50" y="197.34">64 层混合注意力语言主干</tspan></text>
+<text x="50" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="50" y="226.55">ModelOpt NVFP4 的目标线性层按 16 个值分组</tspan></text>
+<path d="M231.5 297.46 L231.5 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M231.5 399.46 L231.5 433.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M231.5 501.46 L231.5 535.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M231.5 603.46 L231.5 637.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M231.5 705.39 L231.5 739.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M410.62 365 L394.25 365 L394.25 433.65" fill="none" stroke="#185d98" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#blue)"/>
+<path d="M544.5 399.1 L544.5 569 L365.6 569" fill="none" stroke="#185d98" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#blue)"/>
+<rect x="58.5" y="252" width="346" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="231.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="231.5" y="280.37">system + 套入模板的 user_query</tspan></text>
+<rect x="79" y="332" width="305" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="231.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="231.5" y="360.74">chat template → token IDs</tspan><tspan x="231.5" y="381.99">输入宽 5120</tspan></text>
+<rect x="54" y="434" width="355" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="231.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="231.5" y="462.74">每组先过 3 层 linear attention</tspan><tspan x="231.5" y="483.99">K：16×128，V：48×128，卷积核 4</tspan></text>
+<rect x="97.5" y="536" width="268" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="231.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="231.5" y="564.74">第 4 层用 full attention</tspan><tspan x="231.5" y="585.99">Q：24×256，KV：4×256</tspan></text>
+<rect x="411" y="332" width="267" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="544.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="544.5" y="360.74">各层带 FFN，隐藏宽 5120</tspan><tspan x="544.5" y="381.99">中间宽 17408，残差回主流</tspan></text>
+<rect x="99" y="638" width="265" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="231.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="231.5" y="666.74">每四层一组，共 16 组</tspan><tspan x="231.5" y="687.99">48 层 linear + 16 层 full</tspan></text>
+<rect x="54.5" y="740" width="354" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="231.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="231.5" y="768.37">lm_head → 下一个 token 的 logits</tspan></text>
+<rect x="724" y="164" width="599.5" height="683" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="742" text-anchor="start" font-size="22" fill="#185d98"><tspan x="742" y="197.34">文本解码与画幅交接</tspan></text>
+<text x="742" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="742" y="226.55">公开的 T2I 示例采用结构化输出约束</tspan></text>
+<path d="M975.75 297.21 L975.75 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M912.5 377.46 L912.5 411.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M978.25 479.46 L978.25 513.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1000.5 581.38 L1000.5 615.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1081.25 513.75 L1081.25 297.44" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M919 661.21 L919 695.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M912 741.21 L912 775.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1059.5 661.21 L1059.5 695.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1066.5 741.21 L1066.5 775.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="903" y="252" width="215" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1010.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1010.5" y="280.37">logits 与已生成前缀</tspan></text>
+<rect x="776.5" y="332" width="272" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="912.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="912.5" y="360.37">XGrammar 限制最终 JSON</tspan></text>
+<rect x="746" y="412" width="313" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="902.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="902.5" y="440.74">temperature 1，top_p .95</tspan><tspan x="902.5" y="461.99">top_k 20，max_tokens 4096</tspan></text>
+<rect x="897.5" y="514" width="206" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1000.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1000.5" y="542.74">采样新 token</tspan><tspan x="1000.5" y="563.99">继续时回到语言主干</tspan></text>
+<rect x="873.5" y="616" width="254" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1000.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1000.5" y="644.37">解析 message.content</tspan></text>
+<rect x="746.5" y="696" width="218" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="855.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="855.5" y="724.37">expanded_caption</tspan></text>
+<rect x="991.5" y="696" width="310" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1146.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1146.5" y="724.37">aspect_ratio → 映射请求尺寸</tspan></text>
+<rect x="859.5" y="776" width="282" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1000.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1000.5" y="804.37">H3-Image 按描述与尺寸生成</tspan></text>
+<rect x="1347.5" y="164" width="689" height="545" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="1365.5" text-anchor="start" font-size="22" fill="#185d98"><tspan x="1365.5" y="197.34">编辑模板与视觉输入</tspan></text>
+<text x="1365.5" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="1365.5" y="226.55">发布配置含视觉塔；编辑模板允许调用兼容的 VLM</tspan></text>
+<path d="M1534 308.39 L1534 353.84" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1534 421.38 L1534 455.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1534 501.46 L1534 535.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1534 603.39 L1534 637.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1858 319.46 L1858 364.61" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1708.51 387 L1649.25 387 L1649.25 455.88" fill="none" stroke="#185d98" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#blue)"/>
+<path d="M1400.75 308.39 L1400.75 637.91" fill="none" stroke="#ae3b35" stroke-width="1.8" marker-end="url(#red)"/>
+<rect x="1393.5" y="263" width="281" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1534" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1534" y="291.37">第 1…N 张有序图 + 编辑指令</tspan></text>
+<rect x="1422.5" y="354" width="223" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1534" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1534" y="382.74">每图编号、原始宽高比</tspan><tspan x="1534" y="403.99">与文本交错构造消息</tspan></text>
+<rect x="1701.5" y="252" width="313" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1858" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1858" y="280.74">配置中的视觉塔：空间 patch 16</tspan><tspan x="1858" y="301.99">27 层，宽 1152，16 heads</tspan></text>
+<rect x="1709" y="365" width="298" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1858" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1858" y="393.37">空间 merge 2 → 输出宽 5120</tspan></text>
+<rect x="1415" y="456" width="238" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1534" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1534" y="484.37">兼容 VLM 执行编辑模板</tspan></text>
+<rect x="1408" y="536" width="252" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1534" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1534" y="564.74">expanded_caption 与</tspan><tspan x="1534" y="585.99">target_aspect_ratio</tspan></text>
+<rect x="1369.5" y="638" width="329" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1534" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1534" y="666.37">图像编辑器读取扩写结果和原始图片</tspan></text>
+</svg>

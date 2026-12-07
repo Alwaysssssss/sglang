@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1630" height="1113" viewBox="0 0 1630 1113" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">VisualVAE · 参考画面怎样变为条件行</title><desc id="desc">编码器的六级网格按高×宽标注。以 768×1344 的片段为例，时间方向在窗口内按因果约定处理。</desc><defs><marker id="red" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#ae3b35" stroke-width="1.8"/></marker><marker id="blue" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#185d98" stroke-width="1.8"/></marker><marker id="ink" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#435465" stroke-width="1.8"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="32" text-anchor="start" font-size="33" fill="#232d38"><tspan x="32" y="51.01">VisualVAE · 参考画面怎样变为条件行</tspan></text>
+<text x="32" text-anchor="start" font-size="18" fill="#475a6b"><tspan x="32" y="89.46">编码器的六级网格按高×宽标注。以 768×1344 的片段为例，时间方向在窗口内按因果约定处理。</tspan></text>
+<text x="32" text-anchor="start" font-size="15" fill="#185d98"><tspan x="32" y="128.55">蓝框：输入或输出</tspan></text>
+<text x="187" text-anchor="start" font-size="15" fill="#885000"><tspan x="187" y="128.55">橙框：汇合或更新</tspan></text>
+<text x="342" text-anchor="start" font-size="15" fill="#ae3b35"><tspan x="342" y="128.55">红线：旁路或残差</tspan></text>
+<text x="497" text-anchor="start" font-size="15" fill="#185d98"><tspan x="497" y="128.55">蓝虚线：条件或另一路径</tspan></text>
+<rect x="32" y="164" width="386" height="909" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="50" text-anchor="start" font-size="22" fill="#185d98"><tspan x="50" y="197.34">EncoderFCN3D 的六级金字塔</tspan></text>
+<text x="50" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="50" y="226.55">每级先执行两个残差块，再按该级 stride 下采样</tspan></text>
+<path d="M225 297.21 L225 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M225 377.46 L225 411.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M225 479.46 L225 513.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M225 581.46 L225 615.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M225 683.46 L225 717.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M225 785.38 L225 819.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M225 865.21 L225 899.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M225 945.46 L225 979.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="83" y="252" width="284" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="225" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="225" y="280.37">RGB 窗口 [B,3,T,768,1344]</tspan></text>
+<rect x="88" y="332" width="274" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="225" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="225" y="360.37">因果 Conv3d k3，3 → 128</tspan></text>
+<rect x="68" y="412" width="314" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="225" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="225" y="440.74">级 1：128；stride(t,xy)=(1,2)</tspan><tspan x="225" y="461.99">384×672</tspan></text>
+<rect x="93.5" y="514" width="263" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="225" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="225" y="542.74">级 2：256；stride=(2,2)</tspan><tspan x="225" y="563.99">192×336</tspan></text>
+<rect x="93.5" y="616" width="263" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="225" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="225" y="644.74">级 3：256；stride=(2,2)</tspan><tspan x="225" y="665.99">96×168</tspan></text>
+<rect x="93.5" y="718" width="263" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="225" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="225" y="746.74">级 4：512；stride=(1,2)</tspan><tspan x="225" y="767.99">48×84</tspan></text>
+<rect x="114.5" y="820" width="221" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="225" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="225" y="848.37">级 5：512；保持尺寸</tspan></text>
+<rect x="109" y="900" width="232" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="225" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="225" y="928.37">级 6：1024；保持尺寸</tspan></text>
+<rect x="80.5" y="980" width="289" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="225" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="225" y="1008.74">Norm → SiLU → Conv3d k3</tspan><tspan x="225" y="1029.99">1024 → 48 个后验参数通道</tspan></text>
+<rect x="442" y="164" width="567.5" height="581" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="460" text-anchor="start" font-size="22" fill="#185d98"><tspan x="460" y="197.34">一个 ResnetBlock3D</tspan></text>
+<text x="460" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="460" y="226.55">每级第一个块按需要改变通道，第二个块维持该级宽度</tspan></text>
+<path d="M623.5 297.21 L623.5 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M623.5 377.46 L623.5 422.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M623.5 468.46 L623.5 513.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M623.5 559.21 L623.5 593.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M623.5 639.21 L623.5 673.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M714.49 274 L894.5 274 L894.5 411.62" fill="none" stroke="#ae3b35" stroke-width="1.8" marker-end="url(#red)"/>
+<path d="M894.5 479.28 L894.5 696 L776.42 696" fill="none" stroke="#ae3b35" stroke-width="1.8" marker-end="url(#red)"/>
+<rect x="533" y="252" width="181" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="623.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="623.5" y="280.37">x[B,Cin,T,h,w]</tspan></text>
+<rect x="513.5" y="332" width="220" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="623.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="623.5" y="360.37">GroupNorm → SiLU</tspan></text>
+<rect x="472" y="423" width="303" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="623.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="623.5" y="451.37">因果 Conv3d k3：Cin → Cout</tspan></text>
+<rect x="513.5" y="514" width="220" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="623.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="623.5" y="542.37">GroupNorm → SiLU</tspan></text>
+<rect x="464" y="594" width="319" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="623.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="623.5" y="622.37">因果 Conv3d k3：Cout → Cout</tspan></text>
+<rect x="801.5" y="412" width="186" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="894.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="894.5" y="440.74">同宽用 identity</tspan><tspan x="894.5" y="461.99">变宽用 skip 投影</tspan></text>
+<rect x="471" y="674" width="305" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="623.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="623.5" y="702.37">逐元素加法 → [B,Cout,T,h,w]</tspan></text>
+<rect x="1033.5" y="164" width="564.5" height="705" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="1051.5" text-anchor="start" font-size="22" fill="#185d98"><tspan x="1051.5" y="197.34">从后验到 DiT 空间锚点</tspan></text>
+<text x="1051.5" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="1051.5" y="226.55">每张关键帧独立编码；连续视频按 VAE 时间窗组织</tspan></text>
+<path d="M1223 297.21 L1223 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1223 377.46 L1223 411.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1260.25 479.38 L1260.25 513.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1345 559.46 L1345 593.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1345 661.38 L1345 695.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1345 741.46 L1345 775.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1429 468.46 L1429 513.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="1132.5" y="252" width="181" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1223" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1223" y="280.37">48 通道分布参数</tspan></text>
+<rect x="1055.5" y="332" width="335" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1223" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1223" y="360.37">quant_conv：1×1×1，48 → 48</tspan></text>
+<rect x="1115.5" y="412" width="215" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1223" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1223" y="440.74">等分为 μ 与 logvar</tspan><tspan x="1223" y="461.99">各 24 通道</tspan></text>
+<rect x="1358" y="423" width="218" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1467" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1467" y="451.37">局部生成器 seed=42</tspan></text>
+<rect x="1190" y="514" width="310" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="1345" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1345" y="542.37">z = μ + exp(0.5×logvar)×ε</tspan></text>
+<rect x="1182.5" y="594" width="325" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1345" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1345" y="622.74">逐通道标准化</tspan><tspan x="1345" y="643.99">(z−latent_mean)/latent_std</tspan></text>
+<rect x="1196" y="696" width="298" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1345" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1345" y="724.37">1×2×2 patchify → 行宽 96</tspan></text>
+<rect x="1195" y="776" width="300" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1345" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1345" y="804.74">每张关键帧有 24×42=1008 行</tspan><tspan x="1345" y="825.99">连同参考位置传给 DiT</tspan></text>
+</svg>
