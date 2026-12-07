@@ -8,15 +8,15 @@ import os
 import shutil
 from contextlib import asynccontextmanager
 from pathlib import Path, PurePosixPath
-from tempfile import mkdtemp
 from urllib.parse import quote
 from uuid import uuid4
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import ValidationError
 
 from .inputs import ImageRequest, LegacyImage, LegacyVideo, StorageConfig, VideoRequest
+from .task_store import DuplicateTask, Sam3TaskStore, VideoBusy, public_state
 
 logger = logging.getLogger(__name__)
 
@@ -120,16 +120,20 @@ async def callback(client, url, state, legacy):
     try:
         response = await client.post(url, json=payload)
         response.raise_for_status()
-    except httpx.HTTPError as error:
+    except Exception as error:
+        # A malformed request-scoped URL can also raise an encoding error.
         logger.warning(
             "SAM3 callback delivery failed for task %s (%s)",
             state["taskId"],
             type(error).__name__,
         )
+        return type(error).__name__
 
 
 async def execute(body, media, out, submit, legacy):
     inputs = out / "inputs"
+    out.mkdir(mode=0o700)
+    (out / "worker.lock").touch()
     inputs.mkdir()
     remote = body.get(f"{media}Url")
     store = None
@@ -188,6 +192,7 @@ async def execute(body, media, out, submit, legacy):
                 "media": media,
                 "legacy": legacy,
                 "body": params,
+                "worker_lock": True,
                 "source": str(path),
                 "out": str(out),
             }
@@ -231,89 +236,146 @@ async def execute(body, media, out, submit, legacy):
         shutil.rmtree(inputs, ignore_errors=True)
 
 
-def create_router(submit=dispatch, root=None):
+def execution_error(error):
+    # Upstream exceptions may include the whole request, credential values or URLs.
+    if isinstance(error, FileNotFoundError):
+        return "Input file not found"
+    if isinstance(error, ValidationError):
+        return "Invalid storage configuration"
+    # Worker failures arrive wrapped in a scheduler message. Report common
+    # actionable validation reasons without copying any untrusted exception text.
+    for reason in (
+        "Invalid encoded image",
+        "Coordinates outside the original frame",
+        "Invalid XYXY box",
+        "Seed RLE dimensions differ from video dimensions",
+        "No keyframe in the selected scenes",
+        "Expected non-overlapping [start,end) scene intervals inside the video",
+    ):
+        if str(error).endswith(reason):
+            return reason
+    if isinstance(error, ValueError):
+        return "Invalid SAM3 input or storage configuration"
+    return f"SAM3 execution failed ({type(error).__name__})"
+
+
+def create_router(submit=dispatch, root=None, db_path=None):
     tasks = set()
+    root = Path(root or os.getenv("SGLANG_SAM3_OUTPUT_DIR", "outputs/sam3")).resolve()
+    store = Sam3TaskStore(
+        db_path or os.getenv("SGLANG_SAM3_DB_PATH") or root / ".state/tasks.sqlite3"
+    )
 
     @asynccontextmanager
-    async def lifespan(app):
-        try:
-            yield
-        finally:
-            await asyncio.gather(*tasks, return_exceptions=True)
+    async def router_lifespan(app):
+        nonlocal client
+        root.mkdir(parents=True, exist_ok=True)
+        with store.owner(root):
+            async with httpx.AsyncClient(timeout=10) as client:
+                try:
+                    yield
+                finally:
+                    while tasks:
+                        await asyncio.gather(*tasks, return_exceptions=True)
 
-    router = APIRouter(lifespan=lifespan)
-    root = Path(root or os.getenv("SGLANG_SAM3_OUTPUT_DIR", "outputs/sam3")).resolve()
-    root.mkdir(parents=True, exist_ok=True)
-    jobs = {}
-    active = None
+    client = None
+    router = APIRouter(lifespan=router_lifespan)
+
+    def background(coro):
+        task = asyncio.create_task(coro)
+        tasks.add(task)
+        task.add_done_callback(tasks.discard)
+        return task
 
     @router.get("/healthz")
     async def health():
         return "OK"
 
-    @router.post("/imageMask")
-    async def image_mask(raw: dict):
-        legacy = "mode" not in raw
-        body = parse(raw, LegacyImage, ImageRequest)
-        out = Path(mkdtemp(dir=root))
+    async def run_image(body, out, legacy):
+        await asyncio.to_thread(store.admit, out, "image", body, legacy)
         try:
             result = await execute(body, "image", out, submit, legacy)
-            if not any(out.iterdir()):
-                out.rmdir()
-            return result
         except Exception as error:
+            reason = execution_error(error)
             shutil.rmtree(out, ignore_errors=True)
+            failure = {"code": 1, "size": [0, 0], "object_count": 0} if legacy else None
+            await asyncio.to_thread(store.finish, out.name, failure, reason)
             if legacy:
-                return {"code": 1, "msg": str(error), "size": [0, 0], "counts": ""}
-            raise HTTPException(400, str(error)) from error
+                return {"code": 1, "msg": reason, "size": [0, 0], "counts": ""}
+            raise HTTPException(
+                400, reason, headers={"X-Request-Id": out.name}
+            ) from error
 
-    async def report_progress(client, url, job, legacy):
-        last = -1
+        summary = {
+            "code": result.get("code", 0),
+            "size": result["size"],
+            "object_count": 1 if legacy else len(result["objects"]),
+            "artifacts": result.get("artifacts", {}),
+        }
+        failure = None
+        if summary["code"] != 0:
+            failure = "Image segmentation failed"
+            summary["object_count"] = 0
+        await asyncio.to_thread(store.finish, out.name, summary, failure)
+        (out / "worker.lock").unlink(missing_ok=True)
+        if not any(out.iterdir()):
+            out.rmdir()
+        return result
+
+    @router.post("/imageMask")
+    async def image_mask(raw: dict, response: Response):
+        legacy = "mode" not in raw
+        body = parse(raw, LegacyImage, ImageRequest)
+        out = root / uuid4().hex
+        response.headers["X-Request-Id"] = out.name
+        return await asyncio.shield(background(run_image(body, out, legacy)))
+
+    def signal_cancel(out):
+        try:
+            (out / "cancel").touch()
+        except OSError:
+            # Admission can precede mkdir. The reporter retries while cancelling.
+            logger.debug("SAM3 cancel marker pending for %s", out.name)
+
+    async def report_progress(url, out, legacy):
+        last = None
         while True:
             try:
-                progress = int((job["out"] / "progress").read_text())
+                progress = int((out / "progress").read_text())
             except FileNotFoundError:
                 progress = 0
-            job["state"]["progress"] = progress
-            if last != progress:
-                await callback(client, url, job["state"], legacy)
-                last = progress
+            row = await asyncio.to_thread(store.progress, out.name, progress)
+            state = public_state(row)
+            if state["status"] == "cancelling":
+                signal_cancel(out)
+            if last != (state["status"], state["progress"]):
+                await callback(client, url, state, legacy)
+                last = state["status"], state["progress"]
             await asyncio.sleep(1)
 
-    async def run_video(body, job, legacy):
-        nonlocal active
-        out, state = job["out"], job["state"]
-        url = body.get("callbackUrl")
-        if not url and legacy:
-            template = os.getenv(
-                "SGLANG_SAM3_CALLBACK_TEMPLATE",
-                "http://flowcut.mediacloud.imgo.tv/tasks/{taskId}/callback",
-            )
-            url = template.replace("{taskId}", quote(body["taskId"], safe=""))
+    async def run_video(body, out, legacy, url):
+        # The video slot serializes callbacks. Start each run with a fresh cookie jar.
+        client.cookies.clear()
+        result = reason = None
+        reporter = asyncio.create_task(report_progress(url, out, legacy))
         try:
-            async with httpx.AsyncClient(timeout=10) as client:
-                reporter = asyncio.create_task(
-                    report_progress(client, url, job, legacy)
-                )
-                try:
-                    if legacy and body["kind"] != "videoMask":
-                        result = {"artifacts": {"masks": "", "bboxs": ""}}
-                    else:
-                        result = await execute(body, "video", out, submit, legacy)
-                    if (out / "cancel").exists():
-                        raise InterruptedError("Task cancelled")
-                    state.update(status="succeeded", progress=100, **result)
-                except Exception as error:
-                    logger.exception("SAM3 video task %s failed", state["taskId"])
-                    cancelled = (out / "cancel").exists()
-                    state.update(
-                        status="cancelled" if cancelled else "failed",
-                        progress=100,
-                        reason="Task cancelled" if cancelled else str(error),
-                    )
-                finally:
-                    reporter.cancel()
-                    await asyncio.gather(reporter, return_exceptions=True)
+            if legacy and body["kind"] != "videoMask":
+                result = {"artifacts": {"masks": "", "bboxs": ""}}
+            else:
+                result = await execute(body, "video", out, submit, legacy)
+        except Exception as error:
+            reason = execution_error(error)
+            logger.warning(
+                "SAM3 video run %s failed (%s)", out.name, type(error).__name__
+            )
+        finally:
+            reporter.cancel()
+            await asyncio.gather(reporter, return_exceptions=True)
+
+        row = await asyncio.to_thread(store.finish, out.name, result, reason)
+        state = public_state(row)
+        try:
+            if url:
                 if legacy and state["status"] == "succeeded":
                     await callback(
                         client,
@@ -321,53 +383,56 @@ def create_router(submit=dispatch, root=None):
                         {**state, "status": "running", "progress": 99},
                         legacy,
                     )
-                await callback(client, url, state, legacy)
+                await asyncio.to_thread(store.sending, out.name)
+                error = await callback(client, url, state, legacy)
+                await asyncio.to_thread(store.delivered, out.name, error)
         finally:
-            active = None
             if state["status"] != "succeeded":
                 shutil.rmtree(out, ignore_errors=True)
-            else:
+            elif out.exists():
+                (out / "worker.lock").unlink(missing_ok=True)
                 (out / "progress").unlink(missing_ok=True)
                 if not any(out.iterdir()):
                     out.rmdir()
 
-    @router.post("/videoMask")
-    async def video_mask(raw: dict):
-        nonlocal active
-        legacy = "mode" not in raw
-        body = parse(raw, LegacyVideo, VideoRequest)
-        task_id = body["taskId"]
-        if active is not None:
+    async def admit_video(body, legacy):
+        url = body.get("callbackUrl")
+        if not url and legacy:
+            template = os.getenv(
+                "SGLANG_SAM3_CALLBACK_TEMPLATE",
+                "http://flowcut.mediacloud.imgo.tv/tasks/{taskId}/callback",
+            )
+            url = template.replace("{taskId}", quote(body["taskId"], safe=""))
+        out = root / uuid4().hex
+        try:
+            await asyncio.to_thread(store.admit, out, "video", body, legacy, bool(url))
+        except VideoBusy:
             return {"code": 2, "msg": "A task is running."}
-        if not legacy and task_id in jobs:
-            raise HTTPException(409, "Duplicate taskId")
-        out = Path(mkdtemp(dir=root))
-        job = {
-            "out": out,
-            "state": {"taskId": task_id, "status": "running", "progress": 0},
-        }
-        jobs[task_id] = job
-        active = task_id
-        task = asyncio.create_task(run_video(body, job, legacy))
-        tasks.add(task)
-        task.add_done_callback(tasks.discard)
+        except DuplicateTask as error:
+            raise HTTPException(409, "Duplicate taskId") from error
+        background(run_video(body, out, legacy, url))
         return {"code": 0, "msg": ""}
 
-    def lookup(task_id):
-        if task_id not in jobs:
-            raise HTTPException(404, "Unknown taskId")
-        return jobs[task_id]
+    @router.post("/videoMask")
+    async def video_mask(raw: dict):
+        body = parse(raw, LegacyVideo, VideoRequest)
+        return await asyncio.shield(background(admit_video(body, "mode" not in raw)))
+
+    async def lookup(task_id, *, cancel=False):
+        try:
+            return await asyncio.to_thread(store.latest, task_id, cancel=cancel)
+        except KeyError as error:
+            raise HTTPException(404, "Unknown taskId") from error
 
     @router.get("/videoMask/{taskId}")
     async def status(taskId: str):
-        return lookup(taskId)["state"]
+        return public_state(await lookup(taskId))
 
     @router.delete("/videoMask/{taskId}")
     async def cancel(taskId: str):
-        job = lookup(taskId)
-        if job["state"]["status"] == "running":
-            (job["out"] / "cancel").touch()
-            job["state"]["status"] = "cancelling"
-        return job["state"]
+        row = await lookup(taskId, cancel=True)
+        if row["status"] == "cancelling":
+            signal_cancel(Path(row["work_dir"]))
+        return public_state(row)
 
     return router

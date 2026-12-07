@@ -94,6 +94,7 @@ PYENV
 | 配置 | 用途 |
 |---|---|
 | `CUDA_VISIBLE_DEVICES` | 选择物理 GPU，例如 `0`。启动参数使用 `--num-gpus 1`。 |
+| `SGLANG_SAM3_DB_PATH` | 原生启动默认为输出目录下的 `.state/tasks.sqlite3`。在共享文件系统部署时显式指定本机持久磁盘路径，每个实例独占一个库。 |
 | `SGLANG_SAM3_OUTPUT_DIR` | 可写的本地产物和任务工作目录，默认 `outputs/sam3`。HTTP 进程与 worker 共享。 |
 | `SGLANG_SAM3_STORAGE_CONFIG_DIR` | 使用对象存储并省略请求中的 `minioConfig` 时，读取该目录下的 `mos.json` 或 `cos.json`。默认目录为 `config`，两种文件均读取 `mos` 配置节。 |
 | `SGLANG_SAM3_CALLBACK_TEMPLATE` | 旧视频请求省略 `callbackUrl` 时使用的回调地址模板，`{taskId}` 替换为经过 URL 编码的任务 ID。 |

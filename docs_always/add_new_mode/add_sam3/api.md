@@ -19,6 +19,8 @@ SAM3 服务提供图片分割和视频目标跟踪。**图片分割是同步调�
 
 默认地址为 `http://127.0.0.1:30000`。POST 使用 UTF-8 JSON 和 `Content-Type: application/json`。以下命令在仓库根目录执行，服务端需要能读取示例素材。[部署与挂载](docker.md) · [已有 HTTP 实测记录（含完整掩码）](examples/http-results.json)
 
+已受理的图片请求在响应头 `X-Request-Id` 返回本次执行的 `run_id`，成功和执行失败均可用它在本机查账。视频受理成功时记录已提交到数据库。校验失败、忙拒绝和重复拒绝不产生执行记录。[本地查询与重启恢复](docker.md#本地任务库)
+
 ## SAM2 兼容接口
 
 ### 图片输入与输出
@@ -48,7 +50,7 @@ SAM3 服务提供图片分割和视频目标跟踪。**图片分割是同步调�
 | 输入字段 | 类型与要求 | 含义 |
 |---|---|---|
 | `kind` | 字符串，必填 | 填 `videoMask`。 |
-| `taskId` | 字符串，必填 | 客户端指定的任务名，查询和取消时使用同一值。服务空闲时复用任务名会覆盖原查询记录。 |
+| `taskId` | 字符串，必填 | 客户端指定的任务名，查询和取消时使用同一值。服务空闲时允许复用，查询和取消总是针对最近一次受理的任务。 |
 | `videoUrl` | 字符串，必填 | 原视频在对象存储 bucket 中的 key，例如 `inputs/bedroom.mp4`。 |
 | `input` | 数组，必填 | 每项描述同一目标在一个关键帧上的掩码，后续关键帧用于修正跟踪。 |
 | `input[].frame` | 整数，必填 | 产生该掩码的绝对帧号，从 0 开始。 |
@@ -213,7 +215,7 @@ curl --noproxy 127.0.0.1 -sS http://127.0.0.1:30000/videoMask/bedroom-legacy-001
 | `imageBase64` | 字符串，图片三选一 | 对完整编码图片文件（如 JPEG/PNG）的字节做标准 Base64，直接填写编码文本，省略 data URI 前缀。 |
 | `imageUrl` | 字符串，图片三选一 | 输入图片在配置 bucket 内的对象 key，如 `inputs/truck.jpg`。 |
 | `videoPath`、`videoUrl` | 字符串，视频二选一 | 前者是容器内路径，后者是 bucket 内的视频 key。示例素材为 MP4，解码器需要有效帧数、尺寸与 FPS。 |
-| `taskId` | 视频必填，非空字符串 | 客户端生成并保存，在同一服务进程内新协议不可重复使用。建议用 UUID 作为单个 URL 路径段。 |
+| `taskId` | 视频必填，非空字符串 | 客户端生成并保存，同一实例的数据库中已有该 ID 时，新协议拒绝重复受理，包括重启前的记录。建议用 UUID 作为单个 URL 路径段。 |
 | `scenes` | 视频可选，整数对数组，默认全片 | 每对为绝对帧号区间 `[start,end)`，满足 `0 ≤ start < end ≤ 总帧数`；至少一段，各段互不重叠。按帧号顺序输出选中区间，切换区间时重置跟踪。 |
 | `callbackUrl` | 视频可选，默认无回调 | 服务可访问的 HTTP(S) 地址。可在路径中放置任务 ID 以关联回调。 |
 | `prompt` | concept 必填，对象 | 提供文本、正示例框，或两者组合；可加负框以排除相似目标。 |
@@ -258,7 +260,7 @@ curl --noproxy 127.0.0.1 -sS http://127.0.0.1:30000/videoMask/bedroom-legacy-001
 
 `POST /videoMask` 返回整数 `code` 和字符串 `msg`。受理时为 `0` 和空串，服务忙时为 `2` 和 `"A task is running."`。服务空闲时重复使用已受理的 SAM3 任务名会返回 HTTP 409。
 
-用 `GET /videoMask/{taskId}` 查询，或用 `DELETE /videoMask/{taskId}` 取消。两者均只需路径中的任务名，返回 `taskId`、`status` 和 `progress`。成功时读 `frames`（输出帧数）、`size`（原帧高宽）和 `artifacts`（下表所选文件），失败或取消时读 `reason`。状态值与 [SAM2 视频查询](#视频输出查询与取消)相同。两套协议的任务记录均保存在接单的 HTTP 进程内，多实例部署时应将查询和取消发往同一实例。
+用 `GET /videoMask/{taskId}` 查询，或用 `DELETE /videoMask/{taskId}` 取消。两者均只需路径中的任务名，返回 `taskId`、`status` 和 `progress`。成功时读 `frames`（输出帧数）、`size`（原帧高宽）和 `artifacts`（下表所选文件），失败或取消时读 `reason`。状态值与 [SAM2 视频查询](#视频输出查询与取消)相同。两套协议的任务记录均保存在接单实例的 SQLite 库中。重启后可继续查询，多实例部署时将查询和取消发往接单实例。
 
 指定 `callbackUrl` 后，服务发送 `status`、`progress`、`reason` 和 `output`。取消终态回调为 `cancelled`。运行中 `output` 为空串，成功时对它做一次 JSON 解析可得到本次请求的产物字典。两套协议在失败或取消时，该字符串默认解码为 `{"masks":"","bboxs":""}`。
 
@@ -549,8 +551,8 @@ frame,object_id,bbox,score
 | HTTP 422，`detail` 为校验错误数组 | 修正缺失字段、模式组合、点与标签数量、重复的同帧 ID 或不支持的输出类型后提交。 |
 | 新图片 HTTP 400，`detail` 为错误文本 | 媒体读取、存储或实际推理失败，例如像素框超出原图。旧图片执行阶段通过 HTTP 200、code=1 表示失败。 |
 | 视频 HTTP 200，code=2 | 忙时优先返回，等待已有视频结束后提交。若提交响应丢失，可先按原 ID 查询。 |
-| 视频 HTTP 409，`Duplicate taskId` | 空闲时新协议拒绝复用已受理 ID；旧协议允许同名任务覆盖原来的查询记录。新任务使用新的 ID。 |
-| GET/DELETE HTTP 404，`Unknown taskId` | 核对 ID、实例和是否发生服务重启。 |
+| 视频 HTTP 409，`Duplicate taskId` | 空闲时新协议拒绝复用已受理 ID；旧协议允许复用任务名，历史执行仍保存在本地库中。新任务使用新的 ID。 |
+| GET/DELETE HTTP 404，`Unknown taskId` | 核对 ID、接单实例、是否受理成功，以及重建时是否挂载了原数据库。 |
 | 提交 code=0，随后查询 failed | 结构校验通过后，文件、帧范围、mask 尺寸和实际推理在后台处理，检查 reason。 |
 
 本次还验证了三个异常分支：已有视频占用服务时再次 POST，得到 HTTP 200 和 `{"code":2,"msg":"A task is running."}`；任务结束后以相同 SAM3 任务 ID 再次提交，得到 HTTP 409 和 `{"detail":"Duplicate taskId"}`；查询 `GET /videoMask/absent-example` 得到 HTTP 404 和 `{"detail":"Unknown taskId"}`。

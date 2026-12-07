@@ -21,7 +21,7 @@ VideoEdit 和 SAM3 都使用标准多模态服务启动流程。VideoEdit 由模
 
 worker 从同一个 `sam3.pt` 分别加载图像模型和视频模型。CUDA 启动时预热四条推理路径。服务就绪后 `GET /healthz` 返回 JSON 字符串 `"OK"`。多个图像请求依次执行。有视频正在处理时，另一视频提交返回 `code=2`。
 
-本地输出根目录使用 `SGLANG_SAM3_OUTPUT_DIR`，默认为 `outputs/sam3`。HTTP 进程和 worker 需要共享该目录及输入媒体。新模式的本地文件产物通过返回的路径读取，使用对象存储时返回对象 key。任务状态保存在当前 HTTP 服务进程内。
+本地输出根目录使用 `SGLANG_SAM3_OUTPUT_DIR`，默认为 `outputs/sam3`。HTTP 进程和 worker 需要共享该目录及输入媒体。新模式的本地文件产物通过返回的路径读取，使用对象存储时返回对象 key。HTTP 层以 SQLite 保存每次受理的图片和视频任务。GPU worker 使用工作目录接收取消信号并发布进度。[本地任务库](docker.md#本地任务库)
 
 ## 五个推理阶段
 

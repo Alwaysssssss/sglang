@@ -10,5 +10,5 @@ if [[ "${NO_CACHE:-0}" == 1 ]]; then
   args+=(--no-cache)
 fi
 tar --exclude='__pycache__' --exclude='*.pyc' -cf - \
-  docker/sam3/{Dockerfile,serve.sh} LICENSE python/sglang scripts/sam3_alignment.py |
+  docker/sam3/{Dockerfile,serve.sh} LICENSE python/sglang scripts/{sam3_alignment,sam3_get_task}.py |
   docker build "${args[@]}" -

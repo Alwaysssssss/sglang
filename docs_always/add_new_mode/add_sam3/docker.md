@@ -40,6 +40,7 @@ curl -fsS --retry 120 --retry-delay 2 --retry-all-errors --max-time 2 \
 | `SAM3_CONTAINER` | `sam3-dev` | 容器名，用于日志、重启和停止。已有同名容器时 Docker 会报告冲突。 |
 | `SAM3_GPU` | `0` | 暴露给容器的单张宿主机 GPU 编号。 |
 | `SAM3_PORT`、`SAM3_BIND` | `30000`、`127.0.0.1` | 宿主机监听端口和地址。跨机应用可绑定业务网卡 IP，在可信网络内访问。接口允许读取服务端路径。 |
+| `SAM3_STATE_DIR` | Docker 本地命名卷 `sam3-state-$SAM3_CONTAINER` | 可指定宿主机本地持久磁盘目录，映射到容器 `/state`。 |
 | `SAM3_OUTPUT` | `$PWD/resources/sam3/outputs/$SAM3_CONTAINER`（仓库根目录） | 宿主机可写目录，映射为 `/results`；请求产物在 `jobs/`。 |
 | `SGLANG_SAM3_CALLBACK_TEMPLATE` | 旧协议的 FlowCut 地址 | 旧视频未传回调时使用。可设为空字符串关闭默认回调。 |
 
@@ -95,4 +96,45 @@ export SAM3_OUTPUT="$PWD/resources/sam3/outputs/$SAM3_CONTAINER"
 bash scripts/start_sam3_container.sh
 ```
 
-使用上文的健康检查和 CLI 示例验收。运行中查看日志用 `docker logs -f "$SAM3_CONTAINER"`。保留配置重启用 `docker restart "$SAM3_CONTAINER"`。服务重启会清空内存中的视频状态，本地产物仍在宿主机输出目录。
+使用上文的健康检查和 CLI 示例验收。运行中查看日志用 `docker logs -f "$SAM3_CONTAINER"`。保留配置重启用 `docker restart "$SAM3_CONTAINER"`。再次启动时使用原数据库和输出挂载，已完成任务的状态和产物路径均可继续查询。
+
+## 本地任务库
+
+启动脚本在容器中设置 `SGLANG_SAM3_DB_PATH=/state/tasks.sqlite3`。默认本地命名卷随同名容器重建复用，也可用 `SAM3_STATE_DIR` 绑定本机持久磁盘。SQLite 使用 WAL 和实例独占锁。每个实例使用独立的库，保留相同的产物挂载路径。输出目录可以与 GPU worker 共享，需支持工作文件的 POSIX 文件锁。直接运行 Python 服务时，如果输出根目录在 AFS/NFS，另行设置数据库路径到本机磁盘。
+
+首次从内存版切换时，先构建或导入包含任务库的新版镜像。停止旧实例接单，等在途请求及回调结束，再启动新版。库从首次启动开始记录。切换前的输出仍在原位置，旧进程退出后无法恢复原任务名与产物的映射。
+
+每次受理记录输入摘要、状态、时间和结果。内嵌图片与 RLE 仅记录编码长度及 SHA-256。对象存储凭据、URL 查询参数和内嵌输出掩码不写入记录。使用下面的命令按视频 ID 查询最新一轮、列出所有轮次，或按图片响应头中的执行 ID 查询。输出为 JSON，每次执行一行。
+
+```bash
+docker exec "$SAM3_CONTAINER" python scripts/sam3_get_task.py --task-id bedroom-track-001
+docker exec "$SAM3_CONTAINER" python scripts/sam3_get_task.py --task-id bedroom-track-001 --history
+docker exec "$SAM3_CONTAINER" python scripts/sam3_get_task.py --run-id "$RUN_ID"
+```
+
+在宿主机仓库根目录运行以下命令，可按受理顺序列出全部执行记录，或将请求参数导出为 JSONL。脚本在当前 Docker 环境中查找设置了 `SGLANG_SAM3_DB_PATH` 的运行中容器。只有一个匹配时自动查询；有多个时列出容器名。设置 `SAM3_CONTAINER` 可直接选择实例，也适用于自定义部署。每次调用读取所选实例当时的任务库快照。
+
+```bash
+bash scripts/sam3_requests.sh
+bash scripts/sam3_requests.sh --requests-only > "sam3-requests-$(date +%Y%m%d-%H%M%S).jsonl"
+SAM3_CONTAINER=sam3-prod bash scripts/sam3_requests.sh
+```
+
+宿主机绑定目录可以直接使用 `python3 scripts/sam3_get_task.py --db "$SAM3_STATE_DIR/tasks.sqlite3" --run-id "$RUN_ID"`。备份时使用 SQLite 在线备份，同时保留结果目录或对应的对象存储产物。以下示例把数据库快照写入已挂载的结果目录。
+
+```bash
+docker exec "$SAM3_CONTAINER" python -c '
+import os, sqlite3, time
+from contextlib import closing
+from pathlib import Path
+src = Path(os.environ["SGLANG_SAM3_DB_PATH"]).resolve().as_uri() + "?mode=ro"
+dst = "/results/tasks-backup-" + str(time.time_ns()) + ".sqlite3"
+os.umask(0o077)
+with closing(sqlite3.connect(src, uri=True)) as source, closing(sqlite3.connect(dst)) as target:
+    source.backup(target)
+print(dst)'
+```
+
+正常停止会等待执行结束。强停重启时，已取消中的任务收敛为 `cancelled`，其余在途任务记为 `failed`，原终态保留。恢复会通知仍在执行的旧 worker 停止，等其释放本轮工作文件后清理，再开放接单。中断任务需要客户端重新提交，新协议使用新 ID。
+
+`callback_status` 记录视频终态回调。正常投递从 `pending` 经 `sending` 转为 `sent` 或 `failed`，详情见 `callback_attempted_at` 和 `callback_error`。重启时尚未发送的回调记为 `not_sent`，已开始投递但未确认的记为 `unknown`，由业务方核对。未配置回调时为 `not_configured`。记录默认长期保留；查询旧任务返回的本地路径或对象 key 依赖产物自身的保留策略。

@@ -1,5 +1,6 @@
 """Image encoding, prompt segmentation, scene-local propagation and result export."""
 
+import fcntl
 from contextlib import ExitStack, closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -136,6 +137,11 @@ class SegmentationRun:
         self.video = job["media"] == "video"
         self.legacy = job["legacy"]
         self.out = Path(job["out"])
+        if job.get("worker_lock"):
+            lock = stack.enter_context((self.out / "worker.lock").open("rb"))
+            fcntl.flock(lock, fcntl.LOCK_SH)
+            if lock.read(1):
+                raise InterruptedError("Task interrupted by service restart")
         self.benchmark = RequestBenchmark.create(owner, self.legacy)
 
     @measured_stage
