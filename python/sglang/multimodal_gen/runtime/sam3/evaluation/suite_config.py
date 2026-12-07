@@ -120,9 +120,9 @@ def validate(profile):
         not isinstance(gpu, list)
         or not gpu
         or len(set(gpu)) != len(gpu)
-        or any(type(x) is not int or x not in (6, 7) for x in gpu)
+        or any(type(x) is not int or x < 0 for x in gpu)
     ):
-        raise ValueError("gpu_candidates must be a nonempty subset of [6, 7]")
+        raise ValueError("gpu_candidates must be a nonempty list of GPU indices")
     protocol = profile["protocol"]
     for key in ("image_repeats", "video_repeats"):
         if type(protocol[key]) is not int or protocol[key] < 1:

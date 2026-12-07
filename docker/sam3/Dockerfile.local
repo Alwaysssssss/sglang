@@ -1,0 +1,21 @@
+# Host-local fallback for machines that cannot reach Docker Hub / Cloudflare.
+# The canonical Dockerfile pins lmsysorg/sglang:v0.5.10; this variant reuses the
+# already-loaded SGLang nightly image (sglang-mgtv:1.0) and only adds SAM3 deps.
+FROM sglang-mgtv:1.0
+WORKDIR /work
+
+# pip must use the reachable Aliyun mirror; the image is a distro python (PEP 668).
+ENV PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/ \
+    PIP_BREAK_SYSTEM_PACKAGES=1
+
+RUN python3 -m pip install --no-cache-dir \
+        iopath==0.1.10 pycocotools==2.0.11 ftfy==6.3.1 boto3==1.43.102 minio==7.2.20 \
+    && ffmpeg -version >/dev/null \
+    && python3 -c 'import iopath, pycocotools.mask, ftfy, boto3, minio; from torchcodec.decoders import VideoDecoder'
+
+ENV PYTHONPATH=/work/python
+COPY python/sglang/ python/sglang/
+COPY scripts/sam3_alignment.py scripts/
+COPY LICENSE ./
+COPY --chmod=755 docker/sam3/serve.sh ./
+ENTRYPOINT ["/work/serve.sh"]

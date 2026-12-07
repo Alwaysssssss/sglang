@@ -74,8 +74,6 @@ class GpuLease:
         while True:
             observed = gpu_observations()
             for gpu in self.candidates:
-                if gpu not in (6, 7):
-                    raise ValueError("Only GPU6 or GPU7 may be selected")
                 state = observed.get(gpu)
                 if (
                     state is None
@@ -99,9 +97,9 @@ class GpuLease:
                 stream.close()
             if time.monotonic() >= deadline:
                 raise RuntimeError(
-                    f"GPU6/7 are busy or reserved by another evaluation: {observed}"
+                    f"Candidate GPUs are busy or reserved by another evaluation: {observed}"
                 )
-            print("Waiting for an idle GPU6/7...", flush=True)
+            print(f"Waiting for an idle GPU among {self.candidates}...", flush=True)
             time.sleep(min(15, max(0, deadline - time.monotonic())))
 
     def __exit__(self, *exc):
