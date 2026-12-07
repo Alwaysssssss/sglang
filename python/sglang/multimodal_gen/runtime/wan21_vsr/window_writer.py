@@ -40,7 +40,39 @@ class WindowWriter:
         else:
             self._pending = self._pool.submit(self._write, frames)
 
+    def submit_cuda(self, frames):
+        """Alternate two pinned RGB slots. A slot is reusable after its writer returns."""
+        import torch
+
+        if self._pool is None:
+            self._write(frames.cpu().numpy())
+            return
+        if not hasattr(self, "_slots"):
+            self._slots = [torch.empty((4, *frames.shape[1:]), dtype=frames.dtype,
+                                       pin_memory=True) for _ in range(2)]
+            self._consumers = [None, None]
+            self._copy_stream = torch.cuda.Stream(device=frames.device)
+        self._copy_stream.wait_stream(torch.cuda.current_stream(frames.device))
+        frames.record_stream(self._copy_stream)
+
+        def write_ready(slot, event):
+            event.synchronize()
+            self._write(slot.numpy())
+
+        for i, chunk in enumerate(frames.split(4)):
+            index = i % len(self._slots)
+            if self._consumers[index] is not None:
+                self._consumers[index].result()
+            target = self._slots[index][:len(chunk)]
+            with torch.cuda.stream(self._copy_stream):
+                target.copy_(chunk, non_blocking=True)
+                ready = self._copy_stream.record_event()
+            self._consumers[index] = self._pool.submit(write_ready, target, ready)
+
     def wait(self):
+        for consumer in getattr(self, "_consumers", ()):
+            if consumer is not None:
+                consumer.result()
         if self._pending is not None:
             self._pending.result()
             self._pending = None

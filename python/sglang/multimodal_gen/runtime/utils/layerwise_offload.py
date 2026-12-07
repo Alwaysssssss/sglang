@@ -1,5 +1,6 @@
 import os
 import re
+from contextlib import contextmanager
 from itertools import chain
 from typing import Any, Dict, List, Set, Tuple
 
@@ -77,10 +78,27 @@ class LayerwiseOffloadManager:
         enabled: bool,
         pin_cpu_memory: bool = True,
         prefetch_size: int = 1,
+        cached_parameter_suffixes: tuple[str, ...] = (),
+        persistent_parameter_suffixes: tuple[str, ...] = (),
     ) -> None:
         self.model = model
         self.layers_attr_str = layers_attr_str
         self.num_layers = num_layers
+        # A complete cache hit includes the longer-lived entries. Build nested
+        # sets even if a caller supplies disjoint or overlapping suffix patterns,
+        # so both hit types always correspond to a single prefix of the CPU pack.
+        self.persistent_parameter_suffixes = tuple(dict.fromkeys(persistent_parameter_suffixes))
+        self.cached_parameter_suffixes = tuple(dict.fromkeys(
+            (*cached_parameter_suffixes, *self.persistent_parameter_suffixes)
+        ))
+        self._omitted_suffixes = ()
+        self._partial_layers = {}
+        self._prefix_numel = {
+            group: {}
+            for group in (self.cached_parameter_suffixes, self.persistent_parameter_suffixes)
+            if group
+        }
+        self.weight_version = 0
         self.pin_cpu_memory = pin_cpu_memory
         self.prefetch_size = min(max(1, prefetch_size), self.num_layers)
         self.prefetch_cap = self.prefetch_size
@@ -186,6 +204,16 @@ class LayerwiseOffloadManager:
 
         self._named_parameters = dict(self.model.named_parameters())
         self._named_buffers = dict(self.model.named_buffers())
+        packed_order = getattr(self.model, "packed_parameter_order", ())
+
+        def packing_key(entry):
+            name = entry[0]
+            order = next((i for i, suffix in enumerate(packed_order, 1) if name.endswith(suffix)), 0)
+            return (
+                name.endswith(self.cached_parameter_suffixes),
+                name.endswith(self.persistent_parameter_suffixes),
+                order,
+            )
 
         # 1. collect and group tensors by layer and dtype
         layer_groups: Dict[int, Dict[torch.dtype, List[Tuple[str, torch.Tensor]]]] = {}
@@ -203,9 +231,15 @@ class LayerwiseOffloadManager:
             self._consolidated_cpu_weights[layer_idx] = {}
             self._strided_cpu_weights[layer_idx] = {}
             self._weight_metadata[layer_idx] = {}
+            for by_layer in self._prefix_numel.values():
+                by_layer[layer_idx] = {}
 
             for dtype, weights in dtype_to_params.items():
                 flat_weights = [(name, t) for name, t in weights if t.is_contiguous()]
+                if self.cached_parameter_suffixes or packed_order:
+                    # Cacheable projections form the suffix of the full master.
+                    # A cache hit can now submit one shorter DMA per dtype.
+                    flat_weights.sort(key=packing_key)
                 strided_weights = [
                     (name, t) for name, t in weights if not t.is_contiguous()
                 ]
@@ -251,6 +285,11 @@ class LayerwiseOffloadManager:
                         self._shared_cpu_keys.add((layer_idx, dtype))
                         self.shared_cpu_weight_bytes += cpu_buffer.numel() * cpu_buffer.element_size()
                     self._consolidated_cpu_weights[layer_idx][dtype] = cpu_buffer
+                    for suffixes, by_layer in self._prefix_numel.items():
+                        by_layer[layer_idx][dtype] = sum(
+                            self._weight_metadata[layer_idx][name]["numel"]
+                            for name, _ in flat_weights if not name.endswith(suffixes)
+                        )
 
                 for name, weight in strided_weights:
                     shape = tuple(weight.shape)
@@ -302,6 +341,25 @@ class LayerwiseOffloadManager:
         if not non_blocking and self.copy_stream is not None:
             torch.get_device_module().current_stream().wait_stream(self.copy_stream)
 
+    @contextmanager
+    def use_cached_parameters(self, *, persistent_only=False):
+        """Omit persistent entries, and on a complete hit also omit short-lived entries."""
+        suffixes = self.persistent_parameter_suffixes if persistent_only else self.cached_parameter_suffixes
+        if not suffixes or not self.enabled:
+            yield
+            return
+        self._omitted_suffixes = suffixes
+        try:
+            yield
+        finally:
+            self._omitted_suffixes = ()
+            # Wraparound prefetch may have left a partially loaded future block.
+            # The next call or a weight update must see a complete master again.
+            if self._partial_layers:
+                torch.get_device_module().current_stream().wait_stream(self.copy_stream)
+            for idx in tuple(self._partial_layers):
+                self.release_layer(idx, force=True)
+
     def get_target_with_name(self, name: str) -> torch.Tensor:
         """get the target model weight/buffer to be replaced"""
         if name in self._named_parameters:
@@ -337,14 +395,15 @@ class LayerwiseOffloadManager:
             self.copy_stream.wait_event(consumed)
         with torch.get_device_module().stream(self.copy_stream):
             cpu_buffers = self._consolidated_cpu_weights.get(layer_idx, {})
+            if self._omitted_suffixes:
+                sizes = self._prefix_numel[self._omitted_suffixes][layer_idx]
+                cpu_buffers = {dtype: buf[:sizes[dtype]] for dtype, buf in cpu_buffers.items()}
             gpu_buffers = {
                 dtype: tensor
                 for dtype, tensor in gpu_buffers.items()
                 if dtype in cpu_buffers and tensor.shape == cpu_buffers[dtype].shape
             }
-            for dtype, cpu_buffer in self._consolidated_cpu_weights.get(
-                layer_idx, {}
-            ).items():
+            for dtype, cpu_buffer in cpu_buffers.items():
                 gpu_buffer = gpu_buffers.get(dtype)
                 if gpu_buffer is None:
                     gpu_buffer = torch.empty(
@@ -381,6 +440,8 @@ class LayerwiseOffloadManager:
         for name, meta in self._weight_metadata[layer_idx].items():
             target = self.get_target_with_name(name)
             if meta["storage"] == "flat":
+                if self._omitted_suffixes and name.endswith(self._omitted_suffixes):
+                    continue
                 dtype = meta["dtype"]
                 gpu_buffer = gpu_buffers[dtype]
                 # map the parameter's data to the correct slice of the GPU buffer
@@ -391,6 +452,8 @@ class LayerwiseOffloadManager:
                 target.data = strided_gpu_weights[name]
 
         self._gpu_layers.add(layer_idx)
+        if self._omitted_suffixes:
+            self._partial_layers[layer_idx] = self._omitted_suffixes
         self.h2d_layer_loads += 1
         self.h2d_weight_bytes += sum(
             tensor.numel() * tensor.element_size()
@@ -423,6 +486,7 @@ class LayerwiseOffloadManager:
             target.data = self._get_shared_empty_tensor(meta["dtype"])
 
         self._gpu_layers.discard(layer_idx)
+        self._partial_layers.pop(layer_idx, None)
         # record_stream in the consuming pre-hook protects these allocations
         # until all queued kernels on that stream have finished using them.
         buffers = self._gpu_buffers.pop(layer_idx, None)
@@ -517,8 +581,12 @@ class LayerwiseOffloadManager:
 
         self._detach_shared_cpu_layer(layer_idx)
 
+        self.weight_version += 1
         # Collect current GPU weights and write back to CPU buffer
         for name, meta in self._weight_metadata.get(layer_idx, {}).items():
+            if (layer_idx in self._partial_layers and meta["storage"] == "flat"
+                    and name.endswith(self._partial_layers[layer_idx])):
+                continue
             target = self.get_target_with_name(name)
             if meta["storage"] == "flat":
                 gpu_weight = target.data.flatten().cpu()
@@ -575,6 +643,7 @@ class LayerwiseOffloadManager:
         # A stream wait alone cannot protect a host-side write to pinned memory.
         if self.copy_stream is not None:
             self.copy_stream.synchronize()
+        self.weight_version += 1
         updated_names: Set[str] = set()
         for name, loaded_weight in weight_dict.items():
             layer_idx = self._match_layer_idx(name)
@@ -607,7 +676,9 @@ class LayerwiseOffloadManager:
                 )
 
             # If this layer is currently on GPU, update the live parameter.
-            if layer_idx in self._gpu_layers:
+            omitted = (layer_idx in self._partial_layers and meta["storage"] == "flat"
+                       and name.endswith(self._partial_layers[layer_idx]))
+            if layer_idx in self._gpu_layers and not omitted:
                 target = self.get_target_with_name(name)
                 target.data.copy_(loaded_weight.to(dtype=target.dtype))
 
@@ -750,6 +821,8 @@ class OffloadableDiTMixin:
                 enabled=True,
                 pin_cpu_memory=server_args.pin_cpu_memory,
                 prefetch_size=prefetch_size,
+                cached_parameter_suffixes=getattr(self, "cached_parameter_suffixes", ()),
+                persistent_parameter_suffixes=getattr(self, "persistent_parameter_suffixes", ()),
             )
             self.layerwise_offload_managers.append(manager)
 

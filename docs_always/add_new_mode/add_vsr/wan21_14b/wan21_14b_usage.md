@@ -73,6 +73,58 @@ unset SGLANG_VIDEOEDIT_RESIDENT_LAYERS SGLANG_VIDEOEDIT_OVERLAP_PREFETCH SGLANG_
 
 worker 启动日志中可核对 `num prefetched layer: 1`、`resident_layers=0` 和 `overlap_prefetch=False`。
 
+### 单张 L40S 的 R1 加速配置
+
+逐位对齐的单卡配置使用窗内条件 K/V 缓存、DiT 输入和残差缓冲复用，以及 VAE 解码预取。第一批冻结源码为 596.56 秒/片。增加 DiT K/V 权重拆包的配置在同一主片测得 587.53 秒/片，两端逐位对齐。实验配置另启全层 FP8 FFN、融合 Norm1、末窗速度复用、VAE decoder 静态编译和 CLIP 提前返回。每次用独立容器或独立 shell 启动新 worker，并只载入一份 env。下面用 Bash 子 shell 清除可能继承的 VSR 实验覆盖项，再加载无损配置。测试实验组合时可将文件名改为 `r1_single_experimental.env`。[单卡无损拆包配置](opt/r1_single_split_kv.env) · [拆包和留卡实测](opt/single_kv_tile_results.md) · [第一批配置](opt/r1_single.env) · [单卡实验配置](opt/r1_single_experimental.env) · [冻结源码的测量记录](opt/dit_batch_r1_20261201.md) · [实验组合的整片时间与画质](opt/single_combined_results.md)
+
+```bash
+(
+  for setting in "${!SGLANG_WAN21_VSR_@}" "${!VSR_FLEX_@}" "${!VSR21_@}"; do
+    unset "$setting"
+  done
+  unset VSR_X264_PRESET SGLANG_VIDEOEDIT_RESIDENT_LAYERS SGLANG_VIDEOEDIT_OVERLAP_PREFETCH SGLANG_VIDEOEDIT_AUTO_RESIDENCY
+  set -a
+  source docs_always/add_new_mode/add_vsr/wan21_14b/opt/r1_single_split_kv.env
+  set +a
+  python -m sglang.multimodal_gen.runtime.wan21_vsr.cli restore \
+    --model-path /models/wan21 --base-transformer /models/teacher \
+    --lora-dir /models/student/lora --train-args /models/student/train_args.json \
+    --vae-stream-tiling decode --vae-cache-offload cpu --vae-tile 960 --vae-tile-overlap 128 \
+    --input /workspace/vsr-source/test-data-v1/wechat_20260806_140526.mp4 \
+    --output /output/single.mp4 --x264-preset "${VSR_X264_PRESET:-slow}"
+)
+```
+
+Docker 可用 `--gpus device=5 --env-file <配置文件>` 启动 worker。x264 是请求参数，实验配置对应 Python 的 `restore(..., x264_preset="fast")` 或 HTTP 请求体的 `"x264_preset": "fast"`。无损配置使用 `slow`。两档均使用 CRF 12。末窗复用保留了全部三个 Euler 积分区间，121 帧样例的第 15 个区间沿用第 14 次 DiT 的速度输出。
+
+### 两张 L40S 的阶段重叠与固定 tile 解码
+
+使用含本仓库当前 Wan21 runtime 的环境，保留一个 SGLang worker。以下 Bash 示例从仓库根目录启动，模型路径沿用上文的容器挂载。Docker 启动时可用 `--gpus '"device=4,6"'` 暴露两张卡，此时容器内使用编号 0、1。直接在宿主机运行时，先将模型和输入输出参数改为宿主路径，并设置 `CUDA_VISIBLE_DEVICES=4,6`。已准入的双卡请求由第一张卡运行 DiT，第二张卡运行 VAE 和 CLIP。[两卡完整配方](opt/r1_stage_overlap.env)
+
+先准备公共参数，并加载已验收的 960/128、五窗组合。`restore` 每次创建新 worker；HTTP 服务需在改变环境后重启进程。
+
+```bash
+set -a
+. docs_always/add_new_mode/add_vsr/wan21_14b/opt/r1_stage_overlap.env
+set +a
+cli=(python -m sglang.multimodal_gen.runtime.wan21_vsr.cli restore
+     --model-path /models/wan21 --base-transformer /models/teacher
+     --lora-dir /models/student/lora --train-args /models/student/train_args.json
+     --vae-stream-tiling decode --vae-cache-offload cpu --vae-tile 960 --vae-tile-overlap 128
+     --input /workspace/vsr-source/test-data-v1/wechat_20260806_140526.mp4)
+```
+
+| 调度 | 启动命令 | 实际行为 |
+| --- | --- | --- |
+| DiT/VAE 阶段重叠 | `SGLANG_WAN21_VSR_DUAL_TILE=0 "${cli[@]}" --output /output/overlap.mp4` | 将准入的 5 个窗口全部编码后，DiT 运算下一窗时，另一卡解码上一窗。 |
+| 全片预编码，双卡各解码 3 个 tile | `SGLANG_WAN21_VSR_STAGE_OVERLAP=0 SGLANG_WAN21_VSR_DUAL_TILE=1 "${cli[@]}" --output /output/tiles.mp4` | 1440×2560 生成网格、960/128 分块，离线组容量要覆盖本片全部窗口。示例 121 帧正好 5 窗。每张卡持有一份 decoder 权重，并保留三个 tile 各自的因果历史。 |
+| 恢复双卡逐窗串行 | `SGLANG_WAN21_VSR_STAGE_OVERLAP=0 SGLANG_WAN21_VSR_DUAL_TILE=0 SGLANG_WAN21_VSR_OFFLINE_WINDOWS=0 "${cli[@]}" --output /output/serial.mp4` | 每窗在两卡间交接，单个 VAE 卡完成解码。 |
+| 恢复单卡逐窗 | `env -u SGLANG_WAN21_VSR_VAE_DEVICE SGLANG_WAN21_VSR_STAGE_OVERLAP=0 SGLANG_WAN21_VSR_DUAL_TILE=0 SGLANG_WAN21_VSR_OFFLINE_WINDOWS=0 "${cli[@]}" --output /output/single.mp4` | 当前可见的第一张卡承载 DiT、CLIP 和 VAE。 |
+
+生产双卡入口的实测几何条件为横屏生成高×宽 1440×2560、裁切输出 1440×2508、121 帧和 960/128 解码分块。每窗 9 个 latent，五窗的起点依次为 0、7、14、21、28，后四窗各携带 2 个前缀。双卡配方使用两张 L40S、BF16、显式 CPU VAE 缓存、DiT 逐层卸载并预取一层、28,800 token 分块和原生 decoder forward。阶段重叠及双卡 tile 均要求离线组覆盖全片；同时启用两个开关会采用阶段重叠。使用表中的第三行可在合格桶上显式选择同步分卡。
+
+竖屏、其他生成或裁切尺寸、帧数或窗数组不同、组容量不足，以及不满足上述设备或运行配方的请求，均由该 worker 将 VAE、FP32 CLIP 放至 DiT 主卡，按请求的原尺寸、帧数、种子逐窗处理。后续请求会重新判定。sidecar 的 `configured_vae_device`、`vae_device`、`stage_fallback_reason`、`offline_group_size` 和两组 `*_requested` / `*_active` 字段记录实际调度。单卡回退时 `stage_transferred_bytes=0`，该计数只含阶段间的激活传输；`dual_tile_bytes` 单列双卡 tile 搬运。完整验收记录列出实测素材和种子。[按请求准入与回收](../../../../python/sglang/multimodal_gen/runtime/wan21_vsr/session.py) · [逐帧及整片验收](opt/parallel_execution_results.md)
+
 ### 35 GiB 显存预算下的历史对照
 
 在镜像 `sglang-vsr-wan21-14b:20261130` 中，两组在同一张 L40S 顺序运行，各跑一次同一段 50 帧、两个窗口的视频，生成画幅为 2560×1440。下表取两个窗口的 PyTorch 峰值分配显存，耗时为两窗合计。

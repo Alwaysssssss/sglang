@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1786" height="1077" viewBox="0 0 1786 1077" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">Image VAE · 编辑参考与 24 层二维像素解码</title><desc id="desc">4096² 例子对应 16384 个 DiT 目标行。单帧的二维 ViT 与视频解码器使用不同的层数、宽度和旋转维度。</desc><defs><marker id="red" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#ae3b35" stroke-width="1.8"/></marker><marker id="blue" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#185d98" stroke-width="1.8"/></marker><marker id="ink" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#435465" stroke-width="1.8"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="32" text-anchor="start" font-size="33" fill="#232d38"><tspan x="32" y="51.01">Image VAE · 编辑参考与 24 层二维像素解码</tspan></text>
+<text x="32" text-anchor="start" font-size="18" fill="#475a6b"><tspan x="32" y="89.46">4096² 例子对应 16384 个 DiT 目标行。单帧的二维 ViT 与视频解码器使用不同的层数、宽度和旋转维度。</tspan></text>
+<text x="32" text-anchor="start" font-size="15" fill="#185d98"><tspan x="32" y="128.55">蓝框：输入或输出</tspan></text>
+<text x="187" text-anchor="start" font-size="15" fill="#885000"><tspan x="187" y="128.55">橙框：汇合或更新</tspan></text>
+<text x="342" text-anchor="start" font-size="15" fill="#ae3b35"><tspan x="342" y="128.55">红线：旁路或残差</tspan></text>
+<text x="497" text-anchor="start" font-size="15" fill="#185d98"><tspan x="497" y="128.55">蓝虚线：条件或另一路径</tspan></text>
+<rect x="32" y="164" width="705.5" height="603" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="50" text-anchor="start" font-size="22" fill="#185d98"><tspan x="50" y="197.34">两套网格与参考编码路径</tspan></text>
+<text x="50" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="50" y="226.55">同一张编辑参考分别供 Qwen 识别和 VAE 空间条件使用</tspan></text>
+<path d="M300.5 297.21 L300.5 411.79" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M317.75 479.48 L317.75 673.58" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M429 297.21 L429 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M554 377.46 L554 411.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M550 479.38 L550 513.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M495.25 559.21 L495.25 593.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M420.75 639.46 L420.75 673.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="260.5" y="252" width="257" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="389" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="389" y="280.37">有序参考图，按 EXIF 校正</tspan></text>
+<rect x="54" y="412" width="342" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="225" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="225" y="440.74">Qwen 分支缩放至短边 1024</tspan><tspan x="225" y="461.99">视觉语义随 prompt 进入语言编码器</tspan></text>
+<rect x="340.5" y="332" width="375" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="528" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="528" y="360.37">VAE 分支按策略缩放，短边 1024–2048</tspan></text>
+<rect x="423" y="412" width="262" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="554" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="554" y="440.74">CNN 编码 → 后验采样</tspan><tspan x="554" y="461.99">24 通道，空间下采样 ×16</tspan></text>
+<rect x="365" y="514" width="312" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="521" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="521" y="542.37">z_norm=(z_raw−mean)/std</tspan></text>
+<rect x="360.5" y="594" width="265" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="493" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="493" y="622.37">2×2 patch → 每行 96 维</tspan></text>
+<rect x="275" y="674" width="206" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="378" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="378" y="702.74">固定参考行与语义行</tspan><tspan x="378" y="723.99">交给图像 DiT</tspan></text>
+<rect x="761.5" y="164" width="441" height="873" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="779.5" text-anchor="start" font-size="22" fill="#185d98"><tspan x="779.5" y="197.34">目标行到 2D ViT</tspan></text>
+<text x="779.5" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="779.5" y="226.55">图示为全画布的逻辑形状；实际解码可重叠分块</tspan></text>
+<path d="M982 297.46 L982 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M982 399.46 L982 433.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M982 501.46 L982 535.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M982 603.46 L982 637.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M982 705.46 L982 739.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M982 807.46 L982 841.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M982 909.46 L982 943.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="855.5" y="252" width="253" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="982" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="982" y="280.37">取 [16384,96] 目标后缀</tspan></text>
+<rect x="832.5" y="332" width="299" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="982" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="982" y="360.74">还原 [1,24,1,256,256]</tspan><tspan x="982" y="381.99">z_raw=z_norm×std+mean</tspan></text>
+<rect x="855" y="434" width="254" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="982" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="982" y="462.74">去掉 T=1 → BCHW</tspan><tspan x="982" y="483.99">二维 post_quant_conv</tspan></text>
+<rect x="834" y="536" width="296" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="982" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="982" y="564.74">展平 HW；Linear 24 → 1024</tspan><tspan x="982" y="585.99">追加 register 与零后缀</tspan></text>
+<rect x="836" y="638" width="292" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="982" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="982" y="666.74">RMSNorm，Q/K RMSNorm</tspan><tspan x="982" y="687.99">HW RoPE：64 维中旋转 32 维</tspan></text>
+<rect x="852.5" y="740" width="259" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="982" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="982" y="768.74">全注意力 16 heads × 64</tspan><tspan x="982" y="789.99">投影与残差相加</tspan></text>
+<rect x="840.5" y="842" width="283" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="982" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="982" y="870.74">RMSNorm → 门控 SiLU FFN</tspan><tspan x="982" y="891.99">残差相加；此块共 24 层</tspan></text>
+<rect x="783.5" y="944" width="397" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="982" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="982" y="972.74">最终 LayerNorm → Linear 1024 → 768</tspan><tspan x="982" y="993.99">保留像素 patch，移除后缀</tspan></text>
+<rect x="1226.5" y="164" width="527.5" height="581" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="1244.5" text-anchor="start" font-size="22" fill="#185d98"><tspan x="1244.5" y="197.34">像素展开与最终尺寸</tspan></text>
+<text x="1244.5" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="1244.5" y="226.55">图像配置 tile_size=256，tile_overlap_min=64</tspan></text>
+<path d="M1487 297.21 L1487 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1487 377.21 L1487 411.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1414.25 457.18 L1414.25 593.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1436.75 639.21 L1436.75 673.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1530.75 457.46 L1530.75 491.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1615 559.38 L1615 593.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1535.25 639.21 L1535.25 673.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="1341" y="252" width="292" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1487" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1487" y="280.37">每 patch 输出 3×1×16×16</tspan></text>
+<rect x="1345.5" y="332" width="283" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1487" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1487" y="360.37">重排为 BCHW，融合重叠 tile</tspan></text>
+<rect x="1370.5" y="412" width="233" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1487" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1487" y="440.37">撤销像素归一化 → RGB</tspan></text>
+<rect x="1248.5" y="594" width="223" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1360" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1360" y="622.37">生成画布等于请求画布</tspan></text>
+<rect x="1458" y="492" width="274" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1595" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1595" y="520.74">小请求示例 1024²</tspan><tspan x="1595" y="541.99">内部按最小面积生成 2048²</tspan></text>
+<rect x="1498.5" y="594" width="233" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1615" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1615" y="622.37">Lanczos 缩回 1024²</tspan></text>
+<rect x="1402" y="674" width="170" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1487" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1487" y="702.37">按请求交付图像</tspan></text>
+</svg>

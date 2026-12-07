@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2299" height="997" viewBox="0 0 2299 997" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">AudioVAE · 从立体声波形到 40 Hz latent 再返回</title><desc id="desc">32 kHz 发布分支。左右声道借用 batch 维独立经过同一网络，Tₐ 是每声道的 latent 长度。</desc><defs><marker id="red" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#ae3b35" stroke-width="1.8"/></marker><marker id="blue" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#185d98" stroke-width="1.8"/></marker><marker id="ink" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#435465" stroke-width="1.8"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="32" text-anchor="start" font-size="33" fill="#232d38"><tspan x="32" y="51.01">AudioVAE · 从立体声波形到 40 Hz latent 再返回</tspan></text>
+<text x="32" text-anchor="start" font-size="18" fill="#475a6b"><tspan x="32" y="89.46">32 kHz 发布分支。左右声道借用 batch 维独立经过同一网络，Tₐ 是每声道的 latent 长度。</tspan></text>
+<text x="32" text-anchor="start" font-size="15" fill="#185d98"><tspan x="32" y="128.55">蓝框：输入或输出</tspan></text>
+<text x="187" text-anchor="start" font-size="15" fill="#885000"><tspan x="187" y="128.55">橙框：汇合或更新</tspan></text>
+<text x="342" text-anchor="start" font-size="15" fill="#ae3b35"><tspan x="342" y="128.55">红线：旁路或残差</tspan></text>
+<text x="497" text-anchor="start" font-size="15" fill="#185d98"><tspan x="497" y="128.55">蓝虚线：条件或另一路径</tspan></text>
+<rect x="32" y="164" width="410" height="763" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="50" text-anchor="start" font-size="22" fill="#185d98"><tspan x="50" y="197.34">DAC 编码器 · 每个 hop 800 样本</tspan></text>
+<text x="50" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="50" y="226.55">WNConv 是带 weight normalization 的一维卷积</tspan></text>
+<path d="M237 319.38 L237 353.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M237 399.21 L237 433.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M237 479.21 L237 513.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M237 559.21 L237 593.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M237 639.21 L237 673.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M237 719.21 L237 753.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M237 799.46 L237 833.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="129" y="252" width="216" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="237" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="237" y="280.74">双声道 → [2,1,L]</tspan><tspan x="237" y="301.99">右侧按 800 样本补齐</tspan></text>
+<rect x="123.5" y="354" width="227" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="237" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="237" y="382.37">WNConv k7：1 → 64</tspan></text>
+<rect x="111.5" y="434" width="251" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="237" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="237" y="462.37">级 1：stride 2，C=128</tspan></text>
+<rect x="111.5" y="514" width="251" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="237" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="237" y="542.37">级 2：stride 4，C=256</tspan></text>
+<rect x="111.5" y="594" width="251" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="237" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="237" y="622.37">级 3：stride 4，C=512</tspan></text>
+<rect x="106" y="674" width="262" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="237" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="237" y="702.37">级 4：stride 5，C=1024</tspan></text>
+<rect x="106" y="754" width="262" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="237" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="237" y="782.37">级 5：stride 5，C=2048</tspan></text>
+<rect x="65.5" y="834" width="343" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="237" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="237" y="862.74">Snake → WNConv k3</tspan><tspan x="237" y="883.99">[2,2048,Tₐ]；32000/800=40 Hz</tspan></text>
+<rect x="466" y="164" width="1096" height="669" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="484" text-anchor="start" font-size="22" fill="#185d98"><tspan x="484" y="197.34">每个降采样级与连续瓶颈</tspan></text>
+<text x="484" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="484" y="226.55">先读单级结构，再看整个编码塔输出如何压缩为 32 维</tspan></text>
+<path d="M665 319.46 L665 353.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M665 421.46 L665 455.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1134 308.39 L1134 353.84" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1048.25 421.46 L1048.25 455.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1138.25 523.38 L1138.25 557.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1255 308.11 L1255 466.79" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1237 512.46 L1237 557.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1193 603.46 L1193 637.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1193 705.46 L1193 739.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1278.28 580 L1318.25 580 L1318.25 739.8" fill="none" stroke="#ae3b35" stroke-width="1.8" marker-end="url(#red)"/>
+<rect x="545" y="252" width="240" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="665" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="665" y="280.74">每级输入：3 个残差单元</tspan><tspan x="665" y="301.99">膨胀率依次 1、3、9</tspan></text>
+<rect x="505" y="354" width="320" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="665" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="665" y="382.74">各单元：Snake → k7 膨胀卷积</tspan><tspan x="665" y="403.99">→ Snake → k1 卷积 → 加回输入</tspan></text>
+<rect x="488" y="456" width="354" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="665" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="665" y="484.74">Snake → WNConv k=2s、stride=s</tspan><tspan x="665" y="505.99">通道翻倍 → 下一级</tspan></text>
+<rect x="1072" y="263" width="242" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1193" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1193" y="291.37">末级特征 [2,Tₐ,2048]</tspan></text>
+<rect x="928" y="354" width="268" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1062" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1062" y="382.74">LayerNorm → QKV</tspan><tspan x="1062" y="403.99">8 个头 × 256，因果注意力</tspan></text>
+<rect x="869.5" y="456" width="299" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1019" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1019" y="484.74">跨头求均值 → 自适应池化到 32</tspan><tspan x="1019" y="505.99">Linear 32 → 32</tspan></text>
+<rect x="1196" y="467" width="344" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1368" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1368" y="495.37">LayerNorm → Linear 2048 → 32</tspan></text>
+<rect x="1108" y="558" width="170" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="1193" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1193" y="586.37">两路相加，得 h</tspan></text>
+<rect x="1080.5" y="638" width="225" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1193" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1193" y="666.74">Norm → GeGLU MLP</tspan><tspan x="1193" y="687.99">32 → 64 → 32</tspan></text>
+<rect x="1055" y="740" width="276" height="67" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="1193" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1193" y="768.74">h + MLP → mean_proj k1</tspan><tspan x="1193" y="789.99">取均值并标准化，每行 32 维</tspan></text>
+<rect x="1586" y="164" width="681" height="793" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="1604" text-anchor="start" font-size="22" fill="#185d98"><tspan x="1604" y="197.34">BigVGAN 解码器 · 七级上采样</tspan></text>
+<text x="1604" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="1604" y="226.55">每级多尺度残差卷积使用 3、7、11 三种核，合并取平均</tspan></text>
+<path d="M1774 319.46 L1774 353.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1774 421.46 L1774 455.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1774 523.46 L1774 557.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1774 625.46 L1774 659.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1774 727.46 L1774 761.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1774 829.46 L1774 863.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2024.5 421.3 L2024.5 489 L1906.95 489" fill="none" stroke="#185d98" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#blue)"/>
+<path d="M2098 421.1 L2098 591 L1901.12 591" fill="none" stroke="#185d98" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#blue)"/>
+<path d="M2171.5 421.36 L2171.5 693 L1902.23 693" fill="none" stroke="#185d98" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#blue)"/>
+<rect x="1623" y="252" width="302" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1774" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1774" y="280.74">目标 [414,32] → [2,32,207]</tspan><tspan x="1774" y="301.99">按声道解包、反标准化</tspan></text>
+<rect x="1624" y="354" width="300" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1774" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1774" y="382.74">dec_in_proj k1：32 → 2048</tspan><tspan x="1774" y="403.99">conv_pre k7：2048 → 1024</tspan></text>
+<rect x="1641.5" y="456" width="265" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1774" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1774" y="484.74">上采样 1、2：倍率 5、5</tspan><tspan x="1774" y="505.99">核 9、9，通道 512 → 256</tspan></text>
+<rect x="1647" y="558" width="254" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1774" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1774" y="586.74">上采样 3、4：倍率 2、2</tspan><tspan x="1774" y="607.99">核 4、4，通道 128 → 64</tspan></text>
+<rect x="1646" y="660" width="256" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1774" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1774" y="688.74">上采样 5、6、7：各 ×2</tspan><tspan x="1774" y="709.99">核 4，通道 32 → 16 → 8</tspan></text>
+<rect x="1951" y="354" width="294" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="2098" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2098" y="382.74">每级的残差卷积用 SnakeBeta</tspan><tspan x="2098" y="403.99">分支内 dilation 为 1、3、5</tspan></text>
+<rect x="1608" y="762" width="332" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1774" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1774" y="790.74">末端激活 → conv_post → clamp</tspan><tspan x="1774" y="811.99">[2,1,207×800]</tspan></text>
+<rect x="1652" y="864" width="244" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1774" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1774" y="892.74">转置为 [1,2,165600]</tspan><tspan x="1774" y="913.99">与 24 fps 画面一同封装</tspan></text>
+</svg>

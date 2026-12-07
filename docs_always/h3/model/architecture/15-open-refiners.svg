@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1784" height="829" viewBox="0 0 1784 829" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">Open-H3-Regenerate · 两种公开的高分辨率精炼路径</title><desc id="desc">NVlabs 初版使用 FL2VA，IC 版使用 Ref2VA。比较各自的初始状态，以及草稿在后续每一步如何参与预测。</desc><defs><marker id="red" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#ae3b35" stroke-width="1.8"/></marker><marker id="blue" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#185d98" stroke-width="1.8"/></marker><marker id="ink" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#435465" stroke-width="1.8"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="32" text-anchor="start" font-size="33" fill="#232d38"><tspan x="32" y="51.01">Open-H3-Regenerate · 两种公开的高分辨率精炼路径</tspan></text>
+<text x="32" text-anchor="start" font-size="18" fill="#475a6b"><tspan x="32" y="89.46">NVlabs 初版使用 FL2VA，IC 版使用 Ref2VA。比较各自的初始状态，以及草稿在后续每一步如何参与预测。</tspan></text>
+<text x="32" text-anchor="start" font-size="15" fill="#185d98"><tspan x="32" y="128.55">蓝框：输入或输出</tspan></text>
+<text x="187" text-anchor="start" font-size="15" fill="#885000"><tspan x="187" y="128.55">橙框：汇合或更新</tspan></text>
+<text x="342" text-anchor="start" font-size="15" fill="#ae3b35"><tspan x="342" y="128.55">红线：旁路或残差</tspan></text>
+<text x="497" text-anchor="start" font-size="15" fill="#185d98"><tspan x="497" y="128.55">蓝虚线：条件或另一路径</tspan></text>
+<rect x="32" y="164" width="794" height="603" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="50" text-anchor="start" font-size="22" fill="#185d98"><tspan x="50" y="197.34">FL2VA · 草稿提供初值</tspan></text>
+<text x="50" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="50" y="226.55">发布的三步 Euler 配方关闭 CFG</tspan></text>
+<path d="M234.25 297.21 L234.25 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M400.25 297.21 L400.25 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M313 377.46 L313 422.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M407.5 468.46 L407.5 513.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M541.25 479.38 L541.25 513.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M478 559.46 L478 593.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M478 661.39 L478 695.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="54" y="252" width="254" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="181" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="181" y="280.37">草稿 RGB → H3 VAE 编码</tspan></text>
+<rect x="335" y="252" width="220" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="445" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="445" y="280.37">已有低清草稿 latent</tspan></text>
+<rect x="160.5" y="332" width="305" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="313" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="313" y="360.37">3D CNN 放大至高分辨率 latent</tspan></text>
+<rect x="168.5" y="423" width="289" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="313" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="313" y="451.37">按起始 σ 混合草稿与高斯噪声</tspan></text>
+<rect x="484" y="412" width="320" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="644" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="644" y="440.74">文本条件 + FL2VA</tspan><tspan x="644" y="461.99">精炼 LoRA、Turbo、Sharp 合并</tspan></text>
+<rect x="357.5" y="514" width="241" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="478" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="478" y="542.37">模型在目标网格预测速度</tspan></text>
+<rect x="323" y="594" width="310" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="478" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="478" y="622.74">三步 Euler：σ≈0.909→0.857</tspan><tspan x="478" y="643.99">→0.667→0</tspan></text>
+<rect x="341.5" y="696" width="273" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="478" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="478" y="724.37">视觉 VAE 解码高分辨率 RGB</tspan></text>
+<rect x="850" y="164" width="902" height="625" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="868" text-anchor="start" font-size="22" fill="#185d98"><tspan x="868" y="197.34">Ref2VA-IC · 两份视觉表示</tspan></text>
+<text x="868" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="868" y="226.55">草稿前缀保持干净；更新位置只落在目标序列</tspan></text>
+<path d="M1272.25 297.21 L1272.25 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1071.75 377.46 L1071.75 411.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M983.5 479.3 L983.5 547 L1241.76 547" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1209 377.46 L1209 411.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1334.75 479.46 L1334.75 513.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1516.75 468.28 L1516.75 547 L1501.48 547" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1358 297.21 L1358 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1464.25 377.4 L1464.25 513.61" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1328.33 581.46 L1328.33 615.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1371.5 683.39 L1371.5 717.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1414.67 615.54 L1414.67 581.32" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="1248" y="252" width="145" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1320.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1320.5" y="280.37">草稿视频</tspan></text>
+<rect x="1048.5" y="332" width="248" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1172.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1172.5" y="360.37">VAE → 低清草稿 latent</tspan></text>
+<rect x="872" y="412" width="223" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="983.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="983.5" y="440.74">干净草稿作为参考前缀</tspan><tspan x="983.5" y="461.99">始终参与自注意力</tspan></text>
+<rect x="1121.5" y="412" width="306" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1274.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1274.5" y="440.74">up3 / up4：空间放大</tspan><tspan x="1274.5" y="461.99">混合 σ≈0.835 / 0.923 的噪声</tspan></text>
+<rect x="1509" y="423" width="221" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1619.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1619.5" y="451.37">hf8：目标使用纯噪声</tspan></text>
+<rect x="1323" y="332" width="291" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1468.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1468.5" y="360.37">原 prompt、草稿帧 → Qwen</tspan></text>
+<rect x="1242" y="514" width="259" height="67" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="1371.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1371.5" y="542.74">Ref2VA + IC 适配器</tspan><tspan x="1371.5" y="563.99">读取语义、只读前缀和目标</tspan></text>
+<rect x="1218.5" y="616" width="306" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1371.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1371.5" y="644.74">更新目标后缀</tspan><tspan x="1371.5" y="665.99">up3 三步，up4 四步，hf8 八步</tspan></text>
+<rect x="1260" y="718" width="223" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1371.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1371.5" y="746.37">解码帧，封装草稿音轨</tspan></text>
+</svg>

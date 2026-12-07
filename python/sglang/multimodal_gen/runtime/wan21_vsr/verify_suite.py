@@ -5,6 +5,7 @@ never substitute a diagnostic resolution for a formal full-video result.
 """
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
@@ -43,14 +44,30 @@ def main():
         help="diagnostics,full,repeat,smoke,benchmark (comma-separated)",
     )
     p.add_argument("--no-trace", action="store_true")
+    p.add_argument("--x264-preset", default="slow", help="Native request's libx264 preset")
+    p.add_argument("--expected-mp4-sha256", help="Check each completed clip before the next request")
+    p.add_argument("--candidate-quality-reference", type=Path,
+                   help="Native benchmark: align every timed RGB stream and MP4 against this frozen reference")
     p.add_argument("--output", required=True)
     p.add_argument("--source", default="/workspace/vsr-source")
     p.add_argument("--model", default="/models/wan21")
     p.add_argument("--teacher", default="/models/teacher")
     p.add_argument("--student", default="/models/student")
     args = p.parse_args()
+    if args.kind == "reference" and args.x264_preset != "slow":
+        p.error("--x264-preset is a native request option")
     root = Path(args.output)
     root.mkdir(parents=True, exist_ok=True)
+    quality_file = os.environ.get("VSR21_BENCHMARK_RGB_QUALITY")
+    if args.candidate_quality_reference:
+        if (args.kind, args.cases, args.no_trace) != ("native", "benchmark", True):
+            p.error("--candidate-quality-reference requires native --cases benchmark --no-trace")
+        if args.expected_mp4_sha256 or quality_file:
+            p.error("Use either candidate per-request alignment or the strict expected-hash checks")
+    if quality_file:
+        quality_path = Path(quality_file)
+        approved_frames = len(json.loads(quality_path.read_text())["trace"]["rgb_frames"])
+        rgb_audit = quality_path.parent / "light-rgb-checks.jsonl"
     source = str(Path(args.source) / "test-data-v1/wechat_20260806_140526.mp4")
     cases = []
     for group in args.cases.split(","):
@@ -81,6 +98,11 @@ def main():
         os.environ.pop("VSR21_TRACE_DIR", None)
     else:
         os.environ["VSR21_TRACE_DIR"] = str(root / "trace")
+    audit = None
+    if args.candidate_quality_reference:
+        from sglang.multimodal_gen.runtime.wan21_vsr.candidate_alignment import CandidateQualityAudit
+
+        audit = CandidateQualityAudit(root, args.candidate_quality_reference)
     records = []
     startup = time.monotonic()
     if args.kind == "reference":
@@ -152,6 +174,7 @@ def main():
                 source + ".missing" if invalid else source,
                 root / f"{name}.mp4",
                 request_id=name,
+                x264_preset=args.x264_preset,
                 max_frames=frames,
                 target_size=target,
             )
@@ -164,6 +187,8 @@ def main():
                 decode=args.decode,
                 cases=args.cases,
                 trace_enabled=not args.no_trace,
+                x264_preset=args.x264_preset,
+                candidate_quality_reference=str(args.candidate_quality_reference) if audit else None,
                 startup_seconds=time.monotonic() - startup,
             ),
             indent=2,
@@ -173,6 +198,8 @@ def main():
     try:
         for name, frames, target, invalid in cases:
             before_cache = cache_files() if args.no_trace else set()
+            if audit:
+                audit.begin(name)
             started = time.monotonic()
             try:
                 restore(name, frames, target, invalid)
@@ -188,6 +215,31 @@ def main():
                     expected_failure=invalid,
                 )
             result["elapsed"] = time.monotonic() - started
+            if audit:
+                try:
+                    if result["status"] == "completed":
+                        result.update(audit.verify(name))
+                except Exception as error:
+                    import traceback
+
+                    traceback.print_exc()
+                    result.update(status="failed", candidate_alignment_error=str(error))
+                finally:
+                    audit.release()
+            if quality_file:
+                checks = ([json.loads(line) for line in rgb_audit.read_text().splitlines()]
+                          if rgb_audit.exists() else [])
+                result["pre_encode_rgb_exact"] = (
+                    len(checks) == len(records) + 1 and checks[-1]["frames"] == approved_frames > 0
+                )
+                result["pre_encode_frames_verified"] = checks[-1]["frames"] if result["pre_encode_rgb_exact"] else 0
+            if args.expected_mp4_sha256 and result["status"] == "completed":
+                with (root / f"{name}.mp4").open("rb") as video:
+                    digest = hashlib.sha256()
+                    for chunk in iter(lambda: video.read(1024 * 1024), b""):
+                        digest.update(chunk)
+                result["mp4_sha256"] = digest.hexdigest()
+                result["mp4_exact"] = digest.hexdigest() == args.expected_mp4_sha256
             if args.no_trace:
                 result["new_cache_files"] = sorted(cache_files() - before_cache)
             if name.startswith("benchmark_") and result["status"] == "completed":
@@ -196,6 +248,12 @@ def main():
             records.append(result)
             (root / "results.json").write_text(json.dumps(records, indent=2) + "\n")
             print(json.dumps(result), flush=True)
+            if quality_file and not result["pre_encode_rgb_exact"]:
+                return 1
+            if args.expected_mp4_sha256 and (
+                result["status"] != "completed" or not result["mp4_exact"]
+            ):
+                return 1
         measured = [
             r["elapsed"]
             for r in records
@@ -219,7 +277,11 @@ def main():
                 + "\n"
             )
     finally:
-        close()
+        try:
+            close()
+        finally:
+            if audit:
+                audit.close()
     return int(any((r["status"] == "failed") != r["expected_failure"] for r in records))
 
 

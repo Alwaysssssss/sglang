@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2143" height="1025" viewBox="0 0 2143 1025" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">H3-Omni-Transformer · 单个主块展开</title><desc id="desc">相同拓扑重复 50 次、各层参数独立。S 为 packed 行数；维度按逻辑全量画出，TP 可以分片计算。</desc><defs><marker id="red" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#ae3b35" stroke-width="1.8"/></marker><marker id="blue" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#185d98" stroke-width="1.8"/></marker><marker id="ink" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#435465" stroke-width="1.8"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="32" text-anchor="start" font-size="33" fill="#232d38"><tspan x="32" y="51.01">H3-Omni-Transformer · 单个主块展开</tspan></text>
+<text x="32" text-anchor="start" font-size="18" fill="#475a6b"><tspan x="32" y="89.46">相同拓扑重复 50 次、各层参数独立。S 为 packed 行数；维度按逻辑全量画出，TP 可以分片计算。</tspan></text>
+<text x="32" text-anchor="start" font-size="15" fill="#185d98"><tspan x="32" y="128.55">蓝框：输入或输出</tspan></text>
+<text x="187" text-anchor="start" font-size="15" fill="#885000"><tspan x="187" y="128.55">橙框：汇合或更新</tspan></text>
+<text x="342" text-anchor="start" font-size="15" fill="#ae3b35"><tspan x="342" y="128.55">红线：旁路或残差</tspan></text>
+<text x="497" text-anchor="start" font-size="15" fill="#185d98"><tspan x="497" y="128.55">蓝虚线：条件或另一路径</tspan></text>
+<rect x="32" y="164" width="450" height="821" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="50" text-anchor="start" font-size="22" fill="#185d98"><tspan x="50" y="197.34">主块数据流与两条残差</tspan></text>
+<text x="50" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="50" y="226.55">MiniMaxH3DiTBlock.forward</tspan></text>
+<path d="M248 297.21 L248 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M248 377.46 L248 411.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M248 479.38 L248 513.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M248 559.21 L248 593.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M248 639.21 L248 673.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M248 719.21 L248 753.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M248 799.21 L248 833.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M248 879.21 L248 913.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M320.96 274 L460 274 L460 616 L414.78 616" fill="none" stroke="#ae3b35" stroke-width="1.8" marker-end="url(#red)"/>
+<path d="M81 616 L67.75 616 L67.75 936 L114.64 936" fill="none" stroke="#ae3b35" stroke-width="1.8" marker-end="url(#red)"/>
+<rect x="175.5" y="252" width="145" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="248" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="248" y="280.37">x[S,5376]</tspan></text>
+<rect x="54" y="332" width="388" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="248" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="248" y="360.37">RMSNorm → attention shift / scale</tspan></text>
+<rect x="118.5" y="412" width="259" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="248" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="248" y="440.74">联合注意力</tspan><tspan x="248" y="461.99">文本、视觉、声音共享参数</tspan></text>
+<rect x="148.5" y="514" width="199" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="248" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="248" y="542.37">按行乘 gate_msa</tspan></text>
+<rect x="81.5" y="594" width="333" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="248" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="248" y="622.37">h = x + gate_msa × attention</tspan></text>
+<rect x="82.5" y="674" width="331" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="248" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="248" y="702.37">RMSNorm → MLP shift / scale</tspan></text>
+<rect x="175.5" y="754" width="145" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="248" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="248" y="782.37">门控前馈层</tspan></text>
+<rect x="151" y="834" width="194" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="248" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="248" y="862.37">按行乘 gate_mlp</tspan></text>
+<rect x="115" y="914" width="266" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="248" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="248" y="942.37">y = h + gate_mlp × FFN</tspan></text>
+<rect x="506" y="164" width="461" height="785" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="524" text-anchor="start" font-size="22" fill="#185d98"><tspan x="524" y="197.34">联合注意力的 Q / K / V</tspan></text>
+<text x="524" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="524" y="226.55">内部宽度 7168；RoPE 只作用于 Q 与 K</tspan></text>
+<path d="M746 297.46 L746 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M694.25 399.38 L694.25 433.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M652.25 479.21 L652.25 513.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M644.5 559.46 L644.5 593.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M700.5 661.46 L700.5 695.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M746 763.38 L746 797.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M746 843.21 L746 877.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M831.25 399.28 L831.25 513.71" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M830.5 559.4 L830.5 695.61" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="609" y="252" width="274" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="746" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="746" y="280.37">调制后的 hidden [S,5376]</tspan></text>
+<rect x="609" y="332" width="274" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="746" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="746" y="360.74">fused QKV Linear</tspan><tspan x="746" y="381.99">5376 → 3×7168，无 bias</tspan></text>
+<rect x="562.5" y="434" width="217" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="671" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="671" y="462.37">Q,K：各 [S,56,128]</tspan></text>
+<rect x="769" y="514" width="176" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="857" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="857" y="542.37">V：[S,56,128]</tspan></text>
+<rect x="528" y="514" width="214" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="635" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="635" y="542.37">Q/K 逐头 RMSNorm</tspan></text>
+<rect x="547" y="594" width="238" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="666" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="666" y="622.74">MM-RoPE：旋转 96 维</tspan><tspan x="666" y="643.99">t、h、w 各 32 维</tspan></text>
+<rect x="616" y="696" width="260" height="67" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="746" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="746" y="724.74">dense attention</tspan><tspan x="746" y="745.99">softmax(QKᵀ/√128) V</tspan></text>
+<rect x="602" y="798" width="288" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="746" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="746" y="826.37">concat heads → [S,7168]</tspan></text>
+<rect x="625" y="878" width="242" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="746" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="746" y="906.37">输出投影 7168 → 5376</tspan></text>
+<rect x="991" y="164" width="1120" height="545" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="1009" text-anchor="start" font-size="22" fill="#185d98"><tspan x="1009" y="197.34">FFN 与最后的两个速度头</tspan></text>
+<text x="1009" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="1009" y="226.55">FFN 每块运行；速度头只在第 50 个块之后运行</tspan></text>
+<path d="M1330.5 297.46 L1330.5 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1236.5 399.46 L1236.5 444.61" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1194.25 490.46 L1194.25 535.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1250.5 581.46 L1250.5 615.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1363.5 399.46 L1363.5 444.61" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1325.75 490.46 L1325.75 535.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1715.5 297.46 L1715.5 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1682.25 399.46 L1682.25 433.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1853.75 399.46 L1853.75 433.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="1193.5" y="252" width="274" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1330.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1330.5" y="280.37">调制后的 hidden [S,5376]</tspan></text>
+<rect x="1217" y="332" width="227" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1330.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1330.5" y="360.74">fc1：5376 → 28672</tspan><tspan x="1330.5" y="381.99">按 gate / up 等分</tspan></text>
+<rect x="1013" y="445" width="243" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1134.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1134.5" y="473.37">SiLU(gate) [S,14336]</tspan></text>
+<rect x="1283" y="445" width="169" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1367.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1367.5" y="473.37">up [S,14336]</tspan></text>
+<rect x="1132.5" y="536" width="236" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="1250.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1250.5" y="564.37">逐元素乘法 [S,14336]</tspan></text>
+<rect x="1137" y="616" width="227" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1250.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1250.5" y="644.74">fc2：14336 → 5376</tspan><tspan x="1250.5" y="665.99">送回本块的门控残差</tspan></text>
+<rect x="1595" y="252" width="241" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1715.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1715.5" y="280.37">第 50 块输出 [S,5376]</tspan></text>
+<rect x="1557.5" y="332" width="316" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1715.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1715.5" y="360.74">最终 RMSNorm、shift / scale</tspan><tspan x="1715.5" y="381.99">转 FP32，投影所有行</tspan></text>
+<rect x="1552" y="434" width="255" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1679.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1679.5" y="462.74">video_out：5376 → 96</tspan><tspan x="1679.5" y="483.99">选出目标视觉行</tspan></text>
+<rect x="1834" y="434" width="255" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1961.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1961.5" y="462.74">audio_out：5376 → 32</tspan><tspan x="1961.5" y="483.99">选声音行并截取目标后缀</tspan></text>
+</svg>

@@ -470,7 +470,25 @@ def _supports_forward_only_mask():
     return "compute_q_blocks" in inspect.signature(BlockMask.from_kv_blocks).parameters
 
 
-def global_attention(q, k, v, grid, cfg):
+def _restore_token_order(attention, inverse, batch_opt):
+    # BSHD lets the output projection flatten (H, D) as a view. The previous
+    # BHSD gather followed by transpose needed another entire activation copy.
+    if (
+        batch_opt
+        and not torch.is_grad_enabled()
+        and attention.is_cuda and torch.version.cuda is not None
+        and attention.dtype == torch.bfloat16
+        and attention.shape[:2] == (1, 40) and attention.shape[3] == 128
+        and attention.stride(3) == 1 and inverse.numel() == 129600
+        and torch.cuda.get_device_capability(attention.device) == (8, 9)
+    ):
+        from .sparse_layout_kernel import restore_token_order
+
+        return restore_token_order(attention, inverse)
+    return attention.index_select(2, inverse).transpose(1, 2)
+
+
+def global_attention(q, k, v, grid, cfg, *, batch_opt=False):
     """q, k, v: (B, S, H, D), post-RoPE, frame-major tokens. Returns (B, S, H, D)."""
     from torch.nn.attention.flex_attention import BlockMask
     B, S, H, D = q.shape
@@ -478,17 +496,20 @@ def global_attention(q, k, v, grid, cfg):
     qp, kp, vp = (x.transpose(1, 2).index_select(2, perm) for x in (q, k, v))      # (B, H, S, D)
     cnt, idx = global_block_selection(qp, kp, cfg.global_keep)
     nb = cnt.shape[-1]
-    full_idx = torch.zeros(*cnt.shape, nb, device=q.device, dtype=torch.int32)
-    full_idx[..., :idx.shape[-1]] = idx
     # The transposed Q index is only consumed by the attention backward kernel.
     options = {}
     if not torch.is_grad_enabled() and _supports_forward_only_mask():
         options["compute_q_blocks"] = False
+    if options and os.environ.get("SGLANG_WAN21_VSR_COMPACT_MASK") == "1":
+        full_idx = idx
+    else:
+        full_idx = torch.zeros(*cnt.shape, nb, device=q.device, dtype=torch.int32)
+        full_idx[..., :idx.shape[-1]] = idx
     bm = BlockMask.from_kv_blocks(
         cnt, full_idx, BLOCK_SIZE=GLOBAL_BLOCK, seq_lengths=(S, S), **options
     )
-    o = _flex(dynamic=True)(qp, kp, vp, block_mask=bm, kernel_options=_kernel_options())
-    return o.index_select(2, inv).transpose(1, 2)
+    o = _flex(dynamic=True)(qp, kp, vp, block_mask=bm, kernel_options=_kernel_options("GLOBAL"))
+    return _restore_token_order(o, inv, batch_opt)
 
 
 # ── sliding tile attention (STA, 2502.04507), spatial only, all frames ──
@@ -504,6 +525,9 @@ def global_attention(q, k, v, grid, cfg):
 
 def sta_plan(grid, cfg, device):
     """Gather indices for local and global slots, inverse permutation, mask and lengths."""
+    direct = (not torch.is_grad_enabled() and math.prod(cfg.sta_tile) == 128
+              and os.environ.get("SGLANG_WAN21_VSR_GEOMETRY_MASK") == "1"
+              and _supports_forward_only_mask())
     def build():
         from torch.nn.attention.flex_attention import create_block_mask
         f, hg, wg = grid
@@ -535,41 +559,59 @@ def sta_plan(grid, cfg, device):
             local = ((tr_d[kk] - ch_d[qi]).abs() <= rh) & ((tc_d[kk] - cw_d[qi]).abs() <= rw) & valid_d[kk]
             return torch.where(is_g, ki - sp < ng, local)
 
-        # compiled: the eager path materialises the S x S mask (144 GiB at 2K)
-        bm = torch.compile(create_block_mask)(mask_mod, None, None, sp, sp + ngp, device=device,
-                                              BLOCK_SIZE=128)
+        if direct:
+            from torch.nn.attention.flex_attention import BlockMask
+
+            # Each tile is exactly one 128-token attention block. Every query
+            # within it has the same neighbours, including padded query rows.
+            qr, qc = ch_d[::128, None], cw_d[::128, None]
+            neighbours = ((tr_d[None, ::128] - qr).abs() <= rh) & ((tc_d[None, ::128] - qc).abs() <= rw)
+            key_valid = valid_d.view(-1, 128).sum(-1)
+            local = neighbours * key_valid
+            pooled = (ng - torch.arange(0, ngp, 128, device=device)).clamp(0, 128)
+            counts = torch.cat((local, pooled.expand(local.shape[0], -1)), -1)
+
+            def ordered(mask):
+                rows = mask.to(torch.int32)[None, None]
+                return rows.sum(-1, dtype=torch.int32), rows.argsort(dim=-1, descending=True, stable=True).int()
+
+            bm = BlockMask.from_kv_blocks(*ordered((counts > 0) & (counts < 128)),
+                                          *ordered(counts == 128), BLOCK_SIZE=128, mask_mod=mask_mod,
+                                          seq_lengths=(sp, sp + ngp), compute_q_blocks=False)
+        else:
+            # The compiled builder avoids materialising a token-level dense mask.
+            bm = torch.compile(create_block_mask)(mask_mod, None, None, sp, sp + ngp, device=device,
+                                                  BLOCK_SIZE=128)
         inv = torch.empty(f * hg * wg, dtype=torch.long)
         inv[perm[valid]] = pos[valid]                        # real token -> its padded position
         # The mask uses valid_d for padded keys. Gather valid placeholders
         # there and reserve the global suffix before allocating K/V.
         src = F.pad(perm.clamp_min(0), (0, ngp)) if ngp else perm.clamp_min(0)
         return src.to(device), inv.to(device), bm, sp, ngp
-    return _cached(("sta", grid, cfg.sta_tile, cfg.sta_kernel, cfg.global_pool, str(device)), build)
+    return _cached(("sta", grid, cfg.sta_tile, cfg.sta_kernel, cfg.global_pool, str(device), direct), build)
 
 
 def _sta_backend(device):
     return "FLASH" if device.type == "cuda" and torch.cuda.get_device_capability(device) == (9, 0) else "TRITON"
 
 
-def _kernel_options(**base):
+def _kernel_options(kind=None, **base):
     """`base` + the JSON dict in VSR_FLEX_KERNEL_OPTIONS (None if both are empty). For the Triton
     backend on sm89 (L20 / L40S, ~100 KB shared memory per SM vs 228 KB on H100): if a flex
     kernel fails with "out of resource: shared memory", set e.g.
     VSR_FLEX_KERNEL_OPTIONS='{"BLOCK_M": 64, "BLOCK_N": 64, "num_stages": 2}'. Tiles only, the
     mask (and so the result) is unchanged."""
     extra = os.environ.get("VSR_FLEX_KERNEL_OPTIONS", "")
-    opts = {**base, **(json.loads(extra) if extra else {})}
+    scoped = os.environ.get(f"VSR_FLEX_{kind}_KERNEL_OPTIONS", "") if kind else ""
+    opts = {**base, **(json.loads(extra) if extra else {}), **(json.loads(scoped) if scoped else {})}
     return opts or None
 
 
-def sta_attention(q, k, v, grid, cfg):
+def sta_attention(q, k, v, grid, cfg, *, batch_opt=False, rotary_emb=None):
     """q, k, v: (B, S, H, D), post-RoPE, frame-major tokens. Returns (B, S, H, D)."""
     B, S, H, D = q.shape
     src, inv, bm, sp, ngp = sta_plan(grid, cfg, q.device)
-    qp = q.transpose(1, 2).index_select(2, src[:sp])
-
-    def pack_kv(x):
-        packed = x.transpose(1, 2).index_select(2, src)
+    def append_pooled(packed, x):
         if ngp:
             pooled = pool_tokens(x, grid, cfg.global_pool).transpose(1, 2)
             end = sp + pooled.shape[2]
@@ -577,9 +619,17 @@ def sta_attention(q, k, v, grid, cfg):
             packed[:, :, end:].zero_()
         return packed
 
-    kp, vp = pack_kv(k), pack_kv(v)
-    o = _flex()(qp, kp, vp, block_mask=bm, kernel_options=_kernel_options(BACKEND=_sta_backend(q.device)))
-    return o.index_select(2, inv).transpose(1, 2)
+    if rotary_emb is None:
+        qp = q.transpose(1, 2).index_select(2, src[:sp])
+        kp = k.transpose(1, 2).index_select(2, src)
+    else:
+        from .rotary_kernel import pack_rope
+
+        qp, kp, k = pack_rope(q, k, rotary_emb, src, inv, sp, suffix=ngp)
+    kp = append_pooled(kp, k)
+    vp = append_pooled(v.transpose(1, 2).index_select(2, src), v)
+    o = _flex()(qp, kp, vp, block_mask=bm, kernel_options=_kernel_options("STA", BACKEND=_sta_backend(q.device)))
+    return _restore_token_order(o, inv, batch_opt)
 
 
 # ── entry point (WanAttnProcessor, self-attention of the sparse blocks) ──
@@ -591,9 +641,9 @@ def self_attention(query, key, value, cfg, layer, state):
         raise RuntimeError(f"sparse attention: token grid {grid} does not match {query.shape[1]} tokens "
                            "(WanTransformer3DModel.forward sets it; was the block called directly?)")
     if cfg.layer_kind(layer) == "global":
-        return global_attention(query, key, value, grid, cfg)
+        return global_attention(query, key, value, grid, cfg, batch_opt=state.get("batch_opt", False))
     if cfg.mode == "window":
         return window_attention(query, key, value, grid, cfg, shifted=cfg.shift and layer % 2 == 1)
     if cfg.mode == "sta":
-        return sta_attention(query, key, value, grid, cfg)
+        return sta_attention(query, key, value, grid, cfg, batch_opt=state.get("batch_opt", False))
     return topk_attention(query, key, value, grid, cfg)

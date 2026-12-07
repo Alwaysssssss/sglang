@@ -79,3 +79,67 @@ def apply_rotary_qk(query, key, cos, sin):
             enable_fp_fusion=False,
         )
     return q_out, k_out
+
+
+@triton.jit
+def _pack_rope_kernel(
+    Q,
+    K,
+    COS,
+    SIN,
+    SRC,
+    INV,
+    OQ,
+    OK,
+    FK,
+    SP: tl.constexpr, SK: tl.constexpr,
+    H: tl.constexpr,
+    D: tl.constexpr,
+    TH: tl.constexpr,
+    BF16: tl.constexpr,
+):
+    pos = tl.program_id(0)
+    token = tl.load(SRC + pos)
+    h = tl.program_id(1) * TH
+    elem = tl.arange(0, TH * D)
+    head = h + elem // D
+    src = (token * H + h) * D + elem
+    packed = (head * SP + pos) * D + elem % D
+    mask = head < H
+    q = tl.load(Q + src, mask, 0)
+    k = tl.load(K + src, mask, 0)
+    pair = tl.arange(0, TH * D // 2)
+    idx = token * D + (pair % (D // 2)) * 2
+    c = tl.load(COS + idx).to(tl.float32)
+    s = tl.load(SIN + idx + 1).to(tl.float32)
+    qo = _rotate(q.reshape((TH * D // 2, 2)), c, s, BF16).reshape((TH * D,))
+    ko = _rotate(k.reshape((TH * D // 2, 2)), c, s, BF16).reshape((TH * D,))
+    tl.store(OQ + packed, qo, mask)
+    tl.store(OK + (head * SK + pos) * D + elem % D, ko, mask)
+    tl.store(FK + src, ko, mask & (tl.load(INV + token) == pos))
+
+
+def pack_rope(q, k, rope, src, inverse, sp, suffix=0):
+    _, seq, heads, dim = q.shape
+    shape = (1, heads, sp, dim)
+    qo = q.new_empty(shape)
+    ko = k.new_empty((1, heads, sp + suffix, dim))
+    frame_k = torch.empty_like(k)
+    _pack_rope_kernel[(sp, triton.cdiv(heads, 8))](
+        q,
+        k,
+        *rope,
+        src,
+        inverse,
+        qo,
+        ko,
+        frame_k,
+        sp,
+        sp + suffix,
+        heads,
+        dim,
+        8,
+        rope[0].dtype == torch.bfloat16,
+        enable_fp_fusion=False,
+    )
+    return qo, ko, frame_k

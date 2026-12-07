@@ -30,11 +30,13 @@ def main():
     p.add_argument(
         "--cases",
         default="lifecycle,full",
-        help="lifecycle,full,full_local,full_url (comma-separated)",
+        help="lifecycle,active_cancel,full,full_local,full_url (comma-separated)",
     )
     p.add_argument("--fixture-port", type=int, default=18991)
     p.add_argument("--oom-reserve-gib", type=int, default=0)
     p.add_argument("--expected-mode", choices=["none", "decode"])
+    p.add_argument("--reference-dir", type=Path,
+                   help="Previous same-mode HTTP downloads for per-request byte alignment")
     p.add_argument(
         "--metadata-dir",
         type=Path,
@@ -105,6 +107,7 @@ def main():
     threading.Thread(target=fixture.serve_forever, daemon=True).start()
     fixture_url = f"http://127.0.0.1:{args.fixture_port}"
     results = []
+    submitted_at = {}
 
     def call(method, path, body=None):
         req = Request(
@@ -129,6 +132,7 @@ def main():
 
     def submit(case, **params):
         job = args.prefix + "_" + case
+        submitted_at[job] = time.monotonic()
         _, response = call(
             "POST", "/v1/videos/restorations", dict(taskId=job, **params)
         )
@@ -167,6 +171,7 @@ def main():
                     status, content = response.status, response.read()
             else:
                 status, content = call("GET", f"/v1/videos/{job}/content")
+            value["submit_to_download_seconds"] = time.monotonic() - submitted_at[job]
             passed &= status == 200
             if status == 200:
                 (root / f"{case}.mp4").write_bytes(content)
@@ -213,6 +218,10 @@ def main():
                 value["media"] = media
                 digest = hashlib.sha256(content).hexdigest()
                 value["download_sha256"] = digest
+                if args.reference_dir:
+                    expected = args.reference_dir / f"{case}.mp4"
+                    value["reference_sha256"] = hashlib.sha256(expected.read_bytes()).hexdigest()
+                    passed &= digest == value["reference_sha256"]
                 if value.get("file_path"):
                     passed &= (
                         digest
@@ -311,6 +320,27 @@ def main():
                 job=value,
             )
         selected = set(args.cases.split(","))
+        if "active_cancel" in selected:
+            running = submit("active_cancel", video_input_path=str(original),
+                             target_size="576x1024", max_frames=62)
+            deadline = time.monotonic() + 180
+            while time.monotonic() < deadline:
+                _, progress = call("GET", f"/v1/videos/{running}/progress")
+                # The shared HTTP endpoint reports status and percent. Wan21
+                # advances above 1% only after at least one DiT step completes.
+                if progress.get("status") == "running" and 1 < progress.get("progress", 0) < 95:
+                    save("active_cancel_before_delete", True, progress=progress)
+                    break
+                if progress.get("status") in ("completed", "failed"):
+                    raise RuntimeError(f"Tiled request ended before active cancellation: {progress}")
+                time.sleep(0.25)
+            else:
+                raise TimeoutError("Tiled request never reported a completed denoising step")
+            status, response = call("DELETE", f"/v1/videos/{running}")
+            save("active_cancel_response",
+                 status == 200 and isinstance(response, dict) and response.get("status") == "failed"
+                 and not (args.metadata_dir / f"{running}.mp4").exists(), response=response)
+            finished("active_cancel", running, False)
         if selected & {"full", "full_local", "full_url"}:
             for case, params in (
                 ("full_local", dict(video_input_path=str(original))),

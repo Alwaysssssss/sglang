@@ -67,7 +67,9 @@ class SharedWeightsTests(unittest.TestCase):
         self.check_processes(True)
 
     def check_processes(self, pin):
-        with tempfile.TemporaryDirectory() as directory:
+        # CUDA registers these shared mappings in place. A container's
+        # default temporary directory is commonly backed by overlayfs.
+        with tempfile.TemporaryDirectory(dir="/dev/shm" if pin else None) as directory:
             ctx = mp.get_context('spawn')
             ready, finish = ctx.Queue(), ctx.Event()
             value = shared.share_cpu_tensor(torch.arange(262144, dtype=torch.float32), directory,
@@ -105,7 +107,7 @@ class SharedWeightsTests(unittest.TestCase):
 
     @unittest.skipUnless(torch.cuda.is_available(), 'CUDA required')
     def test_async_copy_keeps_external_registration_alive(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir="/dev/shm") as directory:
             expected = torch.arange(262144, dtype=torch.float32)
             value = shared.share_cpu_tensor(expected, directory, pin_memory=True, device='cuda:0')
             self.assertTrue(value.is_pinned())
@@ -121,7 +123,7 @@ class SharedWeightsTests(unittest.TestCase):
     @unittest.skipUnless(torch.cuda.is_available(), 'CUDA required')
     def test_manager_updates_detach_without_changing_other_owner(self):
         from scripts.videoedit_benchmark.test_overlap_pipeline import Model, offload
-        with tempfile.TemporaryDirectory() as directory, \
+        with tempfile.TemporaryDirectory(dir="/dev/shm") as directory, \
              patch.dict(sys.modules, {MODULE: shared}), \
              patch.dict(os.environ, SGLANG_VIDEOEDIT_SHARED_CPU_DIR=directory,
                         SGLANG_VIDEOEDIT_OFFLOAD_PINNED_MB='0',

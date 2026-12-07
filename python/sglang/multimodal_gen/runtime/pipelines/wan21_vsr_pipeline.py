@@ -153,7 +153,7 @@ class Wan21VSRPipeline(ComposedPipelineBase):
             path,
             partial(check_request_timeout, batch),
             partial(write_videoedit_progress, params.progress_path),
-            trace_enabled=getattr(self, "trace", None) is not None,
+            trace=getattr(self, "trace", None),
         )
         batch.extra["wan21_state"] = state
         try:
@@ -167,11 +167,15 @@ class Wan21VSRPipeline(ComposedPipelineBase):
                 self.executor.profile_execution(batch, dump_rank=0),
             ):
                 self.executor.execute(self.stages[:1], batch, server_args)
-                for k in range(len(state.plan)):
-                    for group in state.begin_window(k):
-                        state.group_index = group
-                        self.executor.execute(self.stages[1:3], batch, server_args)
-                    self.executor.execute(self.stages[3:7], batch, server_args)
+                if state.offline_group_size:
+                    state.execute_grouped(lambda lo, hi: self.executor.execute(
+                        self.stages[lo:hi], batch, server_args))
+                else:
+                    for k in range(len(state.plan)):
+                        for group in state.begin_window(k):
+                            state.group_index = group
+                            self.executor.execute(self.stages[1:3], batch, server_args)
+                        self.executor.execute(self.stages[3:7], batch, server_args)
                 self.executor.execute(self.stages[7:], batch, server_args)
             return OutputBatch(
                 output_file_paths=[str(path.resolve())],

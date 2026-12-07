@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1624" height="989" viewBox="0 0 1624 989" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">DiT 输入端 · Token refiner 与 AdaLN 调制</title><desc id="desc">D=5376，M 是本步不同时间值的个数。静态语义可复用，目标行时间随去噪步变化。</desc><defs><marker id="red" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#ae3b35" stroke-width="1.8"/></marker><marker id="blue" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#185d98" stroke-width="1.8"/></marker><marker id="ink" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#435465" stroke-width="1.8"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="32" text-anchor="start" font-size="33" fill="#232d38"><tspan x="32" y="51.01">DiT 输入端 · Token refiner 与 AdaLN 调制</tspan></text>
+<text x="32" text-anchor="start" font-size="18" fill="#475a6b"><tspan x="32" y="89.46">D=5376，M 是本步不同时间值的个数。静态语义可复用，目标行时间随去噪步变化。</tspan></text>
+<text x="32" text-anchor="start" font-size="15" fill="#185d98"><tspan x="32" y="128.55">蓝框：输入或输出</tspan></text>
+<text x="187" text-anchor="start" font-size="15" fill="#885000"><tspan x="187" y="128.55">橙框：汇合或更新</tspan></text>
+<text x="342" text-anchor="start" font-size="15" fill="#ae3b35"><tspan x="342" y="128.55">红线：旁路或残差</tspan></text>
+<text x="497" text-anchor="start" font-size="15" fill="#185d98"><tspan x="497" y="128.55">蓝虚线：条件或另一路径</tspan></text>
+<rect x="32" y="164" width="417" height="661" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="50" text-anchor="start" font-size="22" fill="#185d98"><tspan x="50" y="197.34">语义投影与 refiner ×2</tspan></text>
+<text x="50" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="50" y="226.55">每块的注意力不使用 RoPE 或 AdaLN</tspan></text>
+<path d="M240.5 297.21 L240.5 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M240.5 377.21 L240.5 411.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M240.5 457.21 L240.5 491.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M240.5 537.21 L240.5 571.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M240.5 617.21 L240.5 651.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M240.5 697.46 L240.5 731.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M351.36 354 L405.33 354 L405.33 507 L362.46 507" fill="none" stroke="#ae3b35" stroke-width="1.8" marker-end="url(#red)"/>
+<path d="M362.23 522 L383.67 522 L383.67 674 L334 674" fill="none" stroke="#ae3b35" stroke-width="1.8" marker-end="url(#red)"/>
+<rect x="127" y="252" width="227" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="240.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="240.5" y="280.37">Qwen 状态 [L,5120]</tspan></text>
+<rect x="130" y="332" width="221" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="240.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="240.5" y="360.37">Linear → [L,5376]</tspan></text>
+<rect x="123.5" y="412" width="234" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="240.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="240.5" y="440.37">RMSNorm → 自注意力</tspan></text>
+<rect x="119" y="492" width="243" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="240.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="240.5" y="520.37">residual + attention</tspan></text>
+<rect x="119" y="572" width="243" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="240.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="240.5" y="600.37">RMSNorm → 门控 MLP</tspan></text>
+<rect x="147.5" y="652" width="186" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="240.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="240.5" y="680.37">residual + MLP</tspan></text>
+<rect x="54" y="732" width="373" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="240.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="240.5" y="760.74">两块后 final RMSNorm</tspan><tspan x="240.5" y="781.99">refined_prompt_embeds [L,5376]</tspan></text>
+<rect x="473" y="164" width="372" height="785" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="491" text-anchor="start" font-size="22" fill="#185d98"><tspan x="491" y="197.34">时间嵌入 · FP32</tspan></text>
+<text x="491" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="491" y="226.55">MiniMaxH3TimeEmbedder.forward</tspan></text>
+<path d="M659 319.46 L659 353.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M659 421.38 L659 455.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M659 501.21 L659 535.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M659 581.21 L659 615.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M659 661.21 L659 695.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M659 741.21 L659 775.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M659 821.46 L659 855.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="510.5" y="252" width="297" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="659" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="659" y="280.74">t_v=1−σ_v，t_a=1−σ_a</tspan><tspan x="659" y="301.99">视觉参考 τ_v，音频参考 τ_a</tspan></text>
+<rect x="519" y="354" width="280" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="659" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="659" y="382.74">对启用的时间值去重</tspan><tspan x="659" y="403.99">unique_t[M] + 每行逆索引</tspan></text>
+<rect x="495" y="456" width="328" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="659" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="659" y="484.37">outer(t, inv_freq) → [M,128]</tspan></text>
+<rect x="506" y="536" width="306" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="659" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="659" y="564.37">concat(cos, sin) → [M,256]</tspan></text>
+<rect x="548.5" y="616" width="221" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="659" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="659" y="644.37">Linear 256 → 5376</tspan></text>
+<rect x="586.5" y="696" width="145" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="659" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="659" y="724.37">SiLU</tspan></text>
+<rect x="543" y="776" width="232" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="659" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="659" y="804.37">Linear 5376 → 2688</tspan></text>
+<rect x="516" y="856" width="286" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="659" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="659" y="884.74">t_embed[M,2688] → SiLU</tspan><tspan x="659" y="905.99">供各个 block 的 AdaLN 投影</tspan></text>
+<rect x="869" y="164" width="723" height="545" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="887" text-anchor="start" font-size="22" fill="#185d98"><tspan x="887" y="197.34">逐块索引调制参数</tspan></text>
+<text x="887" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="887" y="226.55">每个主块有自己的投影；最终层使用另一个投影</tspan></text>
+<path d="M1151 297.46 L1151 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1065.5 399.46 L1065.5 444.61" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1158.25 490.39 L1158.25 535.84" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1336.75 501.46 L1336.75 535.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1151.25 603.39 L1151.25 637.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1330 603.39 L1330 637.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1270.5 297.46 L1270.5 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="1108.5" y="252" width="212" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1214.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1214.5" y="280.37">调制输入 [M,2688]</tspan></text>
+<rect x="937.5" y="332" width="256" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1065.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1065.5" y="360.74">Linear → 96768</tspan><tspan x="1065.5" y="381.99">3 种模态 × 6 组 × 5376</tspan></text>
+<rect x="891" y="445" width="349" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1065.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1065.5" y="473.37">reshape [3M,32256] → chunk(6)</tspan></text>
+<rect x="1267" y="434" width="303" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1418.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1418.5" y="462.74">row_index = 3×time_index</tspan><tspan x="1418.5" y="483.99">+ clamp_min(token_tag,0)</tspan></text>
+<rect x="1076.5" y="536" width="330" height="67" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="1241.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1241.5" y="564.74">为每行取 attention 与 MLP 的</tspan><tspan x="1241.5" y="585.99">shift、scale、gate，各宽 5376</tspan></text>
+<rect x="919" y="638" width="307" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1072.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1072.5" y="666.37">norm(x) × (1+scale) + shift</tspan></text>
+<rect x="1253.5" y="638" width="314" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1410.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1410.5" y="666.37">残差加法：x + gate × 分支输出</tspan></text>
+<rect x="1220.5" y="332" width="288" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1364.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1364.5" y="360.74">最终层单独 Linear → 10752</tspan><tspan x="1364.5" y="381.99">只需 shift 与 scale</tspan></text>
+</svg>

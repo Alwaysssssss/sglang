@@ -589,7 +589,9 @@ class LQReader:
     testing on HQ clips."""
 
     def __init__(self, path, max_frames=None, synthetic_scale=None, lookback=16):
-        self.meta = fill_color_tags(probe_video(str(path)))
+        frame_limit = max_frames if os.getenv("SGLANG_WAN21_VSR_MEDIA_OPT") == "1" else None
+        self.meta = fill_color_tags(probe_video(str(path), frame_limit=frame_limit)
+                                    if frame_limit else probe_video(str(path)))
         # pad_tail: nb_frames can count samples an edit list hides; the few missing tail
         # frames are repeated while reading and not written (see `decoded`)
         self.reader = SequentialReader(self.meta, lookback=lookback, pad_tail=8)
@@ -733,6 +735,15 @@ def _mem_mod(device):
 # Engine: models loaded once, then any number of videos
 # ──────────────────────────────────────────────────────────────────────────────
 
+def _offload_vae_cache(policy, vae):
+    if policy == "auto":
+        mem = _mem_mod(vae.device)
+        total = mem.get_device_properties(vae.device).total_memory / 2**30 if mem else 0
+        policy = "cpu" if mem and total < OFFLOAD_AUTO_BELOW_GIB else "none"
+        print(f"[Infer] --vae_cache_offload auto -> {policy}")
+    return policy == "cpu"
+
+
 class Engine:
     """Models on `device`, then any number of videos. Pipeline parallel (--parallel pp):
     `pp_devices` = the GPUs the DiT blocks are split over (wan21/pipeline_parallel.py); the
@@ -743,6 +754,14 @@ class Engine:
         from transformers import AutoTokenizer, CLIPImageProcessor, CLIPVisionModel, UMT5EncoderModel
 
         self.args, self.device = args, device
+        self.vae_device = device
+        secondary = os.getenv("SGLANG_WAN21_VSR_VAE_DEVICE")
+        if secondary is not None:
+            index = int(secondary)
+            if (args.vae_stream_tiling != "decode" or pp_devices or shared is not None
+                    or not 0 <= index < torch.cuda.device_count() or index == device.index):
+                raise ValueError("VAE_DEVICE requires a separate visible GPU and tiled decode")
+            self.vae_device = torch.device("cuda", index)
         self.dtype = dtype = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float32}[args.dtype]
         mem = _mem_mod(device)
         self.pp = shared.pp if shared is not None else None
@@ -752,22 +771,39 @@ class Engine:
             self.empty_prompt_embeds = (None if shared.empty_prompt_embeds is None
                                         else shared.empty_prompt_embeds.to(device))
         else:
-            tokenizer = AutoTokenizer.from_pretrained(args.model_path, subfolder="tokenizer")
-            text_encoder = UMT5EncoderModel.from_pretrained(args.model_path, subfolder="text_encoder",
-                                                            torch_dtype=dtype).to(device).eval()
-            self.prompt_embeds = encode_prompt(tokenizer, text_encoder, args.prompt, args.max_sequence_length,
-                                               device, dtype)
-            self.empty_prompt_embeds = encode_prompt(tokenizer, text_encoder, "", args.max_sequence_length,
-                                                     device, dtype) if args.guidance_scale != 1.0 else None
-            del text_encoder
+            def generate_prompts():
+                tokenizer = AutoTokenizer.from_pretrained(args.model_path, subfolder="tokenizer")
+                encoder = UMT5EncoderModel.from_pretrained(
+                    args.model_path, subfolder="text_encoder", torch_dtype=dtype
+                ).to(device).eval()
+                positive = encode_prompt(tokenizer, encoder, args.prompt, args.max_sequence_length, device, dtype)
+                empty = (encode_prompt(tokenizer, encoder, "", args.max_sequence_length, device, dtype)
+                         if args.guidance_scale != 1.0 else None)
+                return positive, empty
+
+            started = time.monotonic()
+            cache = os.getenv("SGLANG_WAN21_VSR_STARTUP_CACHE")
+            if cache:
+                from .startup_cache import load_prompts
+
+                self.prompt_embeds, self.empty_prompt_embeds = load_prompts(
+                    cache, args, device, dtype, generate_prompts)
+            else:
+                self.prompt_embeds, self.empty_prompt_embeds = generate_prompts()
+            print(f"[Wan21VSR] prompt ready in {time.monotonic() - started:.3f}s", flush=True)
         if mem:
             mem.empty_cache()
         self.vae = AutoencoderKLWan.from_pretrained(args.model_path, subfolder="vae",
-                                                    torch_dtype=dtype).to(device).eval()
+                                                    torch_dtype=dtype).to(self.vae_device).eval()
+        if args.vae_stream_tiling == "decode" and os.getenv("SGLANG_WAN21_VSR_VAE_EXPERIMENT"):
+            from .vae_experiments import configure_vae_experiments
+
+            configure_vae_experiments(self.vae)
         if args.vae_tiling:
             self.vae.enable_tiling()
         self.image_encoder = CLIPVisionModel.from_pretrained(args.model_path, subfolder="image_encoder",
-                                                             torch_dtype=torch.float32).to(device).eval()
+                                                             torch_dtype=torch.float32).to(self.vae_device).eval()
+        self._active_vae_device = self.vae_device
         self.image_processor = CLIPImageProcessor.from_pretrained(args.model_path, subfolder="image_processor")
         if pp_devices or shared is not None:
             # pipeline parallel: load CLIP's kernels while the card is still empty -- loaded lazily
@@ -781,7 +817,15 @@ class Engine:
             self.vae_cache_offload = shared.vae_cache_offload
             self.buckets = shared.buckets
         else:
-            transformer = load_transformer(args, dtype, device)
+            started = time.monotonic()
+            if cache and args.lora_dir and not args.transformer_path:
+                from .startup_cache import load_merged
+
+                transformer = load_merged(cache, args, dtype, device, WanTransformer3DModel,
+                                          lambda: load_transformer(args, dtype, device))
+            else:
+                transformer = load_transformer(args, dtype, device)
+            print(f"[Wan21VSR] merged transformer ready in {time.monotonic() - started:.3f}s", flush=True)
             if args.fp8_linears:
                 from sglang.multimodal_gen.runtime.wan21_vsr.speedup import enable_fp8
                 print(f"[Infer] FP8 (torchao tensorwise) on {enable_fp8(transformer)} block linears")
@@ -800,12 +844,7 @@ class Engine:
                         tensor.data = tensor.data.to(device)
             elif not pp_devices:
                 transformer.to(device)
-            cache_off = args.vae_cache_offload
-            if cache_off == "auto":
-                total = mem.get_device_properties(device).total_memory / 2 ** 30 if mem else 0
-                cache_off = "cpu" if mem and total < OFFLOAD_AUTO_BELOW_GIB else "none"
-                print(f"[Infer] --vae_cache_offload auto -> {cache_off}")
-            self.vae_cache_offload = cache_off == "cpu"
+            self.vae_cache_offload = _offload_vae_cache(args.vae_cache_offload, self.vae)
             self.transformer = transformer.eval()
             self.dit = self.transformer   # what the sampler calls (CFG wrapper below)
             sparse_cfg = SparseConfig.from_args(args)
@@ -886,6 +925,18 @@ class Engine:
             from sglang.multimodal_gen.runtime.wan21_vsr.pipeline_parallel import HomeLock
             with HomeLock(self.pp, device):
                 self.warmup()
+
+    def place_vae_and_clip(self, device):
+        """Select the request's device while the worker holds its request lock."""
+        if self._active_vae_device == device:
+            return
+        # A partial move (for example an OOM halfway through CLIP) must retry
+        # both full modules on the next request, including a switch back.
+        self._active_vae_device = None
+        self.vae.to(device)
+        self.image_encoder.to(device)
+        self.vae_cache_offload = _offload_vae_cache(self.args.vae_cache_offload, self.vae)
+        self._active_vae_device = device
 
     def home_released(self):
         """Context: give up the home card's lock (pipeline parallel) around a host-side wait."""

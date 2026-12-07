@@ -100,6 +100,56 @@ class Trace:
 def install(module, directory=None):
     directory = directory or os.environ.get("VSR21_TRACE_DIR")
     if not directory:
+        capture = os.environ.get("VSR21_BENCHMARK_CAPTURE_DIR")
+        if capture:
+            class CaptureWriter(module.VideoWriterFfmpeg):
+                def __init__(self, *args, **kwargs):
+                    self.capture_dir = (Path(capture) / "active").resolve(strict=True)
+                    self.rgb_file = self.capture_dir / "rgb.bin"
+                    self.rgb_file.touch(exist_ok=False)
+                    super().__init__(*args, **kwargs)
+
+                def write(self, frame):
+                    if frame.dtype != np.uint8 or frame.shape != (self.height, self.width, 3):
+                        raise ValueError("Candidate timing capture requires HWC RGB24")
+                    super().write(frame)
+                    with self.rgb_file.open("ab") as stream:
+                        stream.write(memoryview(np.ascontiguousarray(frame)))
+
+                def close(self):
+                    if self._proc is None:
+                        return
+                    super().close()
+                    (self.capture_dir / "closed.json").write_text(json.dumps({
+                        "frames": self.frames_written, "shape": [self.height, self.width, 3]
+                    }))
+
+            module.VideoWriterFfmpeg = CaptureWriter
+            return None
+        quality = os.environ.get("VSR21_BENCHMARK_RGB_QUALITY")
+        if quality:
+            report = Path(quality)
+            data = json.loads(report.read_text())
+            expected = [row["candidate_sha256"] for row in data["trace"]["rgb_frames"]]
+
+            class CheckedWriter(module.VideoWriterFfmpeg):
+                def write(self, frame):
+                    index = self.frames_written
+                    actual = hashlib.sha256(np.ascontiguousarray(frame)).hexdigest()
+                    if index >= len(expected) or expected[index] != actual:
+                        raise ValueError(f"Pre-encode RGB differs from approved light result at frame {index}")
+                    super().write(frame)
+
+                def close(self):
+                    if self._proc is None:
+                        return
+                    super().close()
+                    if self.frames_written != len(expected):
+                        raise ValueError(f"Pre-encode RGB frame count differs: {self.frames_written}")
+                    with (report.parent / "light-rgb-checks.jsonl").open("a") as stream:
+                        stream.write(json.dumps({"frames": self.frames_written}) + "\n")
+
+            module.VideoWriterFfmpeg = CheckedWriter
         return None
     trace = Trace(directory)
     for name in (
@@ -145,4 +195,7 @@ def install(module, directory=None):
         trace.emit("rgb", frame)
 
     module.VideoWriterFfmpeg.write = write
+    # Legacy pipeline images provide RequestState only a boolean trace flag.
+    # Expose the same sink used by this module's instrumented forward.
+    module._wan21_alignment_trace = trace
     return trace

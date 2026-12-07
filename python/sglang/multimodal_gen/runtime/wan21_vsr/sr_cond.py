@@ -168,6 +168,8 @@ needs its mid/long-term memory for that; here the LQ bounds the drift, so a
 short prefix is the trade we take.
 """
 
+import os
+
 import torch
 import torch.nn.functional as F
 
@@ -240,7 +242,13 @@ def build_condition_latents(prefix_latents, lq_latents, n_prefix_lat):
     return y
 
 
-def build_model_input(noisy_latents, mask, y_latents):
+def build_model_input(noisy_latents, mask, y_latents, *, previous_input=None):
+    """Pack a step, optionally refreshing the previous step of the same window."""
+    if previous_input is not None:
+        # The prefix mask and conditioning latents stay fixed for this window.
+        # copy_ converts FP32 bridge values directly into the packed DiT dtype.
+        previous_input[:, :noisy_latents.shape[1]].copy_(noisy_latents)
+        return previous_input
     return torch.cat([noisy_latents, mask, y_latents], dim=1)
 
 
@@ -321,7 +329,7 @@ def parse_step_bs(spec):
 SAMPLERS = ("euler", "renoise")
 
 
-def bridge_step(latents, v, b, b_next, sigma0, sampler="euler", lq_latents=None, generator=None):
+def bridge_step(latents, v, b, b_next, sigma0, sampler="euler", lq_latents=None, generator=None, *, fused=False):
     """One sampler step on the bridge from b to b_next (float32 out).
 
     euler   : x + v * sigma0 * (b_next - b) -- the ODE step every multi-step model uses.
@@ -333,6 +341,13 @@ def bridge_step(latents, v, b, b_next, sigma0, sampler="euler", lq_latents=None,
     At b_next = 0 both return x0.
     """
     if sampler == "euler":
+        if (fused and not torch.is_grad_enabled() and latents.is_cuda
+                and latents.is_contiguous() and latents.ndim == 5 and latents.numel()
+                and latents.dtype == torch.float32 and v.shape == latents.shape
+                and v.device == latents.device and v.dtype in (torch.bfloat16, torch.float32)):
+            from .framewise_kernel import euler_step
+
+            return euler_step(latents, v, sigma0 * (b_next - b))
         return latents + v.float() * (sigma0 * (b_next - b))
     if sampler != "renoise":
         raise ValueError(f"unknown sampler {sampler!r} (choices: {SAMPLERS})")
@@ -437,6 +452,14 @@ def encode_clip_frame(image_encoder, image_processor, frame_bchw, device, dtype)
         for f in frame_bchw
     ]
     inputs = image_processor(images=images, return_tensors="pt").to(device)
+    if os.environ.get("SGLANG_WAN21_VSR_CLIP_EARLY_EXIT") == "1" and not image_encoder.training:
+        vision = image_encoder.vision_model
+        hidden = vision.pre_layrnorm(vision.embeddings(inputs.pixel_values))
+        for layer in vision.encoder.layers[:-1]:
+            hidden = layer(hidden, None, None, output_attentions=vision.config.output_attentions)[0]
+        image = hidden.to(dtype=dtype, device=device)
+        image_encoder.vsr_early_exit_calls = getattr(image_encoder, "vsr_early_exit_calls", 0) + 1
+        return image
     out = image_encoder(**inputs, output_hidden_states=True)
     return out.hidden_states[-2].to(dtype=dtype, device=device)
 

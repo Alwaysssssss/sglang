@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2900" height="1033" viewBox="0 0 2900 1033" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">FL2VA / Ref2VA · 条件编码与时间锚点</title><desc id="desc">三条路径共享编码器。关键帧绑定目标时间轴，参考视频和参考音频拥有各自的条件区间。</desc><defs><marker id="red" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#ae3b35" stroke-width="1.8"/></marker><marker id="blue" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#185d98" stroke-width="1.8"/></marker><marker id="ink" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#435465" stroke-width="1.8"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="32" text-anchor="start" font-size="33" fill="#232d38"><tspan x="32" y="51.01">FL2VA / Ref2VA · 条件编码与时间锚点</tspan></text>
+<text x="32" text-anchor="start" font-size="18" fill="#475a6b"><tspan x="32" y="89.46">三条路径共享编码器。关键帧绑定目标时间轴，参考视频和参考音频拥有各自的条件区间。</tspan></text>
+<text x="32" text-anchor="start" font-size="15" fill="#185d98"><tspan x="32" y="128.55">蓝框：输入或输出</tspan></text>
+<text x="187" text-anchor="start" font-size="15" fill="#885000"><tspan x="187" y="128.55">橙框：汇合或更新</tspan></text>
+<text x="342" text-anchor="start" font-size="15" fill="#ae3b35"><tspan x="342" y="128.55">红线：旁路或残差</tspan></text>
+<text x="497" text-anchor="start" font-size="15" fill="#185d98"><tspan x="497" y="128.55">蓝虚线：条件或另一路径</tspan></text>
+<rect x="32" y="164" width="651" height="829" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="50" text-anchor="start" font-size="22" fill="#185d98"><tspan x="50" y="197.34">FL2VA · 首尾帧</tspan></text>
+<text x="50" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="50" y="226.55">输入签名 [0]、[-1] 或 [0,-1]</tspan></text>
+<path d="M347.5 297.46 L347.5 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M347.5 399.38 L347.5 433.63" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M275 479.4 L275 615.61" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M254.75 683.34 L254.75 921.56" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M416.25 479.46 L416.25 513.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M461.5 581.46 L461.5 626.61" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M477.25 672.39 L477.25 717.84" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M451.5 785.46 L451.5 819.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M395.25 887.39 L395.25 921.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="234" y="252" width="227" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="347.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="347.5" y="280.37">图像与 frame_index</tspan></text>
+<rect x="213.5" y="332" width="268" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="347.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="347.5" y="360.74">冻结画布，尾帧 -1 → F−1</tspan><tspan x="347.5" y="381.99">本例位置 0 或 123</tspan></text>
+<rect x="225" y="434" width="245" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="347.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="347.5" y="462.37">准备同一份画布上的 RGB</tspan></text>
+<rect x="54" y="616" width="271" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="189.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="189.5" y="644.74">Qwen 图像 processor</tspan><tspan x="189.5" y="665.99">按 grid_thw 插入视觉占位</tspan></text>
+<rect x="362.5" y="514" width="198" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="461.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="461.5" y="542.74">视觉 VAE 后验采样</tspan><tspan x="461.5" y="563.99">局部 seed=42</tspan></text>
+<rect x="352" y="627" width="309" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="506.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="506.5" y="655.37">(z−μ)/std → 1×2×2 patch</tspan></text>
+<rect x="338.5" y="718" width="264" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="470.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="470.5" y="746.74">每张增加 24×42=1008 行</tspan><tspan x="470.5" y="767.99">条件行宽 96</tspan></text>
+<rect x="302.5" y="820" width="262" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="433.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="433.5" y="848.74">固定 τ=0.999 的视觉锚点</tspan><tspan x="433.5" y="869.99">端点时标 + 目标空间坐标</tspan></text>
+<rect x="207" y="922" width="281" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="347.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="347.5" y="950.37">语义行与关键帧行供 DiT 读取</tspan></text>
+<rect x="707" y="164" width="958" height="545" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="725" text-anchor="start" font-size="22" fill="#185d98"><tspan x="725" y="197.34">Ref2VA · 视频有两条视觉路径</tspan></text>
+<text x="725" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="725" y="226.55">先变换 RGB，再分送 Qwen 与 VAE</tspan></text>
+<path d="M1304 297.46 L1304 342.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1125.15 365 L922.5 365 L922.5 433.65" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M922.5 501.38 L922.5 535.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1235.5 388.39 L1235.5 433.84" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1235.5 501.38 L1235.5 535.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1306.75 581.46 L1306.75 615.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1425.25 297.46 L1425.25 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1510.5 399.12 L1510.5 535.54" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1440.5 581.46 L1440.5 615.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="1262.5" y="252" width="212" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1368.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1368.5" y="280.37">参考视频 + prompt</tspan></text>
+<rect x="1125.5" y="343" width="220" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1235.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1235.5" y="371.37">解码并变换到 24 fps</tspan></text>
+<rect x="778" y="434" width="289" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="922.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="922.5" y="462.74">每 12 帧取一帧 → 2 fps</tspan><tspan x="922.5" y="483.99">时间 patch=2，求组内时间戳</tspan></text>
+<rect x="729" y="536" width="355" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="906.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="906.5" y="564.37">Qwen：视觉块 + 时间标签 + prompt</tspan></text>
+<rect x="1109.5" y="434" width="252" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1235.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1235.5" y="462.74">连续帧送视觉 VAE</tspan><tspan x="1235.5" y="483.99">17 帧窗口，采样后标准化</tspan></text>
+<rect x="1111.5" y="536" width="248" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1235.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1235.5" y="564.37">patchify → 参考视觉行</tspan></text>
+<rect x="1376" y="332" width="259" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1505.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1505.5" y="360.74">探测原声；有声时提取波形</tspan><tspan x="1505.5" y="381.99">静音时参考声音长度为 0</tspan></text>
+<rect x="1386" y="536" width="257" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1514.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1514.5" y="564.37">音频 VAE → 左、右声道行</tspan></text>
+<rect x="1254" y="616" width="241" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1374.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1374.5" y="644.74">打包参考视频块</tspan><tspan x="1374.5" y="665.99">声音行在前，视觉行在后</tspan></text>
+<rect x="1689" y="164" width="1178.5" height="545" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="1707" text-anchor="start" font-size="22" fill="#185d98"><tspan x="1707" y="197.34">Ref2VA · 有序素材与更新掩码</tspan></text>
+<text x="1707" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="1707" y="226.55">示例为视频参考加独立鼓点音频</tspan></text>
+<path d="M2047.25 297.34 L2047.25 365 L2025.27 365" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1868 399.3 L1868 467 L2195.26 467" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2190 297.46 L2190 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2261.75 399.46 L2261.75 433.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2332.75 297.34 L2332.75 365 L2354.16 365" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2407.5 399.46 L2407.5 433.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2725 388.28 L2725 467 L2460.75 467" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2328 501.46 L2328 535.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M2328 603.39 L2328 637.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="2042.5" y="252" width="295" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="2190" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2190" y="280.37">conditions 顺序与各模态编号</tspan></text>
+<rect x="1711" y="332" width="314" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1868" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1868" y="360.74">Qwen 呈现：视频抽帧与音频标签</tspan><tspan x="1868" y="381.99">保留文本或视觉位置的标签</tspan></text>
+<rect x="2052" y="332" width="276" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="2190" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2190" y="360.74">第一块：参考视频声音及画面</tspan><tspan x="2190" y="381.99">二者共享时间起点</tspan></text>
+<rect x="2354.5" y="332" width="223" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="2466" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2466" y="360.74">第二块：独立音频参考</tspan><tspan x="2466" y="381.99">按左右声道分别展平</tspan></text>
+<rect x="2604.5" y="343" width="241" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="2725" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2725" y="371.37">目标声音和目标视频噪声</tspan></text>
+<rect x="2195.5" y="434" width="265" height="67" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="2328" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2328" y="462.74">语义 → 参考块 → 目标声音</tspan><tspan x="2328" y="483.99">→ 目标画面 → padding</tspan></text>
+<rect x="2190" y="536" width="276" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="2328" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2328" y="564.74">按模态构造 update_mask</tspan><tspan x="2328" y="585.99">参考前缀固定，目标后缀可写</tspan></text>
+<rect x="2198.5" y="638" width="259" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="2328" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="2328" y="666.37">每步交还新的目标音视频行</tspan></text>
+</svg>

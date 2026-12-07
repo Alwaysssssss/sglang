@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1469" height="989" viewBox="0 0 1469 989" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">VisualVAE · 36 层三维 ViT 怎样还原视频</title><desc id="desc">沿目标视频行反向追踪到 RGB；ViT 在窗口和空间 tile 内工作，最后按视频的时间契约拼合。</desc><defs><marker id="red" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#ae3b35" stroke-width="1.8"/></marker><marker id="blue" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#185d98" stroke-width="1.8"/></marker><marker id="ink" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#435465" stroke-width="1.8"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="32" text-anchor="start" font-size="33" fill="#232d38"><tspan x="32" y="51.01">VisualVAE · 36 层三维 ViT 怎样还原视频</tspan></text>
+<text x="32" text-anchor="start" font-size="18" fill="#475a6b"><tspan x="32" y="89.46">沿目标视频行反向追踪到 RGB；ViT 在窗口和空间 tile 内工作，最后按视频的时间契约拼合。</tspan></text>
+<text x="32" text-anchor="start" font-size="15" fill="#185d98"><tspan x="32" y="128.55">蓝框：输入或输出</tspan></text>
+<text x="187" text-anchor="start" font-size="15" fill="#885000"><tspan x="187" y="128.55">橙框：汇合或更新</tspan></text>
+<text x="342" text-anchor="start" font-size="15" fill="#ae3b35"><tspan x="342" y="128.55">红线：旁路或残差</tspan></text>
+<text x="497" text-anchor="start" font-size="15" fill="#185d98"><tspan x="497" y="128.55">蓝虚线：条件或另一路径</tspan></text>
+<rect x="32" y="164" width="366" height="727" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="50" text-anchor="start" font-size="22" fill="#185d98"><tspan x="50" y="197.34">目标后缀 → 窗内序列</tspan></text>
+<text x="50" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="50" y="226.55">示例目标 124 帧、768×1344</tspan></text>
+<path d="M215 297.46 L215 331.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M215 399.38 L215 433.63" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M215 479.21 L215 513.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M215 559.46 L215 593.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M215 661.46 L215 695.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M215 763.46 L215 797.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="83" y="252" width="264" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="215" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="215" y="280.37">只取视频目标 [37296,96]</tspan></text>
+<rect x="106" y="332" width="218" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="215" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="215" y="360.74">反排 1×2×2 patch</tspan><tspan x="215" y="381.99">[1,24,37,48,84]</tspan></text>
+<rect x="86.5" y="434" width="257" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="215" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="215" y="462.37">反标准化 z×std + mean</tspan></text>
+<rect x="92" y="514" width="246" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="215" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="215" y="542.37">按 clip 与空间 tile 取块</tspan></text>
+<rect x="54" y="594" width="322" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="215" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="215" y="622.74">post_quant_conv → 展平 THW</tspan><tspan x="215" y="643.99">Linear 24 → 2048</tspan></text>
+<rect x="91" y="696" width="248" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="215" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="215" y="724.74">加 4 个可学习 register</tspan><tspan x="215" y="745.99">追加 1 个全零 token</tspan></text>
+<rect x="61" y="798" width="308" height="67" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="215" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="215" y="826.74">[B,N+5,2048]</tspan><tspan x="215" y="847.99">N 为此 tile 的 latent 网格体积</tspan></text>
+<rect x="422" y="164" width="612.5" height="639" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="440" text-anchor="start" font-size="22" fill="#185d98"><tspan x="440" y="197.34">ViT3D TransformerBlock ×36</tspan></text>
+<text x="440" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="440" y="226.55">非因果注意力；每个头宽 64，其中 48 维旋转</tspan></text>
+<path d="M834 297.21 L834 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M711.75 377.21 L711.75 411.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M718.75 457.49 L718.75 514 L734.68 514" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M853 537.21 L853 571.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M853 617.21 L853 651.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M853 697.21 L853 731.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M859 377.21 L859 411.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M859 457.21 L859 491.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M916.64 274 L982.75 274 L982.75 587 L925.84 587" fill="none" stroke="#ae3b35" stroke-width="1.8" marker-end="url(#red)"/>
+<path d="M925.75 602 L1012.5 602 L1012.5 754 L956.27 754" fill="none" stroke="#ae3b35" stroke-width="1.8" marker-end="url(#red)"/>
+<rect x="751.5" y="252" width="165" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="834" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="834" y="280.37">N+5 个 token</tspan></text>
+<rect x="697.5" y="332" width="273" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="834" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="834" y="360.37">RMSNorm → Q、K、V 投影</tspan></text>
+<rect x="444" y="412" width="282" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="585" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="585" y="440.37">Q/K RMSNorm + 三轴 RoPE</tspan></text>
+<rect x="753.5" y="412" width="211" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="859" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="859" y="440.37">V：32 heads × 64</tspan></text>
+<rect x="735" y="492" width="236" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="853" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="853" y="520.37">双向注意力 → 输出投影</tspan></text>
+<rect x="780.5" y="572" width="145" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="853" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="853" y="600.37">残差加回 x</tspan></text>
+<rect x="711.5" y="652" width="283" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="853" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="853" y="680.37">RMSNorm → 门控 SiLU FFN</tspan></text>
+<rect x="750" y="732" width="206" height="45" stroke="#885000" fill="#fff6e4" stroke-width="1.5"/>
+<text x="853" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="853" y="760.37">与 h 相加 → 下一块</tspan></text>
+<rect x="1058.5" y="164" width="378" height="785" stroke="#185d98" fill="#fbfdff" stroke-width="1.7"/>
+<text x="1076.5" text-anchor="start" font-size="22" fill="#185d98"><tspan x="1076.5" y="197.34">像素 patch 与拼合</tspan></text>
+<text x="1076.5" text-anchor="start" font-size="15" fill="#475a6b"><tspan x="1076.5" y="226.55">每个三维 patch 的体积为 4×16×16 像素位置</tspan></text>
+<path d="M1247.5 297.21 L1247.5 331.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1247.5 377.46 L1247.5 411.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1247.5 479.46 L1247.5 513.68" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1247.5 581.38 L1247.5 615.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1247.5 661.46 L1247.5 695.53" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1247.5 763.38 L1247.5 797.64" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<path d="M1247.5 843.21 L1247.5 877.73" fill="none" stroke="#435465" stroke-width="1.8" marker-end="url(#ink)"/>
+<rect x="1171.5" y="252" width="152" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1247.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1247.5" y="280.37">第 36 块输出</tspan></text>
+<rect x="1151.5" y="332" width="192" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1247.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1247.5" y="360.37">最终 LayerNorm</tspan></text>
+<rect x="1126.5" y="412" width="242" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1247.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1247.5" y="440.74">输出投影 2048 → 3072</tspan><tspan x="1247.5" y="461.99">3×4×16×16</tspan></text>
+<rect x="1144.5" y="514" width="206" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1247.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1247.5" y="542.74">截取前 N 个 patch</tspan><tspan x="1247.5" y="563.99">移除寄存器与零后缀</tspan></text>
+<rect x="1095" y="616" width="305" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1247.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1247.5" y="644.37">unpack → [B,3,4t,16h,16w]</tspan></text>
+<rect x="1148" y="696" width="199" height="67" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1247.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1247.5" y="724.74">处理 clip 的边界帧</tspan><tspan x="1247.5" y="745.99">重叠空间 tile 融合</tspan></text>
+<rect x="1100.5" y="798" width="294" height="45" stroke="#232d38" fill="#ffffff" stroke-width="1.5"/>
+<text x="1247.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1247.5" y="826.37">撤销颜色归一化，裁去补齐像素</tspan></text>
+<rect x="1120" y="878" width="255" height="45" stroke="#185d98" fill="#edf6fc" stroke-width="1.5"/>
+<text x="1247.5" text-anchor="middle" font-size="17" fill="#232d38"><tspan x="1247.5" y="906.37">124 帧 RGB，1344×768</tspan></text>
+</svg>

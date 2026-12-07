@@ -39,6 +39,96 @@ def test_windows_cover_exactly_real_frames(frames):
     assert all(prefix == 2 for _, prefix in plan[1:])
 
 
+@pytest.mark.parametrize(
+    "requested,dual,decode,cancel,expected_forwards",
+    [(False, False, "decode", False, 6), (True, False, "decode", False, 5),
+     (True, True, "decode", False, 6), (True, False, "none", False, 6),
+     (True, False, "decode", True, 5)],
+)
+def test_tail_velocity_reuse(tmp_path, monkeypatch, requested, dual, decode, cancel, expected_forwards):
+    from sglang.multimodal_gen.runtime.wan21_vsr.session import RequestState, WindowState
+
+    monkeypatch.setenv("SGLANG_WAN21_VSR_TAIL_REUSE_V2", str(int(requested)))
+    grid = [1.0, 0.5, 0.25, 0.0]
+    velocity_taps, updates = [], []
+    lq = torch.ones(1, 1, 4, 1, 1)
+
+    def emit(name, value):
+        assert name == "velocity"
+        velocity_taps.append(value.flatten()[0].item())
+
+    def forward(**kwargs):
+        # Emulate the trace installed on the real model's forward.
+        v = torch.full_like(lq, float(dit.call_count))
+        emit("velocity", v)
+        return (v,)
+
+    dit = Mock(side_effect=forward)
+    engine = SimpleNamespace(device="cpu", vae_device="cuda:1" if dual else "cpu", dtype=torch.float32,
+                             dit=dit, steps=[(b, bn, torch.tensor([b])) for b, bn in zip(grid, grid[1:])])
+    state = RequestState(engine, SimpleNamespace(profile=False), tmp_path / "out.mp4",
+                         lambda: None, updates.append, trace=SimpleNamespace(emit=emit))
+    state.sync = time.monotonic
+    state.plan = [(0, 0), (2, 2)]
+    state.args = SimpleNamespace(seed=42, bridge_sigma0=0.6, prefix_in_x=True, prefix_timestep_zero=True,
+                                 n_prefix_latents=2, vae_stream_tiling=decode, sampler="euler")
+
+    def check_cancel():
+        if cancel and updates and updates[-1]["completed_steps"] == 5:
+            raise TimeoutError("cancel before third interval")
+
+    state.check = check_cancel
+    for index, (start, prefix) in enumerate(state.plan):
+        state.window_index = index
+        state.window = w = WindowState(index, start, start + 4, prefix, lq, lq * 7, lq * 0, lq)
+        if index == 1 and cancel:
+            with pytest.raises(TimeoutError, match="before third interval"):
+                state.denoise()
+            assert w.latents is None and state.completed_steps == 5
+            break
+        state.denoise()
+        assert len(w.step_seconds) == 3
+        first = index * 3 + 1
+        velocities = [first, first + 1, first + (1 if index == 1 and expected_forwards == 5 else 2)]
+        assert velocity_taps[-3:] == velocities
+        expected = c.bridge_start(lq, w.noise, 0.6)
+        for (b, bn), v in zip(zip(grid, grid[1:]), velocities):
+            expected = expected + v * (0.6 * (bn - b))
+        expected[:, :, :prefix] = w.y[:, :, :prefix]
+        torch.testing.assert_close(w.latents, expected, rtol=0, atol=1e-6)
+    assert dit.call_count == state.dit_forwards == expected_forwards
+    assert len(velocity_taps) == state.completed_steps == (5 if cancel else 6)
+    assert updates[-1]["completed_steps"] == state.completed_steps
+    assert updates[-1]["total_steps"] == 6
+
+
+def test_legacy_pipeline_trace_argument(tmp_path, monkeypatch):
+    from sglang.multimodal_gen.runtime.wan21_vsr import session
+    from sglang.multimodal_gen.runtime.wan21_vsr.trace import install
+
+    # Use separate classes so hook installation stays local to this test.
+    model = SimpleNamespace(**vars(session.m))
+    for name in ("WanTransformer3DModel", "StreamingVAE", "VideoWriterFfmpeg"):
+        setattr(model, name, type(name, (getattr(model, name),), {}))
+    monkeypatch.setattr(session, "m", model)
+    monkeypatch.delattr(model, "_wan21_alignment_trace", raising=False)
+    engine = SimpleNamespace(device="cpu", vae_device="cpu", steps=[1, 2, 3])
+    inputs = (engine, None, tmp_path / "out.mp4", lambda: None, lambda _: None)
+    state = session.RequestState(*inputs, trace_enabled=True)
+    state.args = SimpleNamespace(vae_stream_tiling="decode", sampler="euler")
+    assert state.trace_enabled and state.tail_reuse_v2_blocked() == "missing_velocity_trace"
+
+    installed = install(model, tmp_path)
+    traced = session.RequestState(*inputs, trace_enabled=True)
+    traced.args = state.args
+    assert traced.trace is installed and traced.tail_reuse_v2_blocked() is None
+    untraced = session.RequestState(*inputs, trace_enabled=False)
+    assert not untraced.trace_enabled and untraced.trace is None
+    explicit = Mock()
+    current = session.RequestState(*inputs, trace=explicit)
+    assert current.trace_enabled and current.trace is explicit
+
+
 def test_sequential_reader_lookback_and_early_eof(monkeypatch):
     from io import BytesIO
     from sglang.multimodal_gen.runtime.wan21_vsr.video_io_ffmpeg import SequentialReader
@@ -337,7 +427,7 @@ def test_pipeline_orchestrates_windows_and_cleans_failure():
         ),
         extra={},
     )
-    state = Mock(plan=[(0, 0), (7, 2)])
+    state = Mock(plan=[(0, 0), (7, 2)], offline_group_size=0)
     state.begin_window.side_effect = [range(2), range(2, 3)]
     with patch(
         "sglang.multimodal_gen.runtime.wan21_vsr.session.RequestState",
@@ -345,7 +435,7 @@ def test_pipeline_orchestrates_windows_and_cleans_failure():
     ) as create_state:
         with pytest.raises(RuntimeError, match="injected OOM"):
             pipeline.forward(batch, None)
-    assert create_state.call_args.kwargs["trace_enabled"] is True
+    assert create_state.call_args.kwargs["trace"] is pipeline.trace
     assert calls == [
         ["prepare"],
         ["read", "encode"],
@@ -480,7 +570,8 @@ def test_http_admission_failures_and_next_request(monkeypatch, tmp_path):
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")
 @pytest.mark.parametrize("prefetch", [1, 2])
-def test_wan21_layerwise_offload_matches_resident_and_recovers(tmp_path, prefetch):
+@pytest.mark.parametrize("split_kv", [False, True])
+def test_wan21_layerwise_offload_matches_resident_and_recovers(tmp_path, prefetch, split_kv, monkeypatch):
     import copy
 
     from sglang.multimodal_gen.runtime.wan21_vsr.session import RequestState
@@ -488,6 +579,8 @@ def test_wan21_layerwise_offload_matches_resident_and_recovers(tmp_path, prefetc
         WanTransformer3DModel,
     )
 
+    monkeypatch.setenv("SGLANG_WAN21_VSR_SPLIT_KV_WEIGHTS", str(int(split_kv)))
+    monkeypatch.setenv("SGLANG_WAN21_VSR_WORKER_TEXT_KV", str(int(split_kv)))
     torch.manual_seed(17)
     resident = WanTransformer3DModel(
         num_attention_heads=2,
@@ -513,6 +606,18 @@ def test_wan21_layerwise_offload_matches_resident_and_recovers(tmp_path, prefetc
     )
     with torch.no_grad():
         expected = resident(**inputs)[0]
+        if split_kv:
+            embedder = resident.condition_embedder
+            inputs.update(
+                encoder_hidden_states=embedder.text_embedder(inputs["encoder_hidden_states"]),
+                encoder_hidden_states_image=embedder.image_embedder(inputs["encoder_hidden_states_image"]),
+                context_projected=True,
+            )
+            alternate = dict(inputs, encoder_hidden_states_image=inputs["encoder_hidden_states_image"] + 1)
+            expected_alternate = resident(**alternate)[0]
+            inputs["fixed_text_context"] = inputs["encoder_hidden_states"]
+            alternate["fixed_text_context"] = inputs["fixed_text_context"]
+            inputs["cross_kv_cache"] = {}
     del resident
     offloaded.configure_layerwise_offload(
         SimpleNamespace(dit_offload_prefetch_size=prefetch, pin_cpu_memory=True)
@@ -548,6 +653,67 @@ def test_wan21_layerwise_offload_matches_resident_and_recovers(tmp_path, prefetc
             state.close()
         torch.testing.assert_close(offloaded(**inputs)[0], expected, rtol=0, atol=0)
         state.close()
+        if split_kv:
+            # A new window owns its K/V, even if the previous one failed mid-forward.
+            for request, result in ((alternate, expected_alternate), (inputs, expected)):
+                kw = dict(request, cross_kv_cache={})
+                manager = offloaded.layerwise_offload_managers[0]
+                h2d = []
+                for _ in range(2):
+                    before = manager.h2d_weight_bytes
+                    torch.testing.assert_close(offloaded(**kw)[0], result, rtol=0, atol=0)
+                    h2d.append(manager.h2d_weight_bytes - before)
+                    state.close()
+                assert h2d[1] < h2d[0]
+            name = "blocks.0.attn2.to_v.weight"
+            original = next(p for n, p in manager.iter_cpu_weights() if n == name)
+            manager.update_cpu_weights({name: torch.zeros_like(original)})
+            text = inputs["encoder_hidden_states"]
+            for prompt in (text, text + 0.3, text):
+                kw = dict(inputs, encoder_hidden_states=prompt, fixed_text_context=prompt, cross_kv_cache={})
+                after_refit = offloaded(**kw)[0]
+                state.close()
+                fresh = offloaded(**dict(kw, fixed_text_context=None, cross_kv_cache={}))[0]
+                torch.testing.assert_close(after_refit, fresh, rtol=0, atol=0)
+                assert not torch.equal(after_refit, expected)
+                state.close()
+
+
+@torch.no_grad()
+def test_wan21_fixed_prompt_cache_invalidates_on_edits_and_casts():
+    from sglang.multimodal_gen.runtime.wan21_vsr.transformer_wan import WanTransformer3DModel
+
+    model = WanTransformer3DModel(
+        num_attention_heads=2, attention_head_dim=16, in_channels=36, out_channels=16,
+        text_dim=16, image_dim=16, added_kv_proj_dim=32, freq_dim=16, ffn_dim=64, num_layers=1,
+    ).eval()
+    text = torch.randn(1, 512, 32)
+    context = torch.cat((torch.randn(1, 4, 32), text), 1)
+    initial = model._text_cache(text, context, 1.)
+    assert model._text_cache(text, context, 1.) is initial
+    model.blocks[0].attn2.to_v.weight.add_(1)
+    changed = model._text_cache(text, context, 1.)
+    assert changed is not initial
+    text.add_(1)
+    assert model._text_cache(text, context, 1.) is None
+    context[:, -512:].copy_(text)
+    assert model._text_cache(text, context, 1.) is not changed
+    model.to(torch.float64)
+    assert model._fixed_text_kv is None
+
+
+def test_wan21_text_padding_requires_contiguous_identical_keys_and_values():
+    from sglang.multimodal_gen.runtime.wan21_vsr.transformer_wan import _identical_tail
+
+    key = torch.zeros(2, 5, 3, 8, dtype=torch.bfloat16)
+    value = torch.zeros_like(key)
+    assert _identical_tail(key, value) == 5
+    key[0, 1, 0, 0] = 1
+    value[1, 2, 0, 0] = 1
+    assert _identical_tail(key, value) == 2
+    key[1, 3, 1, 0] = -0.
+    assert _identical_tail(key, value) == 1
+    assert _identical_tail(key[:, :0], value[:, :0]) == 0
 
 
 @pytest.mark.parametrize("cancel_during_upload", [False, True])
@@ -884,3 +1050,15 @@ def test_global_attention_skips_only_backward_indices(monkeypatch):
     assert backward.q_indices is not None and forward.q_indices is None
     assert torch.equal(backward.kv_num_blocks, forward.kv_num_blocks)
     assert torch.equal(backward.kv_indices, forward.kv_indices)
+
+
+def test_light_quality_gate_checks_worst_frame_and_both_strict_boundaries():
+    from sglang.multimodal_gen.runtime.wan21_vsr.compare import frame_budget
+
+    rows = [dict(frame=0, ssim_rgb=0.985, max_error=4)]
+    assert frame_budget(rows, 1)["passed"]
+    rows.extend([dict(frame=1, ssim_rgb=0.9999, max_error=5),
+                 dict(frame=2, ssim_rgb=0.98499, max_error=1)])
+    assert frame_budget(rows, 3)["failed_frames"] == [1, 2]
+    assert not frame_budget(rows[:1], 2)["passed"]
+    assert not frame_budget([], 0)["passed"]

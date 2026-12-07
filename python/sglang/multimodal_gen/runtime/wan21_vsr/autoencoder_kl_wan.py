@@ -131,6 +131,53 @@ class DupUp3D(nn.Module):
         return x
 
 
+class TerminalHistory(list):
+    """Last group of a causal tile: old entries are read, new entries have no consumer."""
+
+
+def _next_history(x, cache, idx):
+    if isinstance(cache, TerminalHistory):
+        return None
+    tail = x[:, :, -CACHE_T:, :, :].clone()
+    previous = cache[idx]
+    if tail.shape[2] < 2 and isinstance(previous, torch.Tensor):
+        tail = torch.cat([previous[:, :, -1, :, :].unsqueeze(2).to(tail.device), tail], dim=2)
+    return tail
+
+
+class ReusableHistory(list):
+    """Each slot is private to one causal convolution of this stream or tile."""
+
+    reused_bytes = 0
+    reused_slots = 0
+
+
+def _cached_causal_conv(conv, x, cache, feat_idx):
+    idx = feat_idx[0]
+    previous = cache[idx]
+    # Compute before overwriting: this convolution consumes the old history.
+    # All reads and updates are enqueued on the tile's current compute stream.
+    if (isinstance(cache, ReusableHistory) and isinstance(previous, torch.Tensor)
+            and previous.shape[2] == CACHE_T and previous.device == x.device
+            and previous.dtype == x.dtype and previous.shape[:2] == x.shape[:2]
+            and previous.shape[3:] == x.shape[3:]):
+        output = conv(x, previous)
+        if x.shape[2] == 1:
+            previous[:, :, :1].copy_(previous[:, :, -1:])
+            previous[:, :, -1:].copy_(x)
+        else:
+            previous.copy_(x[:, :, -CACHE_T:])
+        if not torch.compiler.is_compiling():
+            cache.reused_slots += 1
+            cache.reused_bytes += previous.numel() * previous.element_size()
+    else:
+        next_history = _next_history(x, cache, idx)
+        output = conv(x, previous)
+        cache[idx] = next_history
+    feat_idx[0] += 1
+    return output
+
+
 class WanCausalConv3d(nn.Conv3d):
     r"""
     A custom 3D causal convolution layer with feature caching support.
@@ -165,6 +212,7 @@ class WanCausalConv3d(nn.Conv3d):
         # Set up causal padding
         self._padding = (self.padding[2], self.padding[2], self.padding[1], self.padding[1], 2 * self.padding[0], 0)
         self.padding = (0, 0, 0)
+        self.implicit_spatial_padding = False
 
     def forward(self, x, cache_x=None):
         padding = list(self._padding)
@@ -172,7 +220,8 @@ class WanCausalConv3d(nn.Conv3d):
             cache_x = cache_x.to(x.device)
             x = torch.cat([cache_x, x], dim=2)
             padding[4] -= cache_x.shape[2]
-        x = F.pad(x, padding)
+        if not self.implicit_spatial_padding or any(padding):
+            x = F.pad(x, padding)
         return super().forward(x)
 
 
@@ -275,15 +324,11 @@ class WanResample(nn.Module):
                     feat_cache[idx] = "Rep"
                     feat_idx[0] += 1
                 else:
-                    cache_x = x[:, :, -CACHE_T:, :, :].clone()
-                    if cache_x.shape[2] < 2 and feat_cache[idx] is not None and feat_cache[idx] != "Rep":
-                        # cache last frame of last two chunk
-                        cache_x = torch.cat(
-                            [feat_cache[idx][:, :, -1, :, :].unsqueeze(2).to(cache_x.device), cache_x], dim=2
-                        )
-                    if cache_x.shape[2] < 2 and feat_cache[idx] is not None and feat_cache[idx] == "Rep":
-                        cache_x = torch.cat([torch.zeros_like(cache_x).to(cache_x.device), cache_x], dim=2)
-                    if feat_cache[idx] == "Rep":
+                    is_rep = isinstance(feat_cache[idx], str) and feat_cache[idx] == "Rep"
+                    cache_x = _next_history(x, feat_cache, idx)
+                    if cache_x is not None and cache_x.shape[2] < 2 and is_rep:
+                        cache_x = torch.cat([torch.zeros_like(cache_x), cache_x], dim=2)
+                    if is_rep:
                         x = self.time_conv(x)
                     else:
                         x = self.time_conv(x, feat_cache[idx])
@@ -302,10 +347,10 @@ class WanResample(nn.Module):
             if feat_cache is not None:
                 idx = feat_idx[0]
                 if feat_cache[idx] is None:
-                    feat_cache[idx] = x.clone()
+                    feat_cache[idx] = None if isinstance(feat_cache, TerminalHistory) else x.clone()
                     feat_idx[0] += 1
                 else:
-                    cache_x = x[:, :, -1:, :, :].clone()
+                    cache_x = None if isinstance(feat_cache, TerminalHistory) else x[:, :, -1:, :, :].clone()
                     x = self.time_conv(torch.cat([feat_cache[idx][:, :, -1:, :, :], x], 2))
                     feat_cache[idx] = cache_x
                     feat_idx[0] += 1
@@ -352,14 +397,7 @@ class WanResidualBlock(nn.Module):
         x = self.nonlinearity(x)
 
         if feat_cache is not None:
-            idx = feat_idx[0]
-            cache_x = x[:, :, -CACHE_T:, :, :].clone()
-            if cache_x.shape[2] < 2 and feat_cache[idx] is not None:
-                cache_x = torch.cat([feat_cache[idx][:, :, -1, :, :].unsqueeze(2).to(cache_x.device), cache_x], dim=2)
-
-            x = self.conv1(x, feat_cache[idx])
-            feat_cache[idx] = cache_x
-            feat_idx[0] += 1
+            x = _cached_causal_conv(self.conv1, x, feat_cache, feat_idx)
         else:
             x = self.conv1(x)
 
@@ -371,14 +409,7 @@ class WanResidualBlock(nn.Module):
         x = self.dropout(x)
 
         if feat_cache is not None:
-            idx = feat_idx[0]
-            cache_x = x[:, :, -CACHE_T:, :, :].clone()
-            if cache_x.shape[2] < 2 and feat_cache[idx] is not None:
-                cache_x = torch.cat([feat_cache[idx][:, :, -1, :, :].unsqueeze(2).to(cache_x.device), cache_x], dim=2)
-
-            x = self.conv2(x, feat_cache[idx])
-            feat_cache[idx] = cache_x
-            feat_idx[0] += 1
+            x = _cached_causal_conv(self.conv2, x, feat_cache, feat_idx)
         else:
             x = self.conv2(x)
 
@@ -589,14 +620,7 @@ class WanEncoder3d(nn.Module):
 
     def forward(self, x, feat_cache=None, feat_idx=[0]):
         if feat_cache is not None:
-            idx = feat_idx[0]
-            cache_x = x[:, :, -CACHE_T:, :, :].clone()
-            if cache_x.shape[2] < 2 and feat_cache[idx] is not None:
-                # cache last frame of last two chunk
-                cache_x = torch.cat([feat_cache[idx][:, :, -1, :, :].unsqueeze(2).to(cache_x.device), cache_x], dim=2)
-            x = self.conv_in(x, feat_cache[idx])
-            feat_cache[idx] = cache_x
-            feat_idx[0] += 1
+            x = _cached_causal_conv(self.conv_in, x, feat_cache, feat_idx)
         else:
             x = self.conv_in(x)
 
@@ -614,14 +638,7 @@ class WanEncoder3d(nn.Module):
         x = self.norm_out(x)
         x = self.nonlinearity(x)
         if feat_cache is not None:
-            idx = feat_idx[0]
-            cache_x = x[:, :, -CACHE_T:, :, :].clone()
-            if cache_x.shape[2] < 2 and feat_cache[idx] is not None:
-                # cache last frame of last two chunk
-                cache_x = torch.cat([feat_cache[idx][:, :, -1, :, :].unsqueeze(2).to(cache_x.device), cache_x], dim=2)
-            x = self.conv_out(x, feat_cache[idx])
-            feat_cache[idx] = cache_x
-            feat_idx[0] += 1
+            x = _cached_causal_conv(self.conv_out, x, feat_cache, feat_idx)
         else:
             x = self.conv_out(x)
         return x
@@ -878,14 +895,7 @@ class WanDecoder3d(nn.Module):
     def forward(self, x, feat_cache=None, feat_idx=[0], first_chunk=False):
         ## conv1
         if feat_cache is not None:
-            idx = feat_idx[0]
-            cache_x = x[:, :, -CACHE_T:, :, :].clone()
-            if cache_x.shape[2] < 2 and feat_cache[idx] is not None:
-                # cache last frame of last two chunk
-                cache_x = torch.cat([feat_cache[idx][:, :, -1, :, :].unsqueeze(2).to(cache_x.device), cache_x], dim=2)
-            x = self.conv_in(x, feat_cache[idx])
-            feat_cache[idx] = cache_x
-            feat_idx[0] += 1
+            x = _cached_causal_conv(self.conv_in, x, feat_cache, feat_idx)
         else:
             x = self.conv_in(x)
 
@@ -900,14 +910,7 @@ class WanDecoder3d(nn.Module):
         x = self.norm_out(x)
         x = self.nonlinearity(x)
         if feat_cache is not None:
-            idx = feat_idx[0]
-            cache_x = x[:, :, -CACHE_T:, :, :].clone()
-            if cache_x.shape[2] < 2 and feat_cache[idx] is not None:
-                # cache last frame of last two chunk
-                cache_x = torch.cat([feat_cache[idx][:, :, -1, :, :].unsqueeze(2).to(cache_x.device), cache_x], dim=2)
-            x = self.conv_out(x, feat_cache[idx])
-            feat_cache[idx] = cache_x
-            feat_idx[0] += 1
+            x = _cached_causal_conv(self.conv_out, x, feat_cache, feat_idx)
         else:
             x = self.conv_out(x)
         return x

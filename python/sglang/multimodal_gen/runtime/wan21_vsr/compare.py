@@ -1,6 +1,7 @@
 """Strict same-mode trace/RGB/media comparison; nonzero exit on any mismatch."""
 
 import argparse
+import hashlib
 import json
 import math
 import subprocess
@@ -53,7 +54,7 @@ def ssim_rgb(a, b):
     return total / 3
 
 
-def compare_trace(reference, candidate):
+def compare_trace(reference, candidate, *, rgb_hashes=False):
     a, b = records(reference), records(candidate)
     failures = []
     for key in sorted(a.keys() | b.keys()):
@@ -137,12 +138,14 @@ def compare_trace(reference, candidate):
                         ),
                     )
                 )
+                if rgb_hashes:
+                    metrics[-1]["candidate_sha256"] = hashlib.sha256(rb).hexdigest()
             if fa.read(1) or fb.read(1):
                 failures.append(dict(error="Unexpected extra RGB data"))
     elif frames:
         failures.append(dict(error="Candidate has no completed RGB stream"))
     return dict(
-        pass_exact=not failures,
+        pass_exact=not failures and all(row["max_error"] == 0 for row in metrics),
         compared_events=len(a),
         failures=failures,
         rgb_frames=metrics,
@@ -213,6 +216,14 @@ def video_hash(path):
     return [x for x in raw.decode().splitlines() if x and not x.startswith("#")]
 
 
+def rgb_frame_metrics(index, a, b):
+    delta = a.astype(np.float32) - b
+    mse = float(np.mean(delta * delta, dtype=np.float64))
+    return dict(frame=index, mae=float(np.abs(delta).mean(dtype=np.float64)), mse=mse,
+                max_error=float(np.abs(delta).max()), psnr=10 * math.log10(255**2 / mse) if mse else "inf",
+                ssim_rgb=ssim_rgb(a, b) if mse else 1.0)
+
+
 def decoded_rgb_metrics(reference, candidate, shape):
     size = int(np.prod(shape))
     errors, processes = [], []
@@ -254,18 +265,7 @@ def decoded_rgb_metrics(reference, candidate, shape):
                     raise ValueError("Decoded RGB frame count/size mismatch")
                 av = np.frombuffer(a, np.uint8).reshape(shape)
                 bv = np.frombuffer(b, np.uint8).reshape(shape)
-                delta = av.astype(np.float32) - bv
-                mse = float(np.mean(delta * delta, dtype=np.float64))
-                errors.append(
-                    dict(
-                        frame=index,
-                        mae=float(np.abs(delta).mean(dtype=np.float64)),
-                        mse=mse,
-                        max_error=float(np.abs(delta).max()),
-                        psnr=10 * math.log10(255**2 / mse) if mse else "inf",
-                        ssim_rgb=ssim_rgb(av, bv) if mse else 1.0,
-                    )
-                )
+                errors.append(rgb_frame_metrics(index, av, bv))
                 index += 1
             if any(p.wait() != 0 for p in processes):
                 log.seek(0)
@@ -327,6 +327,55 @@ def compare_media(reference, candidate, pixels=False):
     return result
 
 
+def frame_budget(frames, expected_count):
+    """Wan21 lightweight budget, RGB8 on each frame at each delivery boundary."""
+    failed = [r["frame"] for r in frames
+              if not (r["ssim_rgb"] >= 0.985 and r["max_error"] < 5)]
+    return dict(passed=len(frames) == expected_count > 0 and not failed,
+                frames=len(frames), failed_frames=failed,
+                worst_ssim=min((r["ssim_rgb"] for r in frames), default=None),
+                worst_max_error=max((r["max_error"] for r in frames), default=None))
+
+
+def frame_timing(path):
+    cmd = ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_frames",
+           "-show_entries", "stream=time_base:frame=pts,duration,pkt_duration",
+           "-of", "json", str(path)]
+    return json.loads(subprocess.check_output(cmd))
+
+
+def compare_light(reference_dir, candidate_dir, case):
+    """Require both pixel boundaries, identical media structure and identical timestamps."""
+    paths = [Path(p) / f"{case}.mp4" for p in (reference_dir, candidate_dir)]
+    dirs = [Path(p) / "trace" / case for p in (reference_dir, candidate_dir)]
+    trace = compare_trace(*dirs, rgb_hashes=True)
+    media = compare_media(*paths, pixels=True)
+    before, after = [records(p) for p in dirs]
+    rgb = [k for k in before if k[0] == "rgb"]
+    tap_structure = (before.keys() == after.keys() and all(
+        before[k]["shape"] == after[k].get("shape")
+        and before[k]["dtype"] == after[k].get("dtype")
+        for k in rgb))
+    tap_structure &= all("error" not in failure for failure in trace["failures"])
+    tap_structure &= all(not isinstance(v, dict) or v.get("finite", True) for v in after.values())
+    count = media["decoded_frames"]
+    stages = dict(pre_encode=frame_budget(trace["rgb_frames"], count),
+                  delivered=frame_budget(media["rgb_frames"], count))
+    structure = (media["reference"] == media["candidate"] and media["audio_packets_equal"]
+                 and frame_timing(paths[0]) == frame_timing(paths[1]) and tap_structure
+                 and len(rgb) == count)
+    hashes = []
+    for path in paths:
+        digest = hashlib.sha256()
+        with path.open("rb") as f:
+            for block in iter(lambda: f.read(1 << 20), b""):
+                digest.update(block)
+        hashes.append(digest.hexdigest())
+    return dict(passed=structure and all(v["passed"] for v in stages.values()),
+                reference_mp4_sha256=hashes[0], candidate_mp4_sha256=hashes[1],
+                structure_exact=structure, **stages, trace=trace, media=media)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("reference")
@@ -334,7 +383,14 @@ def main():
     p.add_argument("--output", required=True)
     p.add_argument("--media", action="store_true")
     p.add_argument("--media-pixels", action="store_true")
+    p.add_argument("--light-case", metavar="CASE",
+                   help="Compare CASE.mp4 and trace/CASE in two run directories")
     args = p.parse_args()
+    if args.light_case:
+        result = compare_light(args.reference, args.candidate, args.light_case)
+        Path(args.output).write_text(json.dumps(result, indent=2) + "\n")
+        print(json.dumps({k: result[k] for k in ("passed", "structure_exact", "pre_encode", "delivered")}))
+        return int(not result["passed"])
     result = (
         compare_media(args.reference, args.candidate, pixels=args.media_pixels)
         if args.media

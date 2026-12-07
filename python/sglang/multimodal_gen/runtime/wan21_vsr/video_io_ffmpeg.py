@@ -58,7 +58,7 @@ from .control import read_pipe, write_pipe, wait_process, run_process, probe as 
 _HIGH_BIT_MARKERS = ("10le", "10be", "12le", "12be", "14le", "14be", "16le", "16be", "p010")
 
 
-def probe_video(path: str) -> dict:
+def probe_video(path: str, *, frame_limit=None) -> dict:
     """ffprobe metadata for the first video stream.
 
     Ported from ``VideoInfoFfmpeg.get_video_meta_info`` / ``init``, returning the same
@@ -87,7 +87,23 @@ def probe_video(path: str) -> dict:
     try:
         num_frame = int(s["nb_frames"])
     except (KeyError, ValueError):  # mkv / some transcoders omit nb_frames: count, don't guess
-        num_frame = count_packets(path)
+        # A preview needs one extra packet/frame to distinguish a truncated
+        # source (cut its audio) from an exact-length source (copy full audio).
+        num_frame = None
+        if frame_limit is not None and frame_limit > 0:
+            limit = frame_limit + 1
+            result = run_process([
+                "ffprobe", "-v", "error", "-select_streams", "v:0",
+                "-read_intervals", f"%+#{limit}", "-count_frames", "-count_packets",
+                "-show_entries", "stream=nb_read_packets,nb_read_frames", "-of", "json", path,
+            ])
+            if result.returncode == 0:
+                stream = (json.loads(result.stdout).get("streams") or [{}])[0]
+                if all(str(stream.get(k, "")).isdigit() and int(stream[k]) >= limit
+                       for k in ("nb_read_packets", "nb_read_frames")):
+                    num_frame = limit
+        if num_frame is None:
+            num_frame = count_packets(path)
 
     if "bit_rate" in s:
         bit_rate = int(s["bit_rate"])

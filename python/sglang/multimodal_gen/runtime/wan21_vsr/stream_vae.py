@@ -32,7 +32,11 @@ import os
 
 import torch
 
-from sglang.multimodal_gen.runtime.wan21_vsr.autoencoder_kl_wan import DiagonalGaussianDistribution
+from sglang.multimodal_gen.runtime.wan21_vsr.autoencoder_kl_wan import (
+    DiagonalGaussianDistribution,
+    ReusableHistory,
+    TerminalHistory,
+)
 
 
 def _spans(n, tile, stride, align=1):
@@ -85,6 +89,8 @@ class StreamingVAE:
         self._reuse_blend = tile_decode and decode_opt in ("blend", "prefetch")
         self._discard_terminal = offload_cache and decode_opt in ("terminal", "prefetch")
         self._prefetch_decode = tile_decode and offload_cache and decode_opt == "prefetch"
+        self.decode_check = None
+        self.dual_decoder = None
         self._decode_copy_stream = None
         self._pinned = {}   # (cache name, index) -> reusable pinned host buffer
         if vae.config.patch_size is not None:
@@ -108,6 +114,7 @@ class StreamingVAE:
         self._decode_grid_key = None
         self._decode_grid = None
         self._decoder_finished = False
+        self._encoder_finished = False
         self.moved_bytes = 0      # tiled + offload_cache: cache bytes moved tile by tile
         self.frames_encoded = 0   # pixel frames consumed by encode()
         self.latents_decoded = 0  # latents consumed by decode()
@@ -116,6 +123,8 @@ class StreamingVAE:
         caches, n = (self._enc_caches, self._n_enc) if which == "enc" else (self._dec_caches, self._n_dec)
         if key not in caches:
             caches[key] = [None] * n
+            if getattr(self.vae, "vsr_reuse_history", False):
+                caches[key] = ReusableHistory(caches[key])
         return caches[key]
 
     def _all_caches(self):
@@ -170,6 +179,8 @@ class StreamingVAE:
 
     def _tile_done(self, which, key):
         if self.offload_cache:
+            if which == "dec" and key == (0, 0) and getattr(self.vae, "vsr_hot_tile", False):
+                return
             self.moved_bytes += self._move_cache((which, key), self._cache(which, key), True)
 
     def _decode_tile_cache(self, row, col, num_rows, num_cols):
@@ -215,6 +226,10 @@ class StreamingVAE:
         return sum(t.numel() * t.element_size() for _, c in self._all_caches()
                    for t in c if isinstance(t, torch.Tensor))
 
+    def reused_history(self):
+        histories = [c for _, c in self._all_caches() if isinstance(c, ReusableHistory)]
+        return sum(c.reused_slots for c in histories), sum(c.reused_bytes for c in histories)
+
     def _stats(self, like, *, reuse):
         if not reuse:
             return self.mean.to(like.device, like.dtype), self.std.to(like.device, like.dtype)
@@ -224,10 +239,12 @@ class StreamingVAE:
         return self._latent_stats[key]
 
     @torch.no_grad()
-    def encode(self, frames, dtype):
+    def encode(self, frames, dtype, *, final=False):
         """(B, 3, F, H, W) pixels in [-1, 1], the next F frames of the stream ->
         normalized latents (B, 16, F_lat, h, w). The very first call must start with
         frame 0 alone or 4k+1 frames; every later call 4k frames (whole latent groups)."""
+        if self._encoder_finished:
+            raise RuntimeError("reset the encoder before starting a new stream")
         vae = self.vae
         x = frames.to(device=vae.device, dtype=vae.dtype)
         f = x.shape[2]
@@ -240,7 +257,9 @@ class StreamingVAE:
 
         def enc(xt, key):
             cache = self._tile_cache("enc", key) if key is not None else self._cache("enc", None)
-            outs = [vae.encoder(g, feat_cache=cache, feat_idx=[0]) for g in xt]
+            skip_history = final and getattr(vae, "vsr_terminal_history", False)
+            outs = [vae.encoder(g, feat_cache=TerminalHistory(cache) if skip_history and i == len(xt) - 1 else cache,
+                                feat_idx=[0]) for i, g in enumerate(xt)]
             if key is not None:
                 self._tile_done("enc", key)
             if not self.optimize_encode:
@@ -248,6 +267,10 @@ class StreamingVAE:
             # The serving path sends one group at a time. Preserve cat's
             # materialized layout for unusual strides and multi-group inputs.
             encoded = outs[0] if len(outs) == 1 and outs[0].is_contiguous() else torch.cat(outs, dim=2)
+            if getattr(vae, "vsr_mean_only", False):
+                proj = vae.quant_conv
+                channels = proj.out_channels // 2
+                return torch.nn.functional.conv3d(encoded, proj.weight[:channels], proj.bias[:channels])
             # The posterior mode is the first half of the moments. Keep the
             # original quant_conv so its output shape and rounding stay fixed.
             return vae.quant_conv(encoded).chunk(2, dim=1)[0]
@@ -275,6 +298,7 @@ class StreamingVAE:
         else:
             lat = enc(groups, None)
         self.frames_encoded += f
+        self._encoder_finished = final
         mean, std = self._stats(lat, reuse=self.optimize_encode)
         return ((lat - mean) / std).to(dtype)
 
@@ -285,6 +309,27 @@ class StreamingVAE:
         A final call permits discarding recurrent state. Reset before starting a new video."""
         if self._decoder_finished:
             raise RuntimeError("reset the decoder before starting a new stream")
+        if self.dual_decoder is not None:
+            try:
+                decoded = self.dual_decoder.decode(self, latents, final)
+            except BaseException:
+                self.dual_decoder.stop.set()
+                self._decoder_finished = True
+                raise
+            self.latents_decoded += latents.shape[2]
+            self._decoder_finished = final
+            return decoded
+
+        def check():
+            if self.decode_check is not None:
+                try:
+                    self.decode_check()
+                except BaseException:
+                    # Some earlier groups or tiles may already have advanced.
+                    self._decoder_finished = True
+                    raise
+
+        check()
         vae = self.vae
         z = latents.to(device=vae.device, dtype=vae.dtype)
         mean, std = self._stats(z, reuse=self.tile_decode and max(z.shape[-2:]) * 8 > self.tile)
@@ -296,8 +341,11 @@ class StreamingVAE:
         first0 = self.latents_decoded == 0
         if not tiled:
             cache = self._cache("dec", None)
-            outs = [vae.decoder(x[:, :, i:i + 1], feat_cache=cache, feat_idx=[0],
-                                first_chunk=first0 and i == 0).float() for i in range(n)]
+            outs = []
+            for i in range(n):
+                check()
+                outs.append(vae.decoder(x[:, :, i:i + 1], feat_cache=cache, feat_idx=[0],
+                                        first_chunk=first0 and i == 0).float())
             self.latents_decoded += n
             return torch.cat(outs, dim=2).clamp(-1, 1)
         t = self.tile // 8
@@ -326,15 +374,38 @@ class StreamingVAE:
         out = None
         for a, r in enumerate(rows):
             for b, c in enumerate(cols):
+                check()
                 cache = self._decode_tile_cache(a, b, len(rows), len(cols))
-                d = torch.cat([vae.decoder(x[:, :, i:i + 1, r:r + t, c:c + t], feat_cache=cache, feat_idx=[0],
-                                           first_chunk=first0 and i == 0) for i in range(n)], dim=2).float()
+                tile_latents = x[..., r:r + t, c:c + t]
+                def decode_group(i):
+                    check()
+                    last = discard_cache and i == n - 1 and getattr(vae, "vsr_terminal_history", False)
+                    return vae.decoder(tile_latents[:, :, i:i + 1], feat_cache=TerminalHistory(cache) if last else cache,
+                                       feat_idx=[0], first_chunk=first0 and i == 0)
+                if getattr(vae, "vsr_stream_blend", False):
+                    wt = weights[a, b] if self._reuse_blend else wr[a][:, None] * wc[b][None, :]
+                    if out is None:
+                        frames = 4 * n - (3 if first0 else 0)
+                        out = torch.zeros(x.shape[0], vae.config.out_channels, frames,
+                                          h * 8, w * 8, device=x.device)
+                    offset = 0
+                    for i in range(n):
+                        chunk = decode_group(i).float()
+                        end = offset + chunk.shape[2]
+                        out[:, :, offset:end, r * 8:r * 8 + wt.shape[0],
+                            c * 8:c * 8 + wt.shape[1]].add_(chunk * wt)
+                        offset = end
+                        del chunk
+                else:
+                    d = torch.cat([decode_group(i) for i in range(n)], dim=2).float()
                 if discard_cache:
                     # All new latents for this tile have been consumed. No later
                     # window needs the updated convolution state on the host.
                     cache.clear()
                 else:
                     self._tile_done("dec", (a, b))
+                if getattr(vae, "vsr_stream_blend", False):
+                    continue
                 if out is None:
                     out = torch.zeros(*d.shape[:3], h * 8, w * 8, device=x.device)
                 wt = weights[a, b] if self._reuse_blend else wr[a][:, None] * wc[b][None, :]

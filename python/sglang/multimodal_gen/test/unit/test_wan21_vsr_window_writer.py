@@ -124,3 +124,37 @@ def test_synchronous_writer_keeps_trace_events_on_the_request_thread():
         assert events == [("rgb", 1), ("rgb", 2), ("next_window", None), ("rgb", 3)]
     finally:
         output.shutdown()
+
+
+def test_cuda_slots_preserve_rgb_order_under_backpressure():
+    import torch
+
+    if not torch.cuda.is_available():
+        pytest.skip("requires CUDA")
+    entered, release = threading.Event(), threading.Event()
+    seen = []
+
+    def write(frame):
+        if not seen:
+            entered.set()
+            assert release.wait(5)
+        seen.append(int(frame[0, 0, 0]))
+
+    output = WindowWriter(SimpleNamespace(write=write), lambda: None)
+    frames = torch.arange(19, dtype=torch.uint8, device="cuda")[:, None, None, None].expand(-1, 2, 2, 3)
+    try:
+        with ThreadPoolExecutor(max_workers=1) as producer:
+            first = producer.submit(output.submit_cuda, frames[:14])
+            try:
+                assert entered.wait(5)
+                with pytest.raises(FutureTimeout):
+                    first.result(timeout=0.1)
+            finally:
+                release.set()
+            first.result(timeout=5)
+        output.submit_cuda(frames[14:])
+        output.wait()
+        assert seen == list(range(19))
+    finally:
+        release.set()
+        output.shutdown()

@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 from contextvars import ContextVar
+from functools import lru_cache
 import os
 import select
 import subprocess
@@ -96,6 +97,21 @@ def run_process(cmd):
 
 
 def probe(path):
+    # Opaque downloads can be probed once to choose the container and again
+    # during Prepare. Reuse successful metadata only while file identity matches.
+    if os.getenv("SGLANG_WAN21_VSR_MEDIA_OPT") == "1":
+        stat = os.stat(path)
+        return json.loads(_cached_probe(str(path), stat.st_dev, stat.st_ino,
+                                        stat.st_size, stat.st_ctime_ns, stat.st_mtime_ns))
+    return json.loads(_probe(path))
+
+
+@lru_cache(maxsize=8)
+def _cached_probe(path, device, inode, size, ctime, mtime):
+    return _probe(path)
+
+
+def _probe(path):
     result = run_process(
         [
             "ffprobe",
@@ -110,4 +126,4 @@ def probe(path):
     )
     if result.returncode:
         raise RuntimeError(f"ffprobe failed: {result.stderr}")
-    return json.loads(result.stdout)
+    return result.stdout
