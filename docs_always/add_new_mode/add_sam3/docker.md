@@ -35,6 +35,7 @@ curl -fsS --retry 120 --retry-delay 2 --retry-all-errors --max-time 2 \
 | `SAM3_RUNTIME` | `project` | 项目模式自动构建并挂载源码。用已交付的镜像启动时设为 `standalone`。 |
 | `SAM3_IMAGE` | `sglang-sam3:local` | 构建和启动共用的镜像标签。 |
 | `SAM3_BASE_IMAGE` | Dockerfile 中固定的 SGLang v0.5.10 镜像 | 构建时可指定该基础镜像的内网镜像地址。 |
+| `SAM3_DOCKERFILE` | `docker/sam3/Dockerfile` | 构建时选择 Dockerfile。无法访问 Docker Hub 时设为 `docker/sam3/Dockerfile.local`，复用本机已加载的 SGLang 基础镜像。 |
 | `SKIP_BUILD` | `0` | 项目模式设为 `1` 可直接使用本机已构建的 SAM3 镜像。 |
 | `NO_CACHE` | `0` | 构建时设为 `1` 可重新执行依赖安装。 |
 | `SAM3_CONTAINER` | `sam3-dev` | 容器名，用于日志、重启和停止。已有同名容器时 Docker 会报告冲突。 |

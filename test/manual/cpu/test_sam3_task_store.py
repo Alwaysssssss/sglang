@@ -1,5 +1,6 @@
 import asyncio
 import fcntl
+import hashlib
 import json
 import sqlite3
 import threading
@@ -124,6 +125,46 @@ def test_image_history_and_redaction(tmp_path):
     )
 
 
+def test_legacy_bbox_accepts_single_nested_box(tmp_path):
+    boxes = []
+
+    async def submit(job):
+        boxes.append(job["body"]["objects"][0]["box"])
+        return {"code": 0, "msg": "", "size": [2, 3], "counts": "output-mask"}
+
+    def request(bboxs):
+        return {
+            "kind": "imageMask",
+            "maskType": "bbox",
+            "bboxs": bboxs,
+            "pos_points": [],
+            "neg_points": [],
+            "imageBase64": "c2VjcmV0",
+        }
+
+    with app_client(tmp_path, submit) as client:
+        nested = client.post("/imageMask", json=request([[4, 5, 6, 7]]))
+        malformed = client.post("/imageMask", json=request([[4, 5, 6]]))
+    assert nested.json() == {
+        "code": 0,
+        "msg": "",
+        "size": [2, 3],
+        "counts": "output-mask",
+    }
+    assert malformed.json() == {
+        "code": 1,
+        "msg": "Invalid XYXY box",
+        "size": [0, 0],
+        "counts": "",
+    }
+    assert boxes == [[4, 5, 6, 7]]
+    rows = records(tmp_path)
+    assert [r["status"] for r in rows] == ["succeeded", "failed"]
+    assert rows[1]["reason"] == "Invalid XYXY box"
+    # The stored snapshot keeps the caller's original nested box.
+    assert json.loads(rows[0]["request_json"])["bboxs"] == [[4, 5, 6, 7]]
+
+
 def test_callback_holds_slot_and_legacy_history(tmp_path, monkeypatch):
     sending = threading.Event()
     release = threading.Event()
@@ -222,6 +263,65 @@ def test_recover_active_runs_and_uncertain_callback(tmp_path):
         store.latest("c", cancel=True)
         assert store.finish("third", {"frames": 123})["result_json"] is None
         assert store.progress("third", 75)["progress"] == 100
+
+
+def test_legacy_request_snapshot_strips_url_secrets(tmp_path, monkeypatch):
+    # Keep the legacy no-op from scheduling the built-in FlowCut callback.
+    monkeypatch.setenv("SGLANG_SAM3_CALLBACK_TEMPLATE", "")
+
+    async def submit(job):
+        raise AssertionError("Legacy non-videoMask requests must not execute")
+
+    req = {
+        "kind": "sample",
+        "taskId": "redacted",
+        "videoUrl": "https://user:pass@storage.test/bucket/clip.mp4?token=token-example#frag",
+        "input": [
+            {
+                "frame": 0,
+                "size": [4, 4],
+                "counts": "private-rle",
+                "extra": "drop-me",
+            }
+        ],
+        "scenes": [],
+        "minioConfig": {
+            "endpoint": "https://storage.test",
+            "bucket_name": "bucket",
+            "access_key": "access-example",
+            "secret_key": "secret-example",
+        },
+    }
+    with app_client(tmp_path, submit) as client:
+        assert client.post("/videoMask", json=req).json() == {"code": 0, "msg": ""}
+        wait_for(
+            lambda: client.get("/videoMask/redacted").json()["status"] == "succeeded"
+        )
+    [row] = records(tmp_path)
+    stored = json.loads(row["request_json"])
+    assert stored["videoUrl"] == "https://storage.test/bucket/clip.mp4"
+    assert stored["input"] == [
+        {
+            "frame": 0,
+            "size": [4, 4],
+            "counts": {
+                "encoded_bytes": 11,
+                "sha256": hashlib.sha256(b"private-rle").hexdigest(),
+            },
+        }
+    ]
+    assert stored["minioConfig"] == {"supplied": True}
+    assert all(
+        value not in row["request_json"]
+        for value in (
+            "user:pass",
+            "token-example",
+            "private-rle",
+            "drop-me",
+            "access-example",
+            "secret-example",
+        )
+    )
 
 
 def test_recovery_waits_for_worker_before_releasing_slot(tmp_path):

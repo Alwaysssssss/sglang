@@ -45,11 +45,23 @@ def parse(raw, legacy, extended):
         ) from error
 
 
+def legacy_box(bboxs):
+    # SAM2 clients sometimes wrap the single XYXY box in a list.
+    if len(bboxs) == 1 and isinstance(bboxs[0], (list, tuple)):
+        bboxs = bboxs[0]
+    if len(bboxs) != 4 or any(
+        isinstance(value, bool) or not isinstance(value, (int, float))
+        for value in bboxs
+    ):
+        raise ValueError("Invalid XYXY box")
+    return list(bboxs)
+
+
 def legacy_image_prompt(body):
     if body["kind"] != "imageMask":
         raise ValueError(f"Unsupported kind: {body['kind']}")
     if body["maskType"] == "bbox":
-        obj = {"id": 1, "box": body["bboxs"]}
+        obj = {"id": 1, "box": legacy_box(body["bboxs"])}
     else:
         pos, neg = body["pos_points"], body["neg_points"]
         obj = {

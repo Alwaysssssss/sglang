@@ -13,9 +13,12 @@ RUN python3 -m pip install --no-cache-dir \
     && ffmpeg -version >/dev/null \
     && python3 -c 'import iopath, pycocotools.mask, ftfy, boto3, minio; from torchcodec.decoders import VideoDecoder'
 
+# A new named volume inherits this directory's mode for the host UID.
+RUN install -d -m 1777 /state
+
 ENV PYTHONPATH=/work/python
 COPY python/sglang/ python/sglang/
-COPY scripts/sam3_alignment.py scripts/
+COPY scripts/sam3_alignment.py scripts/sam3_get_task.py scripts/
 COPY LICENSE ./
 COPY --chmod=755 docker/sam3/serve.sh ./
 ENTRYPOINT ["/work/serve.sh"]
