@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="960" viewBox="0 0 1520 960" role="img" aria-labelledby="title desc" font-family="Arial,Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif"><title id="title">权重放不下时，怎样让下一层提前到卡上？</title><desc id="desc">跨请求的预加载层、请求内固定层、循环使用的两个槽各有生命周期。以 22 帧 full 的 SP4 为例，GPU 0 在本次请求固定 34 层。</desc><defs><marker id="a0" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#192f47" stroke-width="2"/></marker><marker id="a1" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#185d98" stroke-width="2"/></marker><marker id="a2" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#885000" stroke-width="2"/></marker><marker id="a3" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#ae3b35" stroke-width="2"/></marker><marker id="a4" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#106858" stroke-width="2"/></marker><marker id="a5" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#604c93" stroke-width="2"/></marker><marker id="a6" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#476075" stroke-width="2"/></marker><marker id="a7" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#b7ccda" stroke-width="2"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<rect x="40" y="27" width="65" height="52" fill="#185d98" stroke="#185d98" stroke-width="1.65"/>
+<text x="72.5" y="61.504999999999995" text-anchor="middle" font-size="27" fill="#ffffff" font-weight="600">10</text>
+<text x="126" y="59.019999999999996" text-anchor="start" font-size="33" fill="#192f47" font-weight="600">权重放不下时，怎样让下一层提前到卡上？</text>
+<text x="1480" y="56.92" text-anchor="end" font-size="18" fill="#185d98">08–11   /   权重与混合并行</text>
+<text x="42" y="106.86" text-anchor="start" font-size="19" fill="#476075">跨请求的预加载层、请求内固定层、循环使用的两个槽各有生命周期。以 22 帧 full 的 SP4 为例，GPU 0 在本次请求固定 34 层。</text>
+<polyline points="40,131 1480,131" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="40" y="161" width="5" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="56" y="178.68" text-anchor="start" font-size="22" fill="#185d98" font-weight="600">从左向右分配预算    ·    CPU 上的同一份 BF16 权重可被多张 SP 卡读取</text>
+<rect x="40" y="211" width="324.75" height="76" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="202.375" y="243.42" text-anchor="middle" font-size="18" fill="#185d98">启动预加载</text>
+<text x="202.375" y="265.92" text-anchor="middle" font-size="18" fill="#185d98">首卡预留 28 GiB，其余 5 GiB</text>
+<rect x="411.75" y="211" width="324.75" height="76" fill="#ffffff" stroke="#476075" stroke-width="1.65"/>
+<text x="574.125" y="243.42" text-anchor="middle" font-size="18" fill="#192f47">收到请求后估算</text>
+<text x="574.125" y="265.92" text-anchor="middle" font-size="18" fill="#192f47">行数、QKV、FFN、调制表</text>
+<polyline points="368.75,249 407.75,249" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="783.5" y="211" width="324.75" height="76" fill="#fff5e1" stroke="#885000" stroke-width="1.65"/>
+<text x="945.875" y="243.42" text-anchor="middle" font-size="18" fill="#885000">放置主干权重</text>
+<text x="945.875" y="265.92" text-anchor="middle" font-size="18" fill="#885000">不足 50 层则留两个槽</text>
+<polyline points="740.5,249 779.5,249" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="1155.25" y="211" width="324.75" height="76" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="1317.625" y="243.42" text-anchor="middle" font-size="18" fill="#106858">逐层执行</text>
+<text x="1317.625" y="265.92" text-anchor="middle" font-size="18" fill="#106858">固定层直接用，缺层预取</text>
+<polyline points="1112.25,249 1151.25,249" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<text x="43" y="327.92" text-anchor="start" font-size="18" fill="#192f47">50 层按执行顺序展开，层号从 0 开始</text>
+<rect x="734" y="301" width="228" height="37" fill="#185d98" stroke="#185d98" stroke-width="1.65"/>
+<text x="848" y="324.855" text-anchor="middle" font-size="17" fill="#ffffff">预加载 5 层</text>
+<rect x="987" y="301" width="228" height="37" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="1101" y="324.855" text-anchor="middle" font-size="17" fill="#185d98">本次增加 29 层</text>
+<rect x="1240" y="301" width="228" height="37" fill="#fff5e1" stroke="#885000" stroke-width="1.65"/>
+<text x="1354" y="324.855" text-anchor="middle" font-size="17" fill="#885000">需轮流搬入 16 层</text>
+<rect x="40" y="355" width="27" height="47" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="53.5" y="382.595" text-anchor="middle" font-size="13" fill="#ffffff">0</text>
+<rect x="68.85" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="82.35" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">1</text>
+<rect x="97.7" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="111.2" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">2</text>
+<rect x="126.55000000000001" y="355" width="27" height="47" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="140.05" y="382.595" text-anchor="middle" font-size="13" fill="#885000">3</text>
+<rect x="155.4" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="168.9" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">4</text>
+<rect x="184.25" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="197.75" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">5</text>
+<rect x="213.10000000000002" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="226.60000000000002" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">6</text>
+<rect x="241.95000000000002" y="355" width="27" height="47" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="255.45000000000002" y="382.595" text-anchor="middle" font-size="13" fill="#885000">7</text>
+<rect x="270.8" y="355" width="27" height="47" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="284.3" y="382.595" text-anchor="middle" font-size="13" fill="#ffffff">8</text>
+<rect x="299.65000000000003" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="313.15000000000003" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">9</text>
+<rect x="328.5" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="342" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">10</text>
+<rect x="357.35" y="355" width="27" height="47" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="370.85" y="382.595" text-anchor="middle" font-size="13" fill="#885000">11</text>
+<rect x="386.20000000000005" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="399.70000000000005" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">12</text>
+<rect x="415.05" y="355" width="27" height="47" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="428.55" y="382.595" text-anchor="middle" font-size="13" fill="#885000">13</text>
+<rect x="443.90000000000003" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="457.40000000000003" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">14</text>
+<rect x="472.75" y="355" width="27" height="47" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="486.25" y="382.595" text-anchor="middle" font-size="13" fill="#885000">15</text>
+<rect x="501.6" y="355" width="27" height="47" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="515.1" y="382.595" text-anchor="middle" font-size="13" fill="#ffffff">16</text>
+<rect x="530.45" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="543.95" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">17</text>
+<rect x="559.3000000000001" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="572.8000000000001" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">18</text>
+<rect x="588.15" y="355" width="27" height="47" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="601.65" y="382.595" text-anchor="middle" font-size="13" fill="#885000">19</text>
+<rect x="617" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="630.5" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">20</text>
+<rect x="645.85" y="355" width="27" height="47" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="659.35" y="382.595" text-anchor="middle" font-size="13" fill="#885000">21</text>
+<rect x="674.7" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="688.2" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">22</text>
+<rect x="703.5500000000001" y="355" width="27" height="47" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="717.0500000000001" y="382.595" text-anchor="middle" font-size="13" fill="#885000">23</text>
+<rect x="732.4000000000001" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="745.9000000000001" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">24</text>
+<rect x="761.25" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="774.75" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">25</text>
+<rect x="790.1" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="803.6" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">26</text>
+<rect x="818.95" y="355" width="27" height="47" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="832.45" y="382.595" text-anchor="middle" font-size="13" fill="#885000">27</text>
+<rect x="847.8000000000001" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="861.3000000000001" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">28</text>
+<rect x="876.6500000000001" y="355" width="27" height="47" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="890.1500000000001" y="382.595" text-anchor="middle" font-size="13" fill="#885000">29</text>
+<rect x="905.5" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="919" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">30</text>
+<rect x="934.35" y="355" width="27" height="47" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="947.85" y="382.595" text-anchor="middle" font-size="13" fill="#885000">31</text>
+<rect x="963.2" y="355" width="27" height="47" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="976.7" y="382.595" text-anchor="middle" font-size="13" fill="#ffffff">32</text>
+<rect x="992.0500000000001" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="1005.5500000000001" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">33</text>
+<rect x="1020.9000000000001" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="1034.4" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">34</text>
+<rect x="1049.75" y="355" width="27" height="47" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="1063.25" y="382.595" text-anchor="middle" font-size="13" fill="#885000">35</text>
+<rect x="1078.6000000000001" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="1092.1000000000001" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">36</text>
+<rect x="1107.45" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="1120.95" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">37</text>
+<rect x="1136.3" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="1149.8" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">38</text>
+<rect x="1165.15" y="355" width="27" height="47" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="1178.65" y="382.595" text-anchor="middle" font-size="13" fill="#885000">39</text>
+<rect x="1194" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="1207.5" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">40</text>
+<rect x="1222.8500000000001" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="1236.3500000000001" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">41</text>
+<rect x="1251.7" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="1265.2" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">42</text>
+<rect x="1280.55" y="355" width="27" height="47" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="1294.05" y="382.595" text-anchor="middle" font-size="13" fill="#885000">43</text>
+<rect x="1309.4" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="1322.9" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">44</text>
+<rect x="1338.25" y="355" width="27" height="47" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="1351.75" y="382.595" text-anchor="middle" font-size="13" fill="#885000">45</text>
+<rect x="1367.1000000000001" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="1380.6000000000001" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">46</text>
+<rect x="1395.95" y="355" width="27" height="47" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="1409.45" y="382.595" text-anchor="middle" font-size="13" fill="#885000">47</text>
+<rect x="1424.8000000000002" y="355" width="27" height="47" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="1438.3000000000002" y="382.595" text-anchor="middle" font-size="13" fill="#ffffff">48</text>
+<rect x="1453.65" y="355" width="27" height="47" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="1467.15" y="382.595" text-anchor="middle" font-size="13" fill="#185d98">49</text>
+<rect x="40" y="436" width="900" height="430" fill="#ffffff" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="59" y="456" width="5" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="75" y="473.68" text-anchor="start" font-size="22" fill="#185d98" font-weight="600">一条 H2D 复制流与两个槽    ·    只展开前四个缺层</text>
+<text x="63" y="536.92" text-anchor="start" font-size="18" fill="#476075">复制流</text>
+<text x="63" y="604.92" text-anchor="start" font-size="18" fill="#476075">计算流</text>
+<text x="63" y="672.92" text-anchor="start" font-size="18" fill="#476075">槽 A</text>
+<text x="63" y="740.92" text-anchor="start" font-size="18" fill="#476075">槽 B</text>
+<rect x="161" y="509" width="141" height="43" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="231.5" y="535.855" text-anchor="middle" font-size="17" fill="#185d98">A ← 层 3</text>
+<rect x="230" y="577" width="139" height="43" fill="#fff5e1" stroke="#885000" stroke-width="1.65"/>
+<text x="299.5" y="603.855" text-anchor="middle" font-size="17" fill="#885000">算层 3</text>
+<polyline points="263,554 263,574" stroke-linejoin="round" fill="transparent" stroke="#185d98" stroke-width="2" marker-end="url(#a1)"/>
+<rect x="161" y="644" width="206" height="42" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="264" y="670.355" text-anchor="middle" font-size="17" fill="#185d98">层 3   就绪 → 使用</text>
+<polyline points="371,598 390,598 390,564 499,564 499,492 563,492 563,506" stroke-linejoin="round" fill="transparent" stroke="#ae3b35" stroke-width="1.7" stroke-dasharray="7 5" marker-end="url(#a3)"/>
+<rect x="340" y="509" width="141" height="43" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="410.5" y="535.855" text-anchor="middle" font-size="17" fill="#106858">B ← 层 7</text>
+<rect x="409" y="577" width="139" height="43" fill="#fff5e1" stroke="#885000" stroke-width="1.65"/>
+<text x="478.5" y="603.855" text-anchor="middle" font-size="17" fill="#885000">算层 7</text>
+<polyline points="442,554 442,574" stroke-linejoin="round" fill="transparent" stroke="#106858" stroke-width="2" marker-end="url(#a4)"/>
+<rect x="340" y="712" width="206" height="42" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="443" y="738.355" text-anchor="middle" font-size="17" fill="#106858">层 7   就绪 → 使用</text>
+<polyline points="550,598 569,598 569,564 678,564 678,492 742,492 742,506" stroke-linejoin="round" fill="transparent" stroke="#ae3b35" stroke-width="1.7" stroke-dasharray="7 5" marker-end="url(#a3)"/>
+<rect x="519" y="509" width="141" height="43" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="589.5" y="535.855" text-anchor="middle" font-size="17" fill="#185d98">A ← 层 11</text>
+<rect x="588" y="577" width="139" height="43" fill="#fff5e1" stroke="#885000" stroke-width="1.65"/>
+<text x="657.5" y="603.855" text-anchor="middle" font-size="17" fill="#885000">算层 11</text>
+<polyline points="621,554 621,574" stroke-linejoin="round" fill="transparent" stroke="#185d98" stroke-width="2" marker-end="url(#a1)"/>
+<rect x="519" y="644" width="206" height="42" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="622" y="670.355" text-anchor="middle" font-size="17" fill="#185d98">层 11   就绪 → 使用</text>
+<rect x="698" y="509" width="141" height="43" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="768.5" y="535.855" text-anchor="middle" font-size="17" fill="#106858">B ← 层 13</text>
+<rect x="767" y="577" width="139" height="43" fill="#fff5e1" stroke="#885000" stroke-width="1.65"/>
+<text x="836.5" y="603.855" text-anchor="middle" font-size="17" fill="#885000">算层 13</text>
+<polyline points="800,554 800,574" stroke-linejoin="round" fill="transparent" stroke="#106858" stroke-width="2" marker-end="url(#a4)"/>
+<rect x="698" y="712" width="206" height="42" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="801" y="738.355" text-anchor="middle" font-size="17" fill="#106858">层 13   就绪 → 使用</text>
+<text x="64" y="793.98" text-anchor="start" font-size="17" fill="#476075">蓝绿向下箭头表示 take 等待就绪。红虚线表示 release 后才可覆盖同一个槽。</text>
+<text x="64" y="815.23" text-anchor="start" font-size="17" fill="#476075">图中省略中间的固定层。两个槽交替存放权重，共用一条异步复制流。</text>
+<rect x="960" y="436" width="520" height="430" fill="#ffffff" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="979" y="456" width="5" height="22" fill="#885000" stroke="#885000" stroke-width="1"/>
+<text x="995" y="473.68" text-anchor="start" font-size="22" fill="#885000" font-weight="600">每次前向的主干搬运量</text>
+<text x="985" y="518.92" text-anchor="start" font-size="18" fill="#476075">SP4 固定层数</text>
+<text x="985" y="561.98" text-anchor="start" font-size="17" fill="#476075">卡 0</text>
+<rect x="1053" y="546" width="210.8" height="24" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<rect x="1263.8" y="546" width="99.19999999999999" height="24" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="1448" y="561.98" text-anchor="end" font-size="17" fill="#192f47">34 / 50</text>
+<text x="985" y="605.98" text-anchor="start" font-size="17" fill="#476075">卡 1</text>
+<rect x="1053" y="590" width="260.4" height="24" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<rect x="1313.4" y="590" width="49.60000000000001" height="24" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="1448" y="605.98" text-anchor="end" font-size="17" fill="#192f47">42 / 50</text>
+<text x="985" y="649.98" text-anchor="start" font-size="17" fill="#476075">卡 2</text>
+<rect x="1053" y="634" width="260.4" height="24" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<rect x="1313.4" y="634" width="49.60000000000001" height="24" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="1448" y="649.98" text-anchor="end" font-size="17" fill="#192f47">42 / 50</text>
+<text x="985" y="693.98" text-anchor="start" font-size="17" fill="#476075">卡 3</text>
+<rect x="1053" y="678" width="260.4" height="24" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<rect x="1313.4" y="678" width="49.60000000000001" height="24" fill="#fff5e1" stroke="#885000" stroke-width="1"/>
+<text x="1448" y="693.98" text-anchor="end" font-size="17" fill="#192f47">42 / 50</text>
+<text x="985" y="749.92" text-anchor="start" font-size="18" fill="#192f47">四卡合计缺 16 + 8 + 8 + 8 = 40 层</text>
+<text x="985" y="793.74" text-anchor="start" font-size="21" fill="#885000">40 × 770,725,376 B = 30.83 GB</text>
+<text x="985" y="829.04" text-anchor="start" font-size="16" fill="#476075">TP2 × SP2 同例四卡均固定 50 层，主干搬运为 0。</text>
+<polyline points="40,890 1480,890" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="1.3"/>
+<text x="42" y="923.98" text-anchor="start" font-size="17" fill="#185d98">MiniMax H3   /   FaceSwap   ·   DiT</text>
+<text x="1478" y="923.04" text-anchor="end" font-size="16" fill="#476075">parallel.py · preload / _prepare     /     parallel_weights.py · ordered_indices / Placement.begin / take / release</text>
+</svg>

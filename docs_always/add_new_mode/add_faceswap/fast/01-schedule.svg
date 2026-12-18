@@ -1,0 +1,231 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="766" viewBox="0 0 1320 766" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">01    同一条 29 步时间轴，所有帧数桶都跳 14 步</title><desc id="desc">每格更新一次目标潜变量。蓝色实心格执行 DiT，空心格用历史速度外推。横轴是去噪步索引，与视频帧号无关。</desc>
+<defs><marker id="a0" markerWidth="11" markerHeight="11" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L10 5 L1 9" fill="none" stroke="#435465" stroke-width="1.7"/></marker><marker id="a1" markerWidth="11" markerHeight="11" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L10 5 L1 9" fill="none" stroke="#ae3b35" stroke-width="1.7"/></marker><marker id="a2" markerWidth="11" markerHeight="11" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L10 5 L1 9" fill="none" stroke="#185d98" stroke-width="1.7"/></marker><marker id="a3" markerWidth="11" markerHeight="11" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L10 5 L1 9" fill="none" stroke="#885000" stroke-width="1.7"/></marker></defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="30" y="52.349999999999994" text-anchor="start" font-size="33" fill="#232d38" font-weight="600">01    同一条 29 步时间轴，所有帧数桶都跳 14 步</text>
+<text x="31" y="91.05" text-anchor="start" font-size="19" fill="#475a6b">每格更新一次目标潜变量。蓝色实心格执行 DiT，空心格用历史速度外推。横轴是去噪步索引，与视频帧号无关。</text>
+<rect x="30" y="120" width="1260" height="292" fill="#fbfdff" stroke="#185d98" stroke-width="1.5"/>
+<text x="49" y="155.85" text-anchor="start" font-size="23" fill="#185d98" font-weight="600">哪些步调用模型？</text>
+<text x="233" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">0</text>
+<text x="269" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">1</text>
+<text x="305" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">2</text>
+<text x="341" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">3</text>
+<text x="377" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">4</text>
+<text x="413" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">5</text>
+<text x="449" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">6</text>
+<text x="485" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">7</text>
+<text x="521" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">8</text>
+<text x="557" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">9</text>
+<text x="593" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">10</text>
+<text x="629" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">11</text>
+<text x="665" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">12</text>
+<text x="701" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">13</text>
+<text x="737" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">14</text>
+<text x="773" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">15</text>
+<text x="809" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">16</text>
+<text x="845" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">17</text>
+<text x="881" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">18</text>
+<text x="917" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">19</text>
+<text x="953" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">20</text>
+<text x="989" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">21</text>
+<text x="1025" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">22</text>
+<text x="1061" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">23</text>
+<text x="1097" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">24</text>
+<text x="1133" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">25</text>
+<text x="1169" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">26</text>
+<text x="1205" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">27</text>
+<text x="1241" y="187.2" text-anchor="middle" font-size="16" fill="#475a6b">28</text>
+<text x="51" y="213.15" text-anchor="start" font-size="17" fill="#185d98">exact / full</text>
+<text x="51" y="233.25" text-anchor="start" font-size="15" fill="#475a6b">29 次前向</text>
+<rect x="218" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="233" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="254" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="269" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="290" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="305" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="326" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="341" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="362" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="377" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="398" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="413" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="434" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="449" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="470" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="485" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="506" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="521" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="542" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="557" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="578" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="593" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="614" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="629" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="650" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="665" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="686" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="701" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="722" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="737" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="758" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="773" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="794" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="809" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="830" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="845" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="866" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="881" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="902" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="917" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="938" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="953" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="974" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="989" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="1010" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1025" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="1046" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1061" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="1082" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1097" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="1118" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1133" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="1154" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1169" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="1190" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1205" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="1226" y="200" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1241" y="220.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<text x="51" y="273.15" text-anchor="start" font-size="17" fill="#185d98">fast   22 帧</text>
+<text x="51" y="293.25" text-anchor="start" font-size="15" fill="#475a6b">15 次前向</text>
+<rect x="218" y="260" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="233" y="280.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="254" y="260" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="269" y="280.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="290" y="260" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="326" y="260" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="341" y="280.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="362" y="260" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="398" y="260" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="413" y="280.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="434" y="260" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="470" y="260" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="506" y="260" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="521" y="280.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="542" y="260" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="578" y="260" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="614" y="260" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="629" y="280.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="650" y="260" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="686" y="260" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="722" y="260" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="737" y="280.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="758" y="260" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="794" y="260" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="830" y="260" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="845" y="280.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="866" y="260" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="902" y="260" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="938" y="260" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="953" y="280.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="974" y="260" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="1010" y="260" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1025" y="280.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="1046" y="260" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="1082" y="260" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1097" y="280.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="1118" y="260" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1133" y="280.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="1154" y="260" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1169" y="280.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="1190" y="260" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1205" y="280.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="1226" y="260" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1241" y="280.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<text x="51" y="333.15" text-anchor="start" font-size="17" fill="#185d98">fast   362 帧</text>
+<text x="51" y="353.25" text-anchor="start" font-size="15" fill="#475a6b">15 次前向</text>
+<rect x="218" y="320" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="233" y="340.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="254" y="320" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="269" y="340.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="290" y="320" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="326" y="320" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="341" y="340.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="362" y="320" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="398" y="320" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="413" y="340.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="434" y="320" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="470" y="320" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="506" y="320" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="521" y="340.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="542" y="320" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="578" y="320" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="614" y="320" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="629" y="340.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="650" y="320" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="686" y="320" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="722" y="320" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="737" y="340.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="758" y="320" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="794" y="320" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="830" y="320" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="845" y="340.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="866" y="320" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="902" y="320" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="938" y="320" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="953" y="340.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="974" y="320" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="1010" y="320" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1025" y="340.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="1046" y="320" width="30" height="34" fill="#ffffff" stroke="#8ea5b7" stroke-width="1.5"/>
+<rect x="1082" y="320" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1097" y="340.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="1118" y="320" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1133" y="340.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="1154" y="320" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1169" y="340.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="1190" y="320" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1205" y="340.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="1226" y="320" width="30" height="34" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="1241" y="340.75" text-anchor="middle" font-size="15" fill="#ffffff">●</text>
+<rect x="394" y="314" width="146" height="46" fill="transparent" stroke="#885000" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="51" y="391.1" text-anchor="start" font-size="18" fill="#885000">从 22 帧到 362 帧，21 个帧数桶的蓝格位置相同。橙框中的 6、7 两步外推，索引 8 重新计算。</text>
+<rect x="30" y="435" width="825" height="298" fill="#fbfdff" stroke="#185d98" stroke-width="1.5"/>
+<text x="49" y="470.85" text-anchor="start" font-size="23" fill="#185d98" font-weight="600">放大橙色区间</text>
+<text x="49" y="503.15" text-anchor="start" font-size="17" fill="#475a6b">蓝色虚线传递两份历史，红线把估算的位移差补到当前更新。</text>
+<rect x="52" y="531" width="198" height="73" fill="#edf6fc" stroke="#185d98" stroke-width="1.5"/>
+<text x="151" y="561.8" text-anchor="middle" font-size="19" fill="#232d38">索引 3、5</text>
+<text x="151" y="585.55" text-anchor="middle" font-size="19" fill="#232d38">得到两份真实速度</text>
+<rect x="310" y="531" width="216" height="73" fill="#ffffff" stroke="#232d38" stroke-width="1.5"/>
+<text x="418" y="561.8" text-anchor="middle" font-size="19" fill="#232d38">索引 6、7</text>
+<text x="418" y="585.55" text-anchor="middle" font-size="19" fill="#232d38">外推两次，逐步更新</text>
+<rect x="594" y="531" width="237" height="73" fill="#edf6fc" stroke="#185d98" stroke-width="1.5"/>
+<text x="712.5" y="561.8" text-anchor="middle" font-size="19" fill="#232d38">索引 8</text>
+<text x="712.5" y="585.55" text-anchor="middle" font-size="19" fill="#232d38">重新执行一次 DiT</text>
+<rect x="310" y="646" width="521" height="62" fill="#fff6e4" stroke="#885000" stroke-width="1.5"/>
+<text x="570.5" y="682.85" text-anchor="middle" font-size="18" fill="#232d38">仅在索引 8 补偿累计偏差，得到新的状态 x₉</text>
+<polyline points="253,567.5 307,567.5" stroke-linejoin="round" fill="transparent" stroke="#185d98" stroke-width="1.7" stroke-dasharray="7 5" marker-end="url(#a2)"/>
+<polyline points="529,567.5 591,567.5" stroke-linejoin="round" fill="transparent" stroke="#435465" stroke-width="1.7" marker-end="url(#a0)"/>
+<text x="558" y="549.15" text-anchor="middle" font-size="17" fill="#475a6b">x₈</text>
+<polyline points="418,607 418,643" stroke-linejoin="round" fill="transparent" stroke="#ae3b35" stroke-width="1.7" marker-end="url(#a1)"/>
+<polyline points="712.5,607 712.5,643" stroke-linejoin="round" fill="transparent" stroke="#435465" stroke-width="1.7" marker-end="url(#a0)"/>
+<text x="52" y="656.15" text-anchor="start" font-size="17" fill="#475a6b">历史留给下一段</text>
+<text x="52" y="687.05" text-anchor="start" font-size="19" fill="#185d98">原始速度 v₅ 和 v₈</text>
+<rect x="877" y="435" width="413" height="298" fill="#fbfdff" stroke="#185d98" stroke-width="1.5"/>
+<text x="896" y="470.85" text-anchor="start" font-size="23" fill="#185d98" font-weight="600">为什么尾段更密？</text>
+<text x="896" y="503.15" text-anchor="start" font-size="17" fill="#475a6b">视频 σ 降幅决定速度误差的权重</text>
+<text x="897" y="542.15" text-anchor="start" font-size="17" fill="#475a6b">步 0</text>
+<rect x="962" y="529" width="2.0969337289812007" height="16" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="1192" y="541.15" text-anchor="start" font-size="17" fill="#185d98">0.00297</text>
+<text x="897" y="577.15" text-anchor="start" font-size="17" fill="#475a6b">步 16</text>
+<rect x="962" y="564" width="8.880543117145692" height="16" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="1192" y="576.15" text-anchor="start" font-size="17" fill="#185d98">0.01257</text>
+<text x="897" y="612.15" text-anchor="start" font-size="17" fill="#475a6b">步 24</text>
+<rect x="962" y="599" width="40.10437051532946" height="16" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="1192" y="611.15" text-anchor="start" font-size="17" fill="#185d98">0.05675</text>
+<text x="897" y="647.15" text-anchor="start" font-size="17" fill="#475a6b">步 26</text>
+<rect x="962" y="634" width="77.77356103731819" height="16" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="1192" y="646.15" text-anchor="start" font-size="17" fill="#185d98">0.11006</text>
+<text x="897" y="682.15" text-anchor="start" font-size="17" fill="#475a6b">步 28</text>
+<rect x="962" y="669" width="212" height="16" fill="#edf6fc" stroke="#185d98" stroke-width="1"/>
+<text x="1192" y="681.15" text-anchor="start" font-size="17" fill="#185d98">0.30000</text>
+<text x="898" y="717.15" text-anchor="start" font-size="17" fill="#885000">末步权重约为首步的 101.1 倍。</text>
+</svg>

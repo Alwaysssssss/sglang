@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="960" viewBox="0 0 1520 960" role="img" aria-labelledby="title desc" font-family="Arial,Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif"><title id="title">AdaLN 怎样把时间和模态信息送到每一行？</title><desc id="desc">调制只依赖时间与模态。相同组合的行读同一份参数。U 表示本步不同时间值的个数，不等于总行数 N。</desc><defs><marker id="a0" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#192f47" stroke-width="2"/></marker><marker id="a1" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#185d98" stroke-width="2"/></marker><marker id="a2" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#885000" stroke-width="2"/></marker><marker id="a3" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#ae3b35" stroke-width="2"/></marker><marker id="a4" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#106858" stroke-width="2"/></marker><marker id="a5" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#604c93" stroke-width="2"/></marker><marker id="a6" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#476075" stroke-width="2"/></marker><marker id="a7" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#b7ccda" stroke-width="2"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<rect x="40" y="27" width="65" height="52" fill="#185d98" stroke="#185d98" stroke-width="1.65"/>
+<text x="72.5" y="61.504999999999995" text-anchor="middle" font-size="27" fill="#ffffff" font-weight="600">11</text>
+<text x="126" y="59.019999999999996" text-anchor="start" font-size="33" fill="#192f47" font-weight="600">AdaLN 怎样把时间和模态信息送到每一行？</text>
+<text x="1480" y="56.92" text-anchor="end" font-size="18" fill="#185d98">08–11   /   权重与混合并行</text>
+<text x="42" y="106.86" text-anchor="start" font-size="19" fill="#476075">调制只依赖时间与模态。相同组合的行读同一份参数。U 表示本步不同时间值的个数，不等于总行数 N。</text>
+<polyline points="40,131 1480,131" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="40" y="159" width="690" height="420" fill="#ffffff" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="59" y="179" width="5" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="75" y="196.68" text-anchor="start" font-size="22" fill="#185d98" font-weight="600">路径 A    ·    使用预计算表时</text>
+<rect x="67" y="227" width="636" height="78" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="385" y="260.42" text-anchor="middle" font-size="18" fill="#185d98">启动时按时间组合生成各层调制表</text>
+<text x="385" y="282.92" text-anchor="middle" font-size="18" fill="#185d98">不读取当前视频隐藏状态</text>
+<rect x="67" y="343" width="636" height="78" fill="#ffffff" stroke="#476075" stroke-width="1.65"/>
+<text x="385" y="376.42" text-anchor="middle" font-size="18" fill="#192f47">真实前向开始，GPU 0 按当前时间组合查表</text>
+<text x="385" y="398.92" text-anchor="middle" font-size="18" fill="#192f47">把 50 层结果堆叠为一个张量</text>
+<polyline points="385,309 385,339" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="67" y="459" width="636" height="78" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="385" y="492.42" text-anchor="middle" font-size="18" fill="#106858">各 GPU 收到本步所需的 50 层表</text>
+<text x="385" y="514.92" text-anchor="middle" font-size="18" fill="#106858">[50, 3U, 32,256]</text>
+<polyline points="385,425 385,455" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="754" y="159" width="726" height="420" fill="#ffffff" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="773" y="179" width="5" height="22" fill="#106858" stroke="#106858" stroke-width="1"/>
+<text x="789" y="196.68" text-anchor="start" font-size="22" fill="#106858" font-weight="600">路径 B    ·    在线计算，按整层分工</text>
+<rect x="779" y="220" width="317" height="56" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="937.5" y="253.67" text-anchor="middle" font-size="18" fill="#185d98">GPU 0   SiLU(temb)</text>
+<rect x="1138" y="220" width="317" height="56" fill="#ffffff" stroke="#476075" stroke-width="1.65"/>
+<text x="1296.5" y="253.67" text-anchor="middle" font-size="18" fill="#192f47">各卡收到 [U, 2,688]</text>
+<polyline points="1100,248 1134,248" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<text x="780" y="318.98" text-anchor="start" font-size="17" fill="#476075">22 帧 TP2 × SP2 实例。层号按预算贪心分配，可不连续。</text>
+<rect x="780" y="342" width="155" height="66" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1.65"/>
+<text x="857.5" y="369.42" text-anchor="middle" font-size="18" fill="#476075">GPU 0</text>
+<text x="857.5" y="391.92" text-anchor="middle" font-size="18" fill="#476075">0 层</text>
+<rect x="952" y="342" width="155" height="66" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="1029.5" y="369.42" text-anchor="middle" font-size="18" fill="#106858">GPU 1</text>
+<text x="1029.5" y="391.92" text-anchor="middle" font-size="18" fill="#106858">17 层</text>
+<rect x="1124" y="342" width="155" height="66" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="1201.5" y="369.42" text-anchor="middle" font-size="18" fill="#106858">GPU 2</text>
+<text x="1201.5" y="391.92" text-anchor="middle" font-size="18" fill="#106858">16 层</text>
+<rect x="1296" y="342" width="155" height="66" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="1373.5" y="369.42" text-anchor="middle" font-size="18" fill="#106858">GPU 3</text>
+<text x="1373.5" y="391.92" text-anchor="middle" font-size="18" fill="#106858">17 层</text>
+<polyline points="1030,412 1030,444" stroke-linejoin="round" fill="transparent" stroke="#106858" stroke-width="2" marker-end="url(#a4)"/>
+<polyline points="1202,412 1202,444" stroke-linejoin="round" fill="transparent" stroke="#106858" stroke-width="2" marker-end="url(#a4)"/>
+<polyline points="1374,412 1374,444" stroke-linejoin="round" fill="transparent" stroke="#106858" stroke-width="2" marker-end="url(#a4)"/>
+<rect x="779" y="448" width="676" height="77" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="1117" y="480.92" text-anchor="middle" font-size="18" fill="#106858">每个负责卡打包自己算出的表，发往所有卡</text>
+<text x="1117" y="503.42" text-anchor="middle" font-size="18" fill="#106858">按全局层号重排为 [50, 3U, 32,256]</text>
+<text x="781" y="556.98" text-anchor="start" font-size="17" fill="#476075">GPU 0 本例没有分到投影层，但同样需要使用结果。</text>
+<polyline points="384,581 384,601 760,601 760,626" stroke-linejoin="round" fill="transparent" stroke="#185d98" stroke-width="2" marker-end="url(#a1)"/>
+<polyline points="1120,581 1120,601 760,601" stroke-linejoin="round" fill="transparent" stroke="#106858" stroke-width="1.8"/>
+<rect x="241" y="631" width="1038" height="55" fill="#fff5e1" stroke="#885000" stroke-width="1.65"/>
+<text x="760" y="664.485" text-anchor="middle" font-size="19" fill="#885000">第 i 层、全局行 r    →    取表行  3 × timestep_index[r] + tag[r]    →    六段 5,376 维参数</text>
+<rect x="40" y="728" width="230" height="52" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="155" y="759.67" text-anchor="middle" font-size="18" fill="#185d98">注意力 shift</text>
+<rect x="282" y="728" width="230" height="52" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="397" y="759.67" text-anchor="middle" font-size="18" fill="#185d98">注意力 scale</text>
+<rect x="524" y="728" width="230" height="52" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="639" y="759.67" text-anchor="middle" font-size="18" fill="#185d98">注意力 gate</text>
+<rect x="766" y="728" width="230" height="52" fill="#f1eefe" stroke="#604c93" stroke-width="1.65"/>
+<text x="881" y="759.67" text-anchor="middle" font-size="18" fill="#604c93">FFN shift</text>
+<rect x="1008" y="728" width="230" height="52" fill="#f1eefe" stroke="#604c93" stroke-width="1.65"/>
+<text x="1123" y="759.67" text-anchor="middle" font-size="18" fill="#604c93">FFN scale</text>
+<rect x="1250" y="728" width="230" height="52" fill="#f1eefe" stroke="#604c93" stroke-width="1.65"/>
+<text x="1365" y="759.67" text-anchor="middle" font-size="18" fill="#604c93">FFN gate</text>
+<polyline points="155,707 1365,707" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="1.4"/>
+<polyline points="760,689 760,707" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="1.4"/>
+<polyline points="155,707 155,725" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<polyline points="397,707 397,725" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<polyline points="639,707 639,725" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<polyline points="881,707 881,725" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<polyline points="1123,707 1123,725" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<polyline points="1365,707 1365,725" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<text x="42" y="822.86" text-anchor="start" font-size="19" fill="#192f47">标签取值    视频 0  ·  文本 1  ·  音频 2。若 U = 4，每层只需 12 行参数，50 层 BF16 结果共 38.71 MB。</text>
+<text x="42" y="858.92" text-anchor="start" font-size="18" fill="#476075">预计算存的是调制参数。每次真实前向仍要用本次隐藏状态重算 Q、K、V、注意力和 FFN。</text>
+<polyline points="40,890 1480,890" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="1.3"/>
+<text x="42" y="923.98" text-anchor="start" font-size="17" fill="#185d98">MiniMax H3   /   FaceSwap   ·   DiT</text>
+<text x="1478" y="923.04" text-anchor="end" font-size="16" fill="#476075">adaln.py · precompute_adaln     /     parallel.py · _tables / _block     /     MiniMaxH3PreInfer.infer</text>
+</svg>

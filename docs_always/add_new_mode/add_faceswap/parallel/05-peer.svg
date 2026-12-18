@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="960" viewBox="0 0 1520 960" role="img" aria-labelledby="title desc" font-family="Arial,Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif"><title id="title">同样交换 QKV，P2P 改了哪些依赖？</title><desc id="desc">看 90 帧 SP8 的普通层。每卡负责的 7 个头分成 4 + 3。以 GPU 4 的第一批为例，行 20,000 在本卡，头 17 在目的卡 2。</desc><defs><marker id="a0" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#192f47" stroke-width="2"/></marker><marker id="a1" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#185d98" stroke-width="2"/></marker><marker id="a2" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#885000" stroke-width="2"/></marker><marker id="a3" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#ae3b35" stroke-width="2"/></marker><marker id="a4" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#106858" stroke-width="2"/></marker><marker id="a5" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#604c93" stroke-width="2"/></marker><marker id="a6" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#476075" stroke-width="2"/></marker><marker id="a7" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#b7ccda" stroke-width="2"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<rect x="40" y="27" width="65" height="52" fill="#185d98" stroke="#185d98" stroke-width="1.65"/>
+<text x="72.5" y="61.504999999999995" text-anchor="middle" font-size="27" fill="#ffffff" font-weight="600">05</text>
+<text x="126" y="59.019999999999996" text-anchor="start" font-size="33" fill="#192f47" font-weight="600">同样交换 QKV，P2P 改了哪些依赖？</text>
+<text x="1480" y="56.92" text-anchor="end" font-size="18" fill="#185d98">04–07   /   序列并行</text>
+<text x="42" y="106.86" text-anchor="start" font-size="19" fill="#476075">看 90 帧 SP8 的普通层。每卡负责的 7 个头分成 4 + 3。以 GPU 4 的第一批为例，行 20,000 在本卡，头 17 在目的卡 2。</text>
+<polyline points="40,131 1480,131" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="40" y="159" width="5" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="56" y="176.68" text-anchor="start" font-size="22" fill="#185d98" font-weight="600">从 GPU 4 打包的一个发送张量    [8 个目的卡, 4,217 行, 3 份 QKV, 4 个头, 128 维]</text>
+<rect x="40" y="206" width="172" height="71" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="126" y="235.92" text-anchor="middle" font-size="18" fill="#185d98">目的 GPU 0</text>
+<text x="126" y="258.42" text-anchor="middle" font-size="18" fill="#185d98">头 0–3</text>
+<polyline points="126,281 126,309" stroke-linejoin="round" fill="transparent" stroke="#185d98" stroke-width="2" marker-end="url(#a1)"/>
+<rect x="40" y="313" width="172" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1.65"/>
+<text x="126" y="339.855" text-anchor="middle" font-size="17" fill="#476075">远端写入</text>
+<rect x="221" y="206" width="172" height="71" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="307" y="235.92" text-anchor="middle" font-size="18" fill="#185d98">目的 GPU 1</text>
+<text x="307" y="258.42" text-anchor="middle" font-size="18" fill="#185d98">头 7–10</text>
+<polyline points="307,281 307,309" stroke-linejoin="round" fill="transparent" stroke="#185d98" stroke-width="2" marker-end="url(#a1)"/>
+<rect x="221" y="313" width="172" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1.65"/>
+<text x="307" y="339.855" text-anchor="middle" font-size="17" fill="#476075">远端写入</text>
+<rect x="402" y="206" width="172" height="71" fill="#ae3b35" stroke="#ae3b35" stroke-width="1.65"/>
+<text x="488" y="235.92" text-anchor="middle" font-size="18" fill="#ffffff">目的 GPU 2</text>
+<text x="488" y="258.42" text-anchor="middle" font-size="18" fill="#ffffff">头 14–17</text>
+<polyline points="488,281 488,309" stroke-linejoin="round" fill="transparent" stroke="#ae3b35" stroke-width="2" marker-end="url(#a3)"/>
+<rect x="402" y="313" width="172" height="43" fill="#fdf0ed" stroke="#ae3b35" stroke-width="1.65"/>
+<text x="488" y="339.855" text-anchor="middle" font-size="17" fill="#ae3b35">含头 17</text>
+<rect x="583" y="206" width="172" height="71" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="669" y="235.92" text-anchor="middle" font-size="18" fill="#185d98">目的 GPU 3</text>
+<text x="669" y="258.42" text-anchor="middle" font-size="18" fill="#185d98">头 21–24</text>
+<polyline points="669,281 669,309" stroke-linejoin="round" fill="transparent" stroke="#185d98" stroke-width="2" marker-end="url(#a1)"/>
+<rect x="583" y="313" width="172" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1.65"/>
+<text x="669" y="339.855" text-anchor="middle" font-size="17" fill="#476075">远端写入</text>
+<rect x="764" y="206" width="172" height="71" fill="#fff5e1" stroke="#885000" stroke-width="1.65"/>
+<text x="850" y="235.92" text-anchor="middle" font-size="18" fill="#885000">目的 GPU 4</text>
+<text x="850" y="258.42" text-anchor="middle" font-size="18" fill="#885000">头 28–31</text>
+<polyline points="850,281 850,309" stroke-linejoin="round" fill="transparent" stroke="#885000" stroke-width="2" marker-end="url(#a2)"/>
+<rect x="764" y="313" width="172" height="43" fill="#fff5e1" stroke="#885000" stroke-width="1.65"/>
+<text x="850" y="339.855" text-anchor="middle" font-size="17" fill="#885000">同卡复制</text>
+<rect x="945" y="206" width="172" height="71" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="1031" y="235.92" text-anchor="middle" font-size="18" fill="#185d98">目的 GPU 5</text>
+<text x="1031" y="258.42" text-anchor="middle" font-size="18" fill="#185d98">头 35–38</text>
+<polyline points="1031,281 1031,309" stroke-linejoin="round" fill="transparent" stroke="#185d98" stroke-width="2" marker-end="url(#a1)"/>
+<rect x="945" y="313" width="172" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1.65"/>
+<text x="1031" y="339.855" text-anchor="middle" font-size="17" fill="#476075">远端写入</text>
+<rect x="1126" y="206" width="172" height="71" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="1212" y="235.92" text-anchor="middle" font-size="18" fill="#185d98">目的 GPU 6</text>
+<text x="1212" y="258.42" text-anchor="middle" font-size="18" fill="#185d98">头 42–45</text>
+<polyline points="1212,281 1212,309" stroke-linejoin="round" fill="transparent" stroke="#185d98" stroke-width="2" marker-end="url(#a1)"/>
+<rect x="1126" y="313" width="172" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1.65"/>
+<text x="1212" y="339.855" text-anchor="middle" font-size="17" fill="#476075">远端写入</text>
+<rect x="1307" y="206" width="172" height="71" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="1393" y="235.92" text-anchor="middle" font-size="18" fill="#185d98">目的 GPU 7</text>
+<text x="1393" y="258.42" text-anchor="middle" font-size="18" fill="#185d98">头 49–52</text>
+<polyline points="1393,281 1393,309" stroke-linejoin="round" fill="transparent" stroke="#185d98" stroke-width="2" marker-end="url(#a1)"/>
+<rect x="1307" y="313" width="172" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1.65"/>
+<text x="1393" y="339.855" text-anchor="middle" font-size="17" fill="#476075">远端写入</text>
+<text x="42" y="391.92" text-anchor="start" font-size="18" fill="#476075">每个目的卡按源卡的行偏移接收。第二批再送每组剩余的 3 个头，例如 GPU 2 收到头 18–20。结果按各卡需要的行段反向归还。</text>
+<rect x="40" y="430" width="694" height="344" fill="#ffffff" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="59" y="450" width="5" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="75" y="467.68" text-anchor="start" font-size="22" fill="#185d98" font-weight="600">torch    ·    每笔跨设备 copy_ 管理依赖</text>
+<rect x="755" y="430" width="725" height="344" fill="#ffffff" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="774" y="450" width="5" height="22" fill="#106858" stroke="#106858" stroke-width="1"/>
+<text x="790" y="467.68" text-anchor="start" font-size="22" fill="#106858" font-weight="600">p2p    ·    在整批复制的前后设置事件</text>
+<rect x="64" y="493" width="202" height="40" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1.65"/>
+<text x="165" y="518.355" text-anchor="middle" font-size="17" fill="#476075">等待目的流</text>
+<rect x="64" y="555" width="202" height="40" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="165" y="580.355" text-anchor="middle" font-size="17" fill="#185d98">发送到卡 5</text>
+<polyline points="165,537 165,551" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="64" y="617" width="202" height="40" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1.65"/>
+<text x="165" y="642.355" text-anchor="middle" font-size="17" fill="#476075">目的流等拷贝</text>
+<polyline points="165,599 165,613" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="283" y="493" width="202" height="40" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1.65"/>
+<text x="384" y="518.355" text-anchor="middle" font-size="17" fill="#476075">等待目的流</text>
+<rect x="283" y="555" width="202" height="40" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="384" y="580.355" text-anchor="middle" font-size="17" fill="#185d98">发送到卡 6</text>
+<polyline points="384,537 384,551" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="283" y="617" width="202" height="40" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1.65"/>
+<text x="384" y="642.355" text-anchor="middle" font-size="17" fill="#476075">目的流等拷贝</text>
+<polyline points="384,599 384,613" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="502" y="493" width="202" height="40" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1.65"/>
+<text x="603" y="518.355" text-anchor="middle" font-size="17" fill="#476075">等待目的流</text>
+<rect x="502" y="555" width="202" height="40" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="603" y="580.355" text-anchor="middle" font-size="17" fill="#185d98">发送到卡 7</text>
+<polyline points="603,537 603,551" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="502" y="617" width="202" height="40" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1.65"/>
+<text x="603" y="642.355" text-anchor="middle" font-size="17" fill="#476075">目的流等拷贝</text>
+<polyline points="603,599 603,613" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<text x="66" y="701.92" text-anchor="start" font-size="18" fill="#476075">每卡有发送流。跨卡 copy_ 自动在两端加入等待。</text>
+<text x="66" y="724.42" text-anchor="start" font-size="18" fill="#476075">此尺寸下原路径也已合并打包。图中仅画 3 笔。</text>
+<rect x="780" y="526" width="152" height="94" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="856" y="567.42" text-anchor="middle" font-size="18" fill="#106858">各卡记录</text>
+<text x="856" y="589.92" text-anchor="middle" font-size="18" fill="#106858">ready 事件</text>
+<rect x="988" y="488" width="245" height="57" fill="#ffffff" stroke="#476075" stroke-width="1.65"/>
+<text x="1110.5" y="521.855" text-anchor="middle" font-size="17" fill="#192f47">发送流等所有 ready</text>
+<rect x="988" y="582" width="245" height="70" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="1110.5" y="611.73" text-anchor="middle" font-size="17" fill="#106858">逐目的卡异步复制</text>
+<text x="1110.5" y="632.98" text-anchor="middle" font-size="17" fill="#106858">cudaMemcpyPeerAsync</text>
+<rect x="1289" y="526" width="165" height="94" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="1371.5" y="567.42" text-anchor="middle" font-size="18" fill="#106858">发送流记录</text>
+<text x="1371.5" y="589.92" text-anchor="middle" font-size="18" fill="#106858">done 事件</text>
+<polyline points="936,573 984,516.5" stroke-linejoin="round" fill="transparent" stroke="#106858" stroke-width="2" marker-end="url(#a4)"/>
+<polyline points="1110.5,549 1110.5,578" stroke-linejoin="round" fill="transparent" stroke="#106858" stroke-width="2" marker-end="url(#a4)"/>
+<polyline points="1237,617 1285,573" stroke-linejoin="round" fill="transparent" stroke="#106858" stroke-width="2" marker-end="url(#a4)"/>
+<text x="781" y="701.92" text-anchor="start" font-size="18" fill="#476075">各卡调用流再等所有 done，才消费接收缓冲区或复用发送内存。</text>
+<text x="781" y="724.42" text-anchor="start" font-size="18" fill="#476075">每卡的本地切片仍在调用流上复制。</text>
+<rect x="40" y="798" width="1440" height="73" fill="#fff5e1" stroke="#fff5e1" stroke-width="1"/>
+<rect x="40" y="798" width="4" height="73" fill="#885000" stroke="#885000" stroke-width="1"/>
+<text x="57" y="840.485" text-anchor="start" font-size="19" fill="#885000">一次普通层有 2 批 × 8 个源 × 7 个远端 × 去返 2 个方向 = 224 笔跨卡复制。两条路径传输的有效字节相同，变化在同步与调度。</text>
+<polyline points="40,890 1480,890" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="1.3"/>
+<text x="42" y="923.98" text-anchor="start" font-size="17" fill="#185d98">MiniMax H3   /   FaceSwap   ·   DiT</text>
+<text x="1478" y="923.04" text-anchor="end" font-size="16" fill="#476075">parallel_exchange.py · _exchange     /     parallel_p2p.py · _gather_heads / _copy / _scatter_rows</text>
+</svg>

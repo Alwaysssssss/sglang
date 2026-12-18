@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow Matching · 三个数值实验</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper:#f5f8f9; --card:#fff; --ink:#152f43; --dim:#506778; --line:#d8e2e7;
+  --teal:#00776a; --orange:#ae4714; --violet:#5854a6; --light:#ecf5f2;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper:#10191f; --card:#17242e; --ink:#e1eef6; --dim:#adc2d1;
+    --line:#324756; --teal:#6cdacc; --orange:#ffac81; --violet:#b7b6ff; --light:#193634; }
+}
+* {box-sizing:border-box}
+body {margin:0;color:var(--ink);background:var(--paper);font:16px/1.65 system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main {width:min(1120px,94%);margin:36px auto}
+h1,h2,p {margin:0}
+h1 {font-size:clamp(24px,3vw,34px);line-height:1.32;letter-spacing:-.02em}
+h2 {font-size:clamp(19px,2.4vw,24px);line-height:1.45}
+a {color:var(--teal);text-underline-offset:4px}
+header,nav,.spread,.label,.legend {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.spread,.label {justify-content:space-between}
+header small {font-size:14px;color:var(--dim)}
+nav {margin:22px 0 0;gap:clamp(16px,4vw,44px);border-bottom:1px solid var(--line)}
+nav a {text-decoration:none;color:var(--dim);font-size:16px;padding:11px 0;border-bottom:3px solid transparent}
+nav a[aria-current] {font-weight:650;color:var(--teal);border-color:currentColor}
+nav b {font:500 13px/1.4 ui-monospace,monospace;margin-right:7px}
+section {padding:28px 0 16px}
+.intro {margin:7px 0 22px;color:var(--dim)}
+.row {display:grid;grid-template-columns:minmax(0,1.72fr) minmax(315px,1fr);border-radius:16px;border:1px solid var(--line);background:var(--card)}
+figure,aside {margin:0;padding:24px;min-width:0}
+figure {border-right:1px solid var(--line)}
+figcaption,summary {font-weight:640}
+.legend {font-size:14px;color:var(--dim);gap:6px 18px;margin-top:12px}
+.key::before {display:inline-block;content:"";width:21px;border-top:3px solid;vertical-align:.28em;margin-right:7px}
+.teal {color:var(--teal)}.orange {color:var(--orange)}.violet {color:var(--violet)}
+.dash::before {border-top-style:dashed}.dot::before {border-top-style:dotted}
+svg {display:block;width:100%;height:290px;overflow:visible;margin:12px 0 6px;font:13px system-ui,sans-serif}
+svg text {fill:var(--dim)}
+.label {font-size:15px;font-weight:550;gap:2px}
+output {font-size:17px;color:var(--teal);font-weight:650}
+input[type=range] {display:block;width:100%;margin:0 0 13px;accent-color:var(--teal);height:32px;cursor:pointer}
+table {border-collapse:collapse;width:100%;font-size:14px;text-align:right}
+td,th {border-bottom:1px solid var(--line);padding:8px 1px}
+td:first-child,th:first-child {text-align:left}
+th {color:var(--dim);font-size:13px;font-weight:500}
+small,.note,footer {color:var(--dim);font-size:14px;line-height:1.6}
+.note {margin-top:14px}
+.focus {margin:14px 0 0;background:var(--light);padding:12px 15px;border-radius:9px;font-size:14px;overflow-wrap:anywhere}
+.focus strong {display:block;font-size:20px;color:var(--teal);font-weight:620}
+details {padding:16px 0 4px;color:var(--dim);font-size:15px}
+summary {color:var(--teal);cursor:pointer}
+details p {margin-top:6px}
+footer {border-top:1px solid var(--line);margin-top:12px;padding:18px 0}
+@media (max-width:820px) {
+  main {width:min(96%,680px);margin:16px auto}
+  header,nav,h2,.intro,details,footer {margin-inline:8px}
+  nav {margin-top:10px}
+  .row {grid-template-columns:100%}
+  figure {border:none;border-bottom:1px solid var(--line)}
+  figure,aside {padding:16px}
+  svg {height:245px}
+  section {padding-top:18px}
+  .intro {margin-bottom:14px;font-size:15px}
+  input[type=range] {height:40px;margin-bottom:4px}
+}
+@media(max-width:500px) {
+  header small {display:none}
+  nav {gap:0;justify-content:space-between}
+  nav a {font-size:14px}nav b {display:none}
+  svg {height:212px;font-size:12px}
+  .legend {gap:4px 11px;font-size:13px}
+  .key::before {width:15px;margin-right:4px}
+  table {font-size:13px}
+  figure,aside {padding:13px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Flow Matching 数值实验</h1><small>一维解析模型与 H3 调度</small></header>
+<nav aria-label="切换实验">
+  <a href="#flow"><b>01</b>双峰与速度</a>
+  <a href="#ode"><b>02</b>积分误差</a>
+  <a href="#schedule"><b>03</b>H3 时间表</a>
+</nav>
+<noscript>请在浏览器中启用 JavaScript 以操作实验。静态图与手算过程见 <a href="README.md">教程</a>。</noscript>
+<section id="flow">
+  <h2>同一位置，两个可能的去向</h2>
+  <p class="intro">把时间从 0 拖到 1，看标准正态分布如何变成两个峰。移动位置 x，观察两支的权重和局部速度。</p>
+  <div class="row">
+    <figure>
+      <figcaption>当前位置附近的概率密度</figcaption>
+      <div class="legend"><span class="key teal">混合密度</span><span class="key violet dash">左支贡献</span><span class="key orange dot">右支贡献</span></div>
+      <svg id="density" role="img" aria-label="随时间变化的混合高斯概率密度，竖线标记当前位置"></svg>
+      <p class="note">实线高度等于两支密度贡献之和。竖线处每一支的贡献除以总高度，得到该支的后验概率。</p>
+    </figure>
+    <aside>
+      <label class="label" for="time">生成时间 t<output id="timeVal" for="time"></output></label>
+      <input id="time" type="range" min="0" max="1" step="0.01" value="0.5">
+      <label class="label" for="position">当前位置 x<output id="posVal" for="position"></output></label>
+      <input id="position" type="range" min="-3" max="3" step="0.05" value="0.2">
+      <table aria-label="两个分支的后验权重和条件平均速度">
+        <thead><tr><th>分支</th><th>后验概率</th><th>条件速度</th></tr></thead>
+        <tbody id="weights"></tbody>
+      </table>
+      <div class="focus" aria-live="polite">加权后的速度 v*<strong id="speed"></strong><span id="flowInfo"></span></div>
+    </aside>
+  </div>
+  <details><summary>为什么平均速度在某些位置为零？</summary>
+    <p>左右两支的干净端分别服从 N(−2, 0.4²) 与 N(2, 0.4²)，各占一半。在 x = 0 处，两支的后验概率相同，两个条件速度正好相反。随着 t 改变，密度仍会继续演化。位置滑块固定的是观察坐标，单个样本的运动见第二个实验。</p>
+    <p>把 t 设为 0，再改变 x。此时平均速度恒为 −x，直接走一步会让所有初值落在同一个点 0。</p>
+  </details>
+</section>
+<section id="ode" hidden>
+  <h2>速度算对了，终点还会偏多少？</h2>
+  <p class="intro">目标换成均值为 2、方差为 1 的高斯分布。用同一个解析速度场，比较一次 Euler 预测和 Heun 的两次求值。</p>
+  <div class="row">
+    <figure>
+      <figcaption>从同一个初值 z 出发的三条轨迹</figcaption>
+      <div class="legend"><span class="key teal">精确解</span><span class="key orange dash">Euler</span><span class="key violet dot">Heun</span></div>
+      <svg id="paths" role="img" aria-label="高斯概率流的精确轨迹与两种积分近似，横轴为生成时间，纵轴为位置"></svg>
+      <p class="note">精确解为 x(t) = 2t + z √((1 − t)² + t²)。折线连接相邻的离散状态，节点之间没有额外模型调用。</p>
+    </figure>
+    <aside>
+      <label class="label" for="noise">初始值 z<output id="noiseVal" for="noise"></output></label>
+      <input id="noise" type="range" min="-2" max="2" step="0.1" value="1">
+      <label class="label" for="steps">积分步数 N<output id="stepsVal" for="steps"></output></label>
+      <input id="steps" type="range" min="1" max="64" step="1" value="2">
+      <table aria-label="精确解、欧拉和 Heun 终点误差">
+        <thead><tr><th>方法</th><th>求值次数</th><th>终点</th><th>绝对误差</th></tr></thead>
+        <tbody id="solutions"></tbody>
+      </table>
+      <div class="focus" aria-live="polite" id="odeInfo"></div>
+    </aside>
+  </div>
+  <details><summary>怎么比较相同的计算预算？</summary>
+    <p>先在 N = 8 看 Euler，再在 N = 4 看 Heun，两者都用了 8 次速度求值。把 z 调到 0，精确轨迹变成直线 x(t) = 2t，两种方法都能一步走到终点。</p>
+  </details>
+</section>
+<section id="schedule" hidden>
+  <h2>第 i 步，两个模态各走多远？</h2>
+  <p class="intro">沿用 H3 的 29 步网格。选择一次更新，查看当前 σ、下一 σ、模型时间 t 和实际步长 h。</p>
+  <div class="row">
+    <figure>
+      <figcaption>噪声水平 σ 与当前的更新区间</figcaption>
+      <div class="legend"><span class="key teal">视频 · shift 12</span><span class="key violet dash">音频 · shift 3</span></div>
+      <svg id="grids" role="img" aria-label="两种模态的噪声调度曲线及选中更新区间"></svg>
+      <p class="note">高亮区域从 i 延伸到 i + 1。曲线在这个区间的下降量就是步长 h。索引 29 是最后一次更新到达的终点。</p>
+    </figure>
+    <aside>
+      <label class="label" for="index">更新索引 i<output id="indexVal" for="index"></output></label>
+      <input id="index" type="range" min="0" max="28" step="1" value="6">
+      <table aria-label="本步音视频系数和位移">
+        <thead><tr><th>系数</th><th class="teal">视频</th><th class="violet">音频</th></tr></thead>
+        <tbody id="coefficients"></tbody>
+      </table>
+      <div class="focus" aria-live="polite" id="stepInfo"></div>
+    </aside>
+  </div>
+  <details><summary>FAST 模式中，步长会改变吗？</summary>
+    <p>这两张噪声表在 exact 和 fast 下相同。90 帧的 fast 只在索引 0、1、6、11、16、21、24、26、28 运行 DiT。目标速度可由网络预测、外推或补偿得到。这里令两个模态最终用于更新的某一分量都等于 1.2，单独观察时间网格的影响。</p>
+  </details>
+</section>
+<footer class="spread"><span>示例按数学公式计算，结果可能与 FP32 末位不同。</span><a id="read" href="README.md#toy">对照教程推导</a></footer>
+</main>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const number = (id, label, decimals) => {
+  const v = get(id).valueAsNumber;
+  get(label).value = v.toFixed(decimals);
+  return v;
+};
+const fmt = (n, digits=4) => (Math.abs(n) < 0.5 * 10 ** -digits ? 0 : n).toFixed(digits);
+const seq = (n, f) => Array.from({length:n+1}, (_,i)=>f(i/n));
+function table(id, rows) {
+  get(id).replaceChildren(...rows.map(values => {
+    const tr = document.createElement("tr");
+    for (const value of values) tr.insertCell().textContent = value;
+    return tr;
+  }));
+}
+
+// The drawing area is measured in screen pixels so that tick labels stay legible.
+function plot(id, xTicks, yTicks, xTitle, yTitle) {
+  const element = get(id), w = element.clientWidth, h = element.clientHeight;
+  const l = 38, r = w-18, top = 31, bottom = h-49;
+  const X = x => l+(x-xTicks[0])/(xTicks.at(-1)-xTicks[0])*(r-l);
+  const Y = y => bottom-(y-yTicks[0])/(yTicks.at(-1)-yTicks[0])*(bottom-top);
+  element.setAttribute("viewBox",`0 0 ${w} ${h}`);
+  element.replaceChildren();
+  function draw(tag, attrs, text) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg",tag);
+    for (const [name,value] of Object.entries(attrs)) node.setAttribute(name,value);
+    if (text !== undefined) node.textContent = text;
+    element.append(node);
+  }
+  const label = (x,y,text,anchor="middle") => draw("text",{x,y,"text-anchor":anchor},text);
+  for (const x of xTicks) {
+    draw("line",{x1:X(x),x2:X(x),y1:top,y2:bottom,stroke:"var(--line)"});
+    label(X(x),bottom+18,x);
+  }
+  for (const y of yTicks) {
+    draw("line",{x1:l,x2:r,y1:Y(y),y2:Y(y),stroke:"var(--line)"});
+    label(l-7,Y(y)+4,y,"end");
+  }
+  label(l,17,yTitle,"start");
+  label((l+r)/2,h-6,xTitle);
+  return {
+    curve(points,color,dash="",width=2.8) {
+      const d = "M"+points.map(([x,y])=>[X(x).toFixed(2),Y(y).toFixed(2)].join(",")).join(" ");
+      draw("path",{d,stroke:`var(--${color})`,fill:"none","stroke-width":width,
+        "stroke-linejoin":"round","stroke-linecap":"round","stroke-dasharray":dash||"none"});
+    },
+    dot(x,y,color) {
+      draw("circle",{cx:X(x),cy:Y(y),r:4,stroke:`var(--${color})`,"stroke-width":2.5,fill:"var(--card)"});
+    },
+    band(x1,x2) {
+      draw("rect",{x:X(x1),y:top,width:X(x2)-X(x1),height:bottom-top,fill:"var(--orange)",opacity:0.17});
+    }
+  };
+}
+
+function flow() {
+  const t=number("time","timeVal",2), x=number("position","posVal",2);
+  const D=(1-t)**2+0.16*t*t, k=(0.16*t-(1-t))/D;
+  const signMean=Math.tanh(2*t*x/D), right=(1+signMean)/2, left=1-right;
+  const vLeft=-2+k*(x+2*t), vRight=2+k*(x-2*t);
+  const v=left*vLeft+right*vRight;
+  table("weights",[
+    ["左支 −2",fmt(100*left,2)+"%",fmt(vLeft)],
+    ["右支 +2",fmt(100*right,2)+"%",fmt(vRight)]
+  ]);
+  get("speed").textContent=fmt(v,5);
+  get("flowInfo").textContent=`当前 σ = ${fmt(1-t,2)}，干净端估计 x + σv* ≈ ${fmt(x+(1-t)*v)}。`;
+  const part=(u,m)=>0.5*Math.exp(-((u-t*m)**2)/(2*D))/Math.sqrt(2*Math.PI*D);
+  const total=u=>part(u,-2)+part(u,2);
+  const g=plot("density",[-3,-2,-1,0,1,2,3],[0,0.2,0.4,0.6],"位置 x","密度");
+  const points=f=>seq(240,d=>[6*d-3,f(6*d-3)]);
+  g.curve(points(u=>part(u,-2)),"violet","7 5",2.3);
+  g.curve(points(u=>part(u,2)),"orange","1 5",2.3);
+  g.curve(points(total),"teal");
+  g.curve([[x,0],[x,0.6]],"ink","4 5",1.4);
+  g.dot(x,total(x),"teal");
+}
+
+function ode() {
+  const z=number("noise","noiseVal",1), n=number("steps","stepsVal",0);
+  const field=(x,t)=>2+(2*t-1)*(x-2*t)/((1-t)**2+t*t);
+  const exact=t=>2*t+Math.hypot(1-t,t)*z;
+  function solve(heun) {
+    let x=z;
+    const path=[[0,x]];
+    for(let i=0;i<n;i++) {
+      const a=field(x,i/n);
+      const v=heun?(a+field(x+a/n,(i+1)/n))/2:a;
+      x+=v/n;
+      path.push([(i+1)/n,x]);
+    }
+    return path;
+  }
+  const euler=solve(false),heun=solve(true),end=exact(1),a=euler[n][1],b=heun[n][1];
+  const truth=seq(180,t=>[t,exact(t)]);
+  const vals=[...truth,...euler,...heun].map(point=>point[1]);
+  const low=Math.floor(Math.min(...vals)+1e-10),high=Math.ceil(Math.max(...vals)-1e-10);
+  const spacing=high-low<2?0.5:1;
+  const ticks=Array.from({length:1+(high-low)/spacing},(_,i)=>low+spacing*i);
+  const g=plot("paths",[0,0.25,0.5,0.75,1],ticks,"生成时间 t","位置 x");
+  g.curve(truth,"teal");g.curve(euler,"orange","8 5",2.6);g.curve(heun,"violet","1 6",2.6);
+  if(n<=10) for(const point of euler) g.dot(...point,"orange");
+  else g.dot(1,a,"orange");
+  g.dot(1,b,"violet");
+  table("solutions",[
+    ["精确解","—",fmt(end),"0"],
+    ["Euler",n,fmt(a),fmt(Math.abs(a-end),6)],
+    ["Heun",2*n,fmt(b),fmt(Math.abs(b-end),6)]
+  ]);
+  get("odeInfo").textContent=`第一步的起点速度是 ${fmt(field(z,0),2)}。Euler 乘以步长 1/${n} 后，从 ${fmt(z,1)} 走到 ${fmt(euler[1][1])}。`;
+}
+
+function schedule() {
+  const i=number("index","indexVal",0);
+  const sigma=(j,s)=>s*(29-j)/(29+(s-1)*(29-j));
+  const g=plot("grids",get("grids").clientWidth<370?[0,7,14,21,29]:[0,5,10,15,20,25,29],
+    [0,0.25,0.5,0.75,1],"噪声表索引","噪声水平 σ");
+  g.band(i,i+1);
+  for(const [s,color,dash] of [[12,"teal",""],[3,"violet","7 5"]]) {
+    g.curve(Array.from({length:30},(_,j)=>[j,sigma(j,s)]),color,dash);
+    for(const j of [i,i+1]) g.dot(j,sigma(j,s),color);
+  }
+  const values=s=> {
+    const a=sigma(i,s), b=sigma(i+1,s);
+    return [a,b,1-a,a-b,(a-b)*1.2];
+  };
+  const v=values(12),a=values(3);
+  table("coefficients",["当前 σ","下一 σ","时间 t","步长 h","位移 h × 1.2"].map((title,j)=>[title,fmt(v[j],6),fmt(a[j],6)]));
+  const indices=[0,1,6,11,16,21,24,26,28];
+  const event=indices.includes(i)?(i<2?"调用 DiT":"调用 DiT 并补偿上一段外推"):"跳过 DiT，用历史速度外推";
+  get("stepInfo").textContent=`90 帧 fast 在索引 ${i} ${event}。本例假设两路更新速度均为 1.2。`;
+}
+
+const views={flow:[flow,"toy"],ode:[ode,"gaussian"],schedule:[schedule,"schedule"]};
+let current;
+function show() {
+  const name=location.hash.slice(1);
+  current=Object.hasOwn(views,name)?name:"flow";
+  for (const id of Object.keys(views)) get(id).hidden=id!==current;
+  for(const a of document.querySelectorAll("nav a")) {
+    if(a.hash==="#"+current) a.setAttribute("aria-current","page");
+    else a.removeAttribute("aria-current");
+  }
+  get("read").href="README.md#"+views[current][1];
+  views[current][0]();
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",show);
+window.addEventListener("resize",()=>views[current][0]());
+for(const slider of document.querySelectorAll("input")) slider.addEventListener("input",()=>views[current][0]());
+show();
+</script>
+</body>
+</html>

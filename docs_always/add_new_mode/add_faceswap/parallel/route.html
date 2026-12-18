@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H3 Ulysses · 一行、一个头的跨卡路径</title>
+<style>
+body { margin:0 auto; padding:clamp(12px,3vw,36px); max-width:1120px; background:#fff }
+</style>
+<style id="route-style">
+.route {
+  --blue:#185d98; --orange:#885000; --red:#ae3b35; --ink:#233447;
+  --muted:#4b6073; --rule:#cfdae3; color:var(--ink); background:#fff;
+  font:16px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-variant-numeric:tabular-nums; container-type:inline-size; overflow-wrap:anywhere
+}
+.route * { box-sizing:border-box }
+.route :is(input,button,select) { color:inherit; font:inherit; min-width:0; margin:0 }
+.route :is(button,select,summary,input[type=range]) { cursor:pointer }
+.route :focus-visible { outline:3px solid #4f90c6; outline-offset:2px }
+.route :is(input[type=number],select) {
+  display:block; border:1px solid #a9baca; border-radius:5px; padding:5px 8px;
+  background:#fff; width:100%; font-size:16px; height:39px; color:var(--ink)
+}
+.route button { border:0; padding:0; background:transparent; color:var(--blue) }
+.route button:hover { text-decoration:underline }
+.route .line { display:flex; justify-content:space-between; align-items:center; gap:6px 16px; flex-wrap:wrap }
+.route .brand { color:var(--blue); font-size:14px; letter-spacing:.1em; font-weight:700 }
+.route h1 { font-size:clamp(21px,7cqw,32px); line-height:1.3; margin:8px 0 4px; text-wrap:balance }
+.route h2 { font-size:18px; margin:0 }
+.route p { margin:0; color:var(--muted) }
+.route .config {
+  display:grid; grid-template-columns:1fr 1fr 1fr 1.25fr 1.9fr 1.35fr; gap:12px;
+  padding:16px 0; margin:20px 0 14px; border-block:1px solid var(--rule)
+}
+.route label { display:grid; gap:4px; font-size:14px; color:var(--muted) }
+.route [role=alert] { color:var(--red); font-weight:600 }
+.route input:invalid { border-color:var(--red); background:#fff7f6 }
+.route .track { display:grid; grid-template-columns:124px minmax(0,1fr); align-items:center; gap:18px; margin-top:12px }
+.route .track label { color:var(--accent); font-weight:600 }
+.route .axis { min-width:0; color:var(--accent) }
+.route .axis input { display:block; width:100%; height:26px; accent-color:var(--accent) }
+.route .ticks { display:grid; gap:2px }
+.route .ticks button {
+  color:var(--accent); font-size:14px; line-height:1.4; background:#f3f6f8;
+  border-radius:3px; padding:5px 0
+}
+.route .ticks button[aria-pressed=true] { color:white; background:var(--accent); font-weight:600 }
+.route .caption { display:flex; justify-content:space-between; gap:10px; align-items:center; flex-wrap:wrap; font-size:14px }
+.route .path {
+  display:grid; grid-template-columns:1fr 108px 1fr 108px 1fr; gap:10px;
+  margin:24px 0 12px; align-items:center
+}
+.route .row { --accent:var(--blue); --wash:#f1f7fc }
+.route .head { --accent:var(--orange); --wash:#fff8ee }
+.route .off { --accent:var(--red); --wash:#fff5f4 }
+.route .node {
+  border-top:3px solid var(--accent); padding:14px 16px; background:var(--wash);
+  align-self:stretch; font-size:15px
+}
+.route .node h2 { color:var(--accent); font-size:15px; font-weight:600 }
+.route .node strong { display:block; font-size:26px; color:var(--accent); margin:3px 0 }
+.route .node p { color:var(--ink) }
+.route .wire { text-align:center; font-size:14px; color:var(--accent) }
+.route .wire i {
+  display:block; position:relative; margin:9px 4px; border-top:2px solid currentColor
+}
+.route .wire:not(.off) i::after {
+  content:""; position:absolute; right:2px; top:-5px; width:6px; height:6px;
+  border-right:2px solid; border-top:2px solid; transform:rotate(45deg)
+}
+.route .wire.off i { border-top-style:dashed }
+.route .wire.off i::after {
+  content:"×"; position:absolute; background:white; font:normal 22px/18px system-ui;
+  left:calc(50% - 9px); top:-10px; width:18px; height:18px
+}
+.route #r-note { color:var(--ink) }
+.route #r-note b { color:var(--red) }
+.route .layout { margin:22px 0 8px; padding-top:14px; border-top:1px solid var(--rule) }
+.route .layout p { font-size:14px }
+.route #r-parts { display:grid; grid-template-columns:repeat(6,1fr); gap:5px; margin:10px 0 }
+.route #r-parts button {
+  border:1px solid var(--rule); padding:9px 3px; line-height:1.5; border-radius:5px; color:var(--ink)
+}
+.route #r-parts button[aria-pressed=true] { border-color:var(--blue); color:var(--blue); background:#f1f7fc }
+.route #r-parts small { display:block; font-size:13px }
+.route .fine, .route details { font-size:14px; color:var(--muted) }
+.route details { margin-top:14px }
+.route summary { font-weight:600; color:var(--blue) }
+.route details p { margin-top:8px }
+@container (max-width:930px) {
+  .route .config { grid-template-columns:repeat(3,1fr) }
+  .route #r-parts { grid-template-columns:repeat(3,1fr) }
+  .route .path { grid-template-columns:1fr 82px 1fr 82px 1fr; gap:6px }
+  .route .node { padding:10px }
+}
+@container (max-width:770px) {
+  .route .path { display:flex; flex-direction:column; align-items:stretch; gap:6px; margin-top:18px }
+  .route .node { border-top:0; border-left:3px solid var(--accent); display:grid; grid-template-columns:1fr 1fr; gap:0 10px; align-items:center }
+  .route .node strong { font-size:22px; margin:0 }
+  .route .node p { grid-column:1 / -1 }
+  .route .wire { display:flex; justify-content:center; gap:12px; align-items:center }
+  .route .wire i { width:26px; transform:rotate(90deg); margin:12px 0 }
+  .route .track { grid-template-columns:96px minmax(0,1fr); gap:10px }
+}
+@container (max-width:565px) {
+  .route .config { grid-template-columns:1fr 1fr; gap:9px; margin:12px 0; padding:12px 0 }
+  .route .config label:nth-child(5) { grid-column:1 / -1 }
+  .route .config label:last-child { grid-column:2; grid-row:1 }
+  .route .config label:nth-child(4) { grid-column:1 / -1 }
+  .route .track { display:block }
+  .route .track label { display:flex; gap:10px; align-items:center; margin-bottom:5px }
+  .route .track input[type=number] { width:126px }
+  .route .caption { gap:2px 10px; font-size:13px }
+  .route .ticks button { font-size:12px; min-height:35px; word-spacing:-2px }
+  .route #r-parts { grid-template-columns:repeat(2,1fr) }
+}
+</style>
+<main class="route" id="route">
+  <div class="line"><span class="brand">H3　/　ULYSSES</span><button id="r-reset" type="button">恢复默认示例</button></div>
+  <h1>追踪一行、一个头的跨卡路径</h1>
+  <p>各卡先按行分工，再按头计算全局注意力，最后把结果送回原来的行。行号、头号和 GPU 编号都从 0 开始。</p>
+  <form id="r-form" autocomplete="off">
+    <div class="config">
+      <label>视频帧数<select id="r-frames"></select></label>
+      <label>画布宽（像素）<input type="number" id="r-width" value="1024" min="32" max="1024" step="32" required></label>
+      <label>画布高（像素）<input type="number" id="r-height" value="576" min="32" max="1024" step="32" required></label>
+      <label>提示行数（含视觉）<input type="number" id="r-text" value="1459" min="1" required></label>
+      <label>卡数与并行方式<select id="r-mode"></select></label>
+      <label>网络层<select id="r-layer"><option value="normal">前 49 层</option><option value="last">末层 · 50</option></select></label>
+    </div>
+    <div role="alert" id="r-error"></div>
+    <div class="track row">
+      <label>全局行号<input id="r-row" type="number" min="0" value="20000" required></label>
+      <div class="axis">
+        <div class="caption"><b id="r-kind"></b><span id="r-row-label"></span></div>
+        <input type="range" id="r-row-slider" aria-label="选择全局行号" min="0" max="33738" value="20000">
+        <div id="r-rows" class="ticks"></div>
+      </div>
+    </div>
+    <div class="track head">
+      <label>全局头号<input id="r-head" type="number" min="0" max="55" value="17" required></label>
+      <div class="axis">
+        <div class="caption"><b id="r-span"></b><span>0 – 55 · 按头计算</span></div>
+        <input type="range" id="r-head-slider" aria-label="选择全局头号" min="0" max="55" value="17">
+        <div id="r-heads" class="ticks"></div>
+      </div>
+    </div>
+  </form>
+  <section aria-live="polite" aria-label="所选行和头的路径">
+    <div class="path">
+      <div class="node row"><h2>① 按行分配</h2><strong id="r-from"></strong><p id="r-src"></p></div>
+      <div class="wire head"><b>Q、K、V</b><i></i><span id="r-go"></span></div>
+      <div class="node head"><h2>② 按头算注意力</h2><strong id="r-at"></strong><p id="r-attn"></p></div>
+      <div class="wire row" id="r-back"><b id="r-vector"></b><i></i><span id="r-cost"></span></div>
+      <div class="node row" id="r-output"><h2>③ 按行收回</h2><strong id="r-to"></strong><p id="r-result"></p></div>
+    </div>
+    <p id="r-note"></p>
+  </section>
+  <div class="layout line"><h2>打包顺序</h2><p id="r-counts"></p></div>
+  <div id="r-parts"></div>
+  <p class="fine">点击任一段或上方的 GPU 编号，跳到它的起点。各段标出首尾行号，方框宽度不代表行数。</p>
+  <details>
+    <summary>如何计算分片、坐标和通信量？</summary>
+    <p id="r-geometry"></p>
+    <p>按 24 FPS、同尺寸头像和等长引导估算。22、39 帧使用样例提示 1,460 行，其他档位用 1,459 行。可输入实际提示行数，手动修改后切换帧数会保留输入。切分取决于最终布局，图中仅计算数据位置和字节数。</p>
+    <p id="r-groups"></p>
+    <p id="r-returns"></p>
+    <p>Q 是查询，K 是键，V 是值。每行每头的每个向量含 128 个 BF16 数，占 256 B。图中只计该行该头在序列并行交换中跨卡传输的字节，未计其他行、其他头、TP 归约和协议开销。本地处理计 0 B。</p>
+    <p>坐标按逻辑上的本地张量编号。实际可分多批交换注意力头。这里按一个同画布头像和一段等长、带静音音轨的引导视频推算，不测量显存或耗时。画布宽高按适配后的尺寸填写，均为 32 的倍数，范围 32 至 1024。</p>
+  </details>
+  <noscript>请启用浏览器 JavaScript 以计算路径。页面可离线使用。</noscript>
+</main>
+<script id="route-script">
+(() => {
+  const el = id => document.getElementById("r-" + id);
+  const value = id => Number(el(id).value);
+  const write = (id, text) => { el(id).textContent = text; };
+  const sequence = (n, fn) => Array.from({length:n}, (_, i) => fn(i));
+  const fmt = n => n.toLocaleString("en-US");
+  const span = (a, b) => fmt(a) + " – " + fmt(b - 1);
+  const gpu = n => "GPU " + n;
+  const modes = el("mode");
+  let customPrompt = false;
+  for (let f = 22; f <= 362; f += 17) {
+    el("frames").add(new Option(f, f, f === 90, f === 90));
+  }
+  for (const total of [1, 2, 4, 8]) {
+    for (let tp = 1; tp <= total; tp *= 2) {
+      const sp = total / tp, active = tp === 1 && sp === 4;
+      modes.add(new Option(total + " 卡 · TP" + tp + " × SP" + sp, tp + "x" + sp, active, active));
+    }
+  }
+
+  // Half-open intervals keep the same floor boundaries as parallel_weights.row_slices.
+  function route(frames, width, height, text, tp, sp, row, head, last) {
+    const patch = width / 32 * (height / 32);
+    const time = (frames - 5) / 17 * 5 + 2;
+    const video = time * patch, audio = 2 * Math.round(frames / 24 * 40);
+    const sizes = [text, video, audio, patch, audio, video];
+    const bounds = [0];
+    for (const n of sizes) bounds.push(bounds.at(-1) + n);
+    const n = bounds[6], start = last ? bounds[4] : 0;
+    row = Math.min(n - 1, row);
+    const cuts = sequence(sp + 1, u => Math.floor(n * u / sp));
+    const u = cuts.findIndex(end => end > row) - 1;
+    const local = 56 / tp, group = local / sp;
+    const t = Math.floor(head / local), v = Math.floor((head % local) / group);
+    const src = u * tp + t, dst = v * tp + t;
+    const returned = sequence(sp, i => Math.max(0, cuts[i+1] - Math.max(start, cuts[i])));
+    return {patch, time, sizes, bounds, n, start, row, cuts, u, local, group, t, v, src, dst, returned};
+  }
+
+  function buttons(id, items, current, axis) {
+    const box = el(id);
+    if (id !== "parts") box.style.gridTemplateColumns = "repeat(" + items.length + ",minmax(0,1fr))";
+    while (box.childElementCount > items.length) box.lastChild.remove();
+    items.forEach(([title, index, range], i) => {
+      const b = box.children[i] || box.appendChild(document.createElement("button"));
+      b.type = "button";
+      b.innerHTML = title + (id === "parts" ? "<small>" + range + "</small>" : "");
+      b.title = title + (axis === "row" ? " · 行 " : " · 头 ") + range;
+      b.setAttribute("aria-label", b.title);
+      b.setAttribute("aria-pressed", String(i === current));
+      b.onclick = () => { el(axis).value = index; update(); };
+    });
+  }
+
+  function update(changed) {
+    const messages = {
+      width:"画布宽须为 32 至 1024 之间的 32 的倍数。",
+      height:"画布高须为 32 至 1024 之间的 32 的倍数。",
+      text:"提示行数须为正整数。", head:"头号须为 0 至 55 之间的整数。"
+    };
+    const error = msg => write("error", msg + " 下方保留上次有效结果。");
+    for (const [id, message] of Object.entries(messages)) {
+      if (!el(id).validity.valid) return error(message);
+    }
+    if (!Number.isSafeInteger(value("text") * 8 + 2000000)) return error("提示行数过大。");
+    if (!el("row").value || !Number.isInteger(value("row")) || value("row") < 0)
+      return error("行号须为非负整数。");
+    const [tp, sp] = modes.value.split("x").map(Number);
+    const last = el("layer").value === "last", head = value("head");
+    const {patch, time, sizes, bounds, n, start, row, cuts, u, local, group, t, v, src, dst, returned} =
+      route(value("frames"), value("width"), value("height"), value("text"), tp, sp, value("row"), head, last);
+    el("row").max = el("row-slider").max = n - 1;
+    const clipped = row !== value("row");
+    if (clipped && changed === "row") return error("行号范围为 " + span(0, n) + "。");
+    write("error", clipped ? "序列变短，已移至最后一行。" : "");
+    if (clipped) el("row").value = row;
+    el("row-slider").value = row;
+    el("head-slider").value = head;
+    const labels = ["提示与视觉", "引导视频", "引导音频", "头像参考图", "目标音频", "目标视频"];
+    const part = bounds.findIndex(end => end > row) - 1;
+    const begins = t * local + v * group;
+    const exists = row >= start, here = src === dst;
+    write("kind", labels[part] + " · 段内行 " + fmt(row - bounds[part]));
+    write("row-label", span(0, n) + " · 按行分配");
+    write("span", gpu(dst) + " 计算头 " + span(begins, begins + group));
+    buttons("rows", sequence(sp, i => [gpu(i * tp + t), cuts[i], span(cuts[i], cuts[i+1])]), u, "row");
+    buttons("heads", sequence(tp * sp, i => [gpu(i % sp * tp + Math.floor(i / sp)),
+      i * group, span(i * group, (i + 1) * group)]), Math.floor(head / group), "head");
+    buttons("parts", labels.map((name, i) => [name, bounds[i], span(bounds[i], bounds[i+1])]), part, "row");
+    write("counts", "共 " + fmt(n) + " 行 · 目标从行 " + fmt(bounds[4]) + " 开始 · 本层每头查询 " + fmt(n - start) + " 行");
+
+    write("from", gpu(src));
+    el("src").innerHTML = "全局行 " + span(cuts[u], cuts[u+1]) + "<br>本地行 " + fmt(row - cuts[u]) + " · 本地头 " + head % local;
+    write("go", here ? "本地 0 B" : "跨卡 768 B");
+    write("at", gpu(dst));
+    el("attn").innerHTML = "K/V 行 " + fmt(row) + " · 本地头 " + head % group + "<br>" +
+      (exists ? "Q 行 " + fmt(row - start) : "该行的 Q 不参与计算");
+    for (const id of ["back", "output"]) el(id).classList.toggle("off", !exists);
+    write("vector", exists ? "注意力输出" : "无输出");
+    write("cost", !exists ? "0 B" : here ? "本地 0 B" : "跨卡 256 B");
+    write("to", exists ? gpu(src) : "本行不返回");
+    const rowOut = row - Math.max(start, cuts[u]);
+    el("result").innerHTML = gpu(src) + " 共收回 " + fmt(returned[u]) + " 行" +
+      (exists ? "<br>本地行 " + fmt(rowOut) + " · 本地头 " + head % local : "<br>仅目标行有输出");
+    const why = !exists ? "<b>末层跳过条件行的查询。</b> 这行的 K、V 仍供全部目标行使用，Q 在按头分配后被切掉。" :
+      last ? "末层保留完整的 K、V。目标行从全局行 " + fmt(start) + " 开始，Q 的行号从 0 重新计算。" :
+             "这一头的查询可读取全部 " + fmt(n) + " 行的 K、V。每行每头只返回一个 128 维向量。";
+    const localNote = sp === 1 ? (tp === 1 ? "单卡用作对照，没有跨卡交换。" : "纯 TP 下注意力在本地计算，后续投影仍需跨卡求和。") :
+      here ? "行和头归同一张卡，所选数据留在本地。" : "";
+    el("note").innerHTML = why + localNote;
+    write("geometry", "每个视频潜帧有 " + fmt(patch) + " 行，等于画布宽和高分别除以 32 后相乘。每段视频有 " +
+      time + " 个潜帧，共 " + fmt(sizes[1]) + " 行。每段音频按每秒 40 个潜帧四舍五入，再乘 2 个声道，共 " +
+      fmt(sizes[2]) + " 行。头像占 " + fmt(patch) + " 行。");
+    write("groups", "张量并行 TP 把 56 个头连续分成 " + tp + " 份，每份 " + local +
+      " 个头。所选头属于第 " + t + " 份（从 0 计）。序列并行 SP 把行切成 " + sp +
+      " 段，分界点为总行数乘以段号再除以 SP，向下取整。每段只显示负责该份头的 GPU，编号等于段号 × TP + " + t +
+      "。交换后，每卡计算 " + group + " 个头，每个头都能访问完整序列。");
+    write("returns", "本层按行收回的结果数量为 " +
+      returned.map((count, i) => gpu(i * tp + t) + " 收回 " + fmt(count) + " 行").join("，") + "。" +
+      (last ? "收回 0 行的卡仍参加按头计算。" : ""));
+  }
+
+  el("form").oninput = event => {
+    const id = event.target.id.slice(2);
+    if (id === "text") customPrompt = true;
+    if (id === "frames" && !customPrompt) el("text").value = value("frames") <= 39 ? 1460 : 1459;
+    if (id.endsWith("-slider")) el(id.slice(0, -7)).value = event.target.value;
+    update(id);
+  };
+  el("form").onsubmit = event => event.preventDefault();
+  el("reset").onclick = () => { customPrompt = false; el("form").reset(); update(); };
+  update();
+})();
+</script>
+</html>

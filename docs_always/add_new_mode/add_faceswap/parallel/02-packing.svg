@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="960" viewBox="0 0 1520 960" role="img" aria-labelledby="title desc" font-family="Arial,Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif"><title id="title">从 90 帧到 33,739 行，切点落在哪里？</title><desc id="desc">使用 case2 的 1,459 行提示、同尺寸头像与完整静音引导。行号、卡号与头号从 0 开始，区间左闭右开。</desc><defs><marker id="a0" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#192f47" stroke-width="2"/></marker><marker id="a1" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#185d98" stroke-width="2"/></marker><marker id="a2" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#885000" stroke-width="2"/></marker><marker id="a3" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#ae3b35" stroke-width="2"/></marker><marker id="a4" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#106858" stroke-width="2"/></marker><marker id="a5" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#604c93" stroke-width="2"/></marker><marker id="a6" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#476075" stroke-width="2"/></marker><marker id="a7" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#b7ccda" stroke-width="2"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<rect x="40" y="27" width="65" height="52" fill="#185d98" stroke="#185d98" stroke-width="1.65"/>
+<text x="72.5" y="61.504999999999995" text-anchor="middle" font-size="27" fill="#ffffff" font-weight="600">02</text>
+<text x="126" y="59.019999999999996" text-anchor="start" font-size="33" fill="#192f47" font-weight="600">从 90 帧到 33,739 行，切点落在哪里？</text>
+<text x="1480" y="56.92" text-anchor="end" font-size="18" fill="#185d98">01–03   /   从请求进入主干</text>
+<text x="42" y="106.86" text-anchor="start" font-size="19" fill="#476075">使用 case2 的 1,459 行提示、同尺寸头像与完整静音引导。行号、卡号与头号从 0 开始，区间左闭右开。</text>
+<polyline points="40,131 1480,131" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="40" y="157" width="5" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="56" y="174.68" text-anchor="start" font-size="22" fill="#185d98" font-weight="600">1024 × 576 画布    ·    每个潜时间位置有 32 × 18 = 576 个空间块</text>
+<rect x="40" y="201" width="324.75" height="72" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="202.375" y="231.11" text-anchor="middle" font-size="19" fill="#185d98">90 = 17 × 5 + 5 帧</text>
+<text x="202.375" y="254.86" text-anchor="middle" font-size="19" fill="#185d98">潜时间 5 × 5 + 2 = 27</text>
+<rect x="411.75" y="201" width="324.75" height="72" fill="#ffffff" stroke="#476075" stroke-width="1.65"/>
+<text x="574.125" y="231.11" text-anchor="middle" font-size="19" fill="#192f47">每段视频有 27 × 576 行</text>
+<text x="574.125" y="254.86" text-anchor="middle" font-size="19" fill="#192f47">每段音频有 2 × 150 行</text>
+<polyline points="368.75,237 407.75,237" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="783.5" y="201" width="324.75" height="72" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="945.875" y="231.11" text-anchor="middle" font-size="19" fill="#106858">单段合计 15,852 行</text>
+<text x="945.875" y="254.86" text-anchor="middle" font-size="19" fill="#106858">引导和目标各一份</text>
+<polyline points="740.5,237 779.5,237" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="1155.25" y="201" width="324.75" height="72" fill="#fff5e1" stroke="#885000" stroke-width="1.65"/>
+<text x="1317.625" y="231.11" text-anchor="middle" font-size="19" fill="#885000">加提示与 576 行头像</text>
+<text x="1317.625" y="254.86" text-anchor="middle" font-size="19" fill="#885000">总计 33,739 行</text>
+<polyline points="1112.25,237 1151.25,237" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="40" y="305" width="5" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="56" y="322.68" text-anchor="start" font-size="22" fill="#185d98" font-weight="600">按实际顺序展开六段    ·    此处等宽以便读数，下方长条按行数比例绘制</text>
+<rect x="40" y="350" width="230" height="91" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="155" y="378.67" text-anchor="middle" font-size="18" fill="#185d98">提示与视觉词元</text>
+<text x="155" y="401.17" text-anchor="middle" font-size="18" fill="#185d98">1,459 行</text>
+<text x="155" y="423.67" text-anchor="middle" font-size="18" fill="#185d98">[0, 1,459)</text>
+<rect x="282" y="350" width="230" height="91" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1.65"/>
+<text x="397" y="378.67" text-anchor="middle" font-size="18" fill="#476075">引导视频</text>
+<text x="397" y="401.17" text-anchor="middle" font-size="18" fill="#476075">15,552 行</text>
+<text x="397" y="423.67" text-anchor="middle" font-size="18" fill="#476075">[1,459, 17,011)</text>
+<rect x="524" y="350" width="230" height="91" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1.65"/>
+<text x="639" y="378.67" text-anchor="middle" font-size="18" fill="#476075">引导音频</text>
+<text x="639" y="401.17" text-anchor="middle" font-size="18" fill="#476075">300 行</text>
+<text x="639" y="423.67" text-anchor="middle" font-size="18" fill="#476075">[17,011, 17,311)</text>
+<rect x="766" y="350" width="230" height="91" fill="#f1eefe" stroke="#604c93" stroke-width="1.65"/>
+<text x="881" y="378.67" text-anchor="middle" font-size="18" fill="#604c93">头像参考</text>
+<text x="881" y="401.17" text-anchor="middle" font-size="18" fill="#604c93">576 行</text>
+<text x="881" y="423.67" text-anchor="middle" font-size="18" fill="#604c93">[17,311, 17,887)</text>
+<rect x="1008" y="350" width="230" height="91" fill="#fff5e1" stroke="#885000" stroke-width="1.65"/>
+<text x="1123" y="378.67" text-anchor="middle" font-size="18" fill="#885000">目标音频</text>
+<text x="1123" y="401.17" text-anchor="middle" font-size="18" fill="#885000">300 行</text>
+<text x="1123" y="423.67" text-anchor="middle" font-size="18" fill="#885000">[17,887, 18,187)</text>
+<rect x="1250" y="350" width="230" height="91" fill="#fff5e1" stroke="#885000" stroke-width="1.65"/>
+<text x="1365" y="378.67" text-anchor="middle" font-size="18" fill="#885000">目标视频</text>
+<text x="1365" y="401.17" text-anchor="middle" font-size="18" fill="#885000">15,552 行</text>
+<text x="1365" y="423.67" text-anchor="middle" font-size="18" fill="#885000">[18,187, 33,739)</text>
+<rect x="40" y="504" width="62.27096238774119" height="26" fill="#185d98" stroke="#ffffff" stroke-width="1"/>
+<rect x="102.27096238774119" y="504" width="663.7683393105901" height="26" fill="#588dbd" stroke="#ffffff" stroke-width="1"/>
+<rect x="766.0393016983313" y="504" width="12.8041732120098" height="26" fill="#106858" stroke="#ffffff" stroke-width="1"/>
+<rect x="778.8434749103411" y="504" width="24.58401256705895" height="26" fill="#604c93" stroke="#ffffff" stroke-width="1"/>
+<rect x="803.4274874774001" y="504" width="12.8041732120098" height="26" fill="#cf8134" stroke="#ffffff" stroke-width="1"/>
+<rect x="816.2316606894099" y="504" width="663.7683393105901" height="26" fill="#efb54b" stroke="#ffffff" stroke-width="1"/>
+<text x="40" y="481.92" text-anchor="start" font-size="18" fill="#185d98">采样时固定的条件前缀     17,887 行</text>
+<text x="1480" y="481.92" text-anchor="end" font-size="18" fill="#885000">可更新目标后缀     15,852 行</text>
+<rect x="40" y="553" width="359.96798956696995" height="62" fill="#ffffff" stroke="#476075" stroke-width="1.65"/>
+<text x="219.98399478348497" y="578.42" text-anchor="middle" font-size="18" fill="#192f47">GPU 0      8,434 行</text>
+<text x="219.98399478348497" y="600.92" text-anchor="middle" font-size="18" fill="#192f47">[0, 8,434)</text>
+<rect x="399.96798956696995" y="553" width="360.01067014434335" height="62" fill="#ffffff" stroke="#476075" stroke-width="1.65"/>
+<text x="579.9733246391417" y="578.42" text-anchor="middle" font-size="18" fill="#192f47">GPU 1      8,435 行</text>
+<text x="579.9733246391417" y="600.92" text-anchor="middle" font-size="18" fill="#192f47">[8,434, 16,869)</text>
+<polyline points="399.96798956696995,500 399.96798956696995,551" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="1.4" stroke-dasharray="7 5"/>
+<rect x="759.9786597113133" y="553" width="360.0106701443434" height="62" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="939.9839947834851" y="578.42" text-anchor="middle" font-size="18" fill="#106858">GPU 2      8,435 行</text>
+<text x="939.9839947834851" y="600.92" text-anchor="middle" font-size="18" fill="#106858">[16,869, 25,304)</text>
+<polyline points="759.9786597113133,500 759.9786597113133,551" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="1.4" stroke-dasharray="7 5"/>
+<rect x="1119.9893298556567" y="553" width="360.0106701443433" height="62" fill="#ffffff" stroke="#476075" stroke-width="1.65"/>
+<text x="1299.9946649278284" y="578.42" text-anchor="middle" font-size="18" fill="#192f47">GPU 3      8,435 行</text>
+<text x="1299.9946649278284" y="600.92" text-anchor="middle" font-size="18" fill="#192f47">[25,304, 33,739)</text>
+<polyline points="1119.9893298556567,500 1119.9893298556567,551" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="1.4" stroke-dasharray="7 5"/>
+<ellipse cx="893.6115474673227" cy="518" rx="6" ry="6" fill="#ae3b35" stroke="#ae3b35" stroke-width="1.7"/>
+<polyline points="893.6115474673227,526 893.6115474673227,548" stroke-linejoin="round" fill="transparent" stroke="#ae3b35" stroke-width="2" marker-end="url(#a3)"/>
+<polyline points="803.4274874774001,488 803.4274874774001,548" stroke-linejoin="round" fill="transparent" stroke="#885000" stroke-width="2.6" stroke-dasharray="7 5"/>
+<rect x="40" y="635" width="1440" height="59" fill="#e6f6f2" stroke="#e6f6f2" stroke-width="1"/>
+<rect x="40" y="635" width="4" height="59" fill="#106858" stroke="#106858" stroke-width="1"/>
+<text x="57" y="670.485" text-anchor="start" font-size="19" fill="#106858">追踪目标视频行 20,000。它在目标视频内偏移 1,813 行，落在 GPU 2 的第 3,131 号本地行。该卡也持有部分引导和头像行。</text>
+<rect x="40" y="720" width="1440" height="44" fill="#192f47" stroke="#192f47" stroke-width="0.8"/>
+<text x="115.5" y="747.67" text-anchor="middle" font-size="18" fill="#ffffff">帧数</text>
+<polyline points="191,725 191,759" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="0.9"/>
+<text x="282.5" y="747.67" text-anchor="middle" font-size="18" fill="#ffffff">潜时间</text>
+<polyline points="374,725 374,759" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="0.9"/>
+<text x="463.5" y="747.67" text-anchor="middle" font-size="18" fill="#ffffff">单段视频</text>
+<polyline points="553,725 553,759" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="0.9"/>
+<text x="636.5" y="747.67" text-anchor="middle" font-size="18" fill="#ffffff">单段音频</text>
+<polyline points="720,725 720,759" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="0.9"/>
+<text x="810.5" y="747.67" text-anchor="middle" font-size="18" fill="#ffffff">条件前缀</text>
+<polyline points="901,725 901,759" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="0.9"/>
+<text x="988" y="747.67" text-anchor="middle" font-size="18" fill="#ffffff">目标后缀</text>
+<polyline points="1075,725 1075,759" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="0.9"/>
+<text x="1168.5" y="747.67" text-anchor="middle" font-size="18" fill="#ffffff">全局 N</text>
+<polyline points="1262,725 1262,759" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="0.9"/>
+<text x="1371" y="747.67" text-anchor="middle" font-size="18" fill="#ffffff">SP4 切点 1</text>
+<rect x="40" y="764" width="1440" height="48" fill="#ffffff" stroke="#b7ccda" stroke-width="0.8"/>
+<text x="115.5" y="793.67" text-anchor="middle" font-size="18" fill="#192f47">90</text>
+<polyline points="191,769 191,807" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="282.5" y="793.67" text-anchor="middle" font-size="18" fill="#192f47">27</text>
+<polyline points="374,769 374,807" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="463.5" y="793.67" text-anchor="middle" font-size="18" fill="#192f47">15,552</text>
+<polyline points="553,769 553,807" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="636.5" y="793.67" text-anchor="middle" font-size="18" fill="#192f47">300</text>
+<polyline points="720,769 720,807" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="810.5" y="793.67" text-anchor="middle" font-size="18" fill="#192f47">17,887</text>
+<polyline points="901,769 901,807" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="988" y="793.67" text-anchor="middle" font-size="18" fill="#885000">15,852</text>
+<polyline points="1075,769 1075,807" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="1168.5" y="793.67" text-anchor="middle" font-size="18" fill="#185d98">33,739</text>
+<polyline points="1262,769 1262,807" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="1371" y="793.67" text-anchor="middle" font-size="18" fill="#192f47">8,434</text>
+<rect x="40" y="812" width="1440" height="48" fill="#f6f9fc" stroke="#b7ccda" stroke-width="0.8"/>
+<text x="115.5" y="841.67" text-anchor="middle" font-size="18" fill="#192f47">362</text>
+<polyline points="191,817 191,855" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="282.5" y="841.67" text-anchor="middle" font-size="18" fill="#192f47">107</text>
+<polyline points="374,817 374,855" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="463.5" y="841.67" text-anchor="middle" font-size="18" fill="#192f47">61,632</text>
+<polyline points="553,817 553,855" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="636.5" y="841.67" text-anchor="middle" font-size="18" fill="#192f47">1,206</text>
+<polyline points="720,817 720,855" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="810.5" y="841.67" text-anchor="middle" font-size="18" fill="#192f47">64,873</text>
+<polyline points="901,817 901,855" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="988" y="841.67" text-anchor="middle" font-size="18" fill="#885000">62,838</text>
+<polyline points="1075,817 1075,855" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="1168.5" y="841.67" text-anchor="middle" font-size="18" fill="#185d98">127,711</text>
+<polyline points="1262,817 1262,855" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="1371" y="841.67" text-anchor="middle" font-size="18" fill="#192f47">31,927</text>
+<polyline points="40,890 1480,890" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="1.3"/>
+<text x="42" y="923.98" text-anchor="start" font-size="17" fill="#185d98">MiniMax H3   /   FaceSwap   ·   DiT</text>
+<text x="1478" y="923.04" text-anchor="end" font-size="16" fill="#476075">packing_ref2av.py · build layout     /     benchmark/faceswap/shape_budget.py · estimate     /     parallel_weights.py · row_slices</text>
+</svg>

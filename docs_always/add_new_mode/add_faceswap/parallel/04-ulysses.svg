@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="960" viewBox="0 0 1520 960" role="img" aria-labelledby="title desc" font-family="Arial,Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif"><title id="title">Ulysses 如何让一行看到所有条件？</title><desc id="desc">90 帧 · SP4。在三块矩阵中找同一个红格。R 表示连续行段，H 表示头组。每格的颜色标出负责处理它的 GPU。</desc><defs><marker id="a0" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#192f47" stroke-width="2"/></marker><marker id="a1" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#185d98" stroke-width="2"/></marker><marker id="a2" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#885000" stroke-width="2"/></marker><marker id="a3" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#ae3b35" stroke-width="2"/></marker><marker id="a4" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#106858" stroke-width="2"/></marker><marker id="a5" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#604c93" stroke-width="2"/></marker><marker id="a6" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#476075" stroke-width="2"/></marker><marker id="a7" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#b7ccda" stroke-width="2"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<rect x="40" y="27" width="65" height="52" fill="#185d98" stroke="#185d98" stroke-width="1.65"/>
+<text x="72.5" y="61.504999999999995" text-anchor="middle" font-size="27" fill="#ffffff" font-weight="600">04</text>
+<text x="126" y="59.019999999999996" text-anchor="start" font-size="33" fill="#192f47" font-weight="600">Ulysses 如何让一行看到所有条件？</text>
+<text x="1480" y="56.92" text-anchor="end" font-size="18" fill="#185d98">04–07   /   序列并行</text>
+<text x="42" y="106.86" text-anchor="start" font-size="19" fill="#476075">90 帧 · SP4。在三块矩阵中找同一个红格。R 表示连续行段，H 表示头组。每格的颜色标出负责处理它的 GPU。</text>
+<polyline points="40,131 1480,131" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="40" y="164" width="5" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="56" y="181.68" text-anchor="start" font-size="22" fill="#185d98" font-weight="600">① 本地 Q、K、V</text>
+<text x="42" y="221.92" text-anchor="start" font-size="18" fill="#476075">每卡只持有一段行，拥有全部头。</text>
+<text x="146" y="269.92" text-anchor="middle" font-size="18" fill="#192f47">H0</text>
+<text x="146" y="294.04" text-anchor="middle" font-size="16" fill="#476075">0–13</text>
+<text x="65" y="338.86" text-anchor="middle" font-size="19" fill="#476075">R0</text>
+<rect x="100" y="305" width="92" height="53" fill="#edf6fc" stroke="#185d98" stroke-width="1.4"/>
+<text x="146" y="337.485" text-anchor="middle" font-size="19" fill="#185d98">卡 0</text>
+<rect x="196" y="305" width="92" height="53" fill="#edf6fc" stroke="#185d98" stroke-width="1.4"/>
+<text x="242" y="337.485" text-anchor="middle" font-size="19" fill="#185d98">卡 0</text>
+<rect x="292" y="305" width="92" height="53" fill="#edf6fc" stroke="#185d98" stroke-width="1.4"/>
+<text x="338" y="337.485" text-anchor="middle" font-size="19" fill="#185d98">卡 0</text>
+<rect x="388" y="305" width="92" height="53" fill="#edf6fc" stroke="#185d98" stroke-width="1.4"/>
+<text x="434" y="337.485" text-anchor="middle" font-size="19" fill="#185d98">卡 0</text>
+<text x="242" y="269.92" text-anchor="middle" font-size="18" fill="#192f47">H1</text>
+<text x="242" y="294.04" text-anchor="middle" font-size="16" fill="#476075">14–27</text>
+<text x="65" y="395.86" text-anchor="middle" font-size="19" fill="#476075">R1</text>
+<rect x="100" y="362" width="92" height="53" fill="#e6f6f2" stroke="#106858" stroke-width="1.4"/>
+<text x="146" y="394.485" text-anchor="middle" font-size="19" fill="#106858">卡 1</text>
+<rect x="196" y="362" width="92" height="53" fill="#e6f6f2" stroke="#106858" stroke-width="1.4"/>
+<text x="242" y="394.485" text-anchor="middle" font-size="19" fill="#106858">卡 1</text>
+<rect x="292" y="362" width="92" height="53" fill="#e6f6f2" stroke="#106858" stroke-width="1.4"/>
+<text x="338" y="394.485" text-anchor="middle" font-size="19" fill="#106858">卡 1</text>
+<rect x="388" y="362" width="92" height="53" fill="#e6f6f2" stroke="#106858" stroke-width="1.4"/>
+<text x="434" y="394.485" text-anchor="middle" font-size="19" fill="#106858">卡 1</text>
+<text x="338" y="269.92" text-anchor="middle" font-size="18" fill="#192f47">H2</text>
+<text x="338" y="294.04" text-anchor="middle" font-size="16" fill="#476075">28–41</text>
+<text x="65" y="452.86" text-anchor="middle" font-size="19" fill="#476075">R2</text>
+<rect x="100" y="419" width="92" height="53" fill="#f1eefe" stroke="#604c93" stroke-width="1.4"/>
+<text x="146" y="451.485" text-anchor="middle" font-size="19" fill="#604c93">卡 2</text>
+<rect x="196" y="419" width="92" height="53" fill="#ae3b35" stroke="#ae3b35" stroke-width="1.4"/>
+<text x="242" y="451.485" text-anchor="middle" font-size="19" fill="#ffffff">卡 2</text>
+<rect x="292" y="419" width="92" height="53" fill="#f1eefe" stroke="#604c93" stroke-width="1.4"/>
+<text x="338" y="451.485" text-anchor="middle" font-size="19" fill="#604c93">卡 2</text>
+<rect x="388" y="419" width="92" height="53" fill="#f1eefe" stroke="#604c93" stroke-width="1.4"/>
+<text x="434" y="451.485" text-anchor="middle" font-size="19" fill="#604c93">卡 2</text>
+<text x="434" y="269.92" text-anchor="middle" font-size="18" fill="#192f47">H3</text>
+<text x="434" y="294.04" text-anchor="middle" font-size="16" fill="#476075">42–55</text>
+<text x="65" y="509.86" text-anchor="middle" font-size="19" fill="#476075">R3</text>
+<rect x="100" y="476" width="92" height="53" fill="#fff5e1" stroke="#885000" stroke-width="1.4"/>
+<text x="146" y="508.485" text-anchor="middle" font-size="19" fill="#885000">卡 3</text>
+<rect x="196" y="476" width="92" height="53" fill="#fff5e1" stroke="#885000" stroke-width="1.4"/>
+<text x="242" y="508.485" text-anchor="middle" font-size="19" fill="#885000">卡 3</text>
+<rect x="292" y="476" width="92" height="53" fill="#fff5e1" stroke="#885000" stroke-width="1.4"/>
+<text x="338" y="508.485" text-anchor="middle" font-size="19" fill="#885000">卡 3</text>
+<rect x="388" y="476" width="92" height="53" fill="#fff5e1" stroke="#885000" stroke-width="1.4"/>
+<text x="434" y="508.485" text-anchor="middle" font-size="19" fill="#885000">卡 3</text>
+<text x="263" y="565.92" text-anchor="middle" font-size="18" fill="#476075">R2 共 8,435 行，局部行号 3,131</text>
+<rect x="533" y="164" width="5" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="549" y="181.68" text-anchor="start" font-size="22" fill="#185d98" font-weight="600">② 全局注意力</text>
+<text x="535" y="221.92" text-anchor="start" font-size="18" fill="#476075">每卡取得同一组头的全部行。</text>
+<text x="639" y="269.92" text-anchor="middle" font-size="18" fill="#192f47">H0</text>
+<text x="639" y="294.04" text-anchor="middle" font-size="16" fill="#476075">0–13</text>
+<text x="558" y="338.86" text-anchor="middle" font-size="19" fill="#476075">R0</text>
+<rect x="593" y="305" width="92" height="53" fill="#edf6fc" stroke="#185d98" stroke-width="1.4"/>
+<text x="639" y="337.485" text-anchor="middle" font-size="19" fill="#185d98">卡 0</text>
+<rect x="689" y="305" width="92" height="53" fill="#e6f6f2" stroke="#106858" stroke-width="1.4"/>
+<text x="735" y="337.485" text-anchor="middle" font-size="19" fill="#106858">卡 1</text>
+<rect x="785" y="305" width="92" height="53" fill="#f1eefe" stroke="#604c93" stroke-width="1.4"/>
+<text x="831" y="337.485" text-anchor="middle" font-size="19" fill="#604c93">卡 2</text>
+<rect x="881" y="305" width="92" height="53" fill="#fff5e1" stroke="#885000" stroke-width="1.4"/>
+<text x="927" y="337.485" text-anchor="middle" font-size="19" fill="#885000">卡 3</text>
+<text x="735" y="269.92" text-anchor="middle" font-size="18" fill="#192f47">H1</text>
+<text x="735" y="294.04" text-anchor="middle" font-size="16" fill="#476075">14–27</text>
+<text x="558" y="395.86" text-anchor="middle" font-size="19" fill="#476075">R1</text>
+<rect x="593" y="362" width="92" height="53" fill="#edf6fc" stroke="#185d98" stroke-width="1.4"/>
+<text x="639" y="394.485" text-anchor="middle" font-size="19" fill="#185d98">卡 0</text>
+<rect x="689" y="362" width="92" height="53" fill="#e6f6f2" stroke="#106858" stroke-width="1.4"/>
+<text x="735" y="394.485" text-anchor="middle" font-size="19" fill="#106858">卡 1</text>
+<rect x="785" y="362" width="92" height="53" fill="#f1eefe" stroke="#604c93" stroke-width="1.4"/>
+<text x="831" y="394.485" text-anchor="middle" font-size="19" fill="#604c93">卡 2</text>
+<rect x="881" y="362" width="92" height="53" fill="#fff5e1" stroke="#885000" stroke-width="1.4"/>
+<text x="927" y="394.485" text-anchor="middle" font-size="19" fill="#885000">卡 3</text>
+<text x="831" y="269.92" text-anchor="middle" font-size="18" fill="#192f47">H2</text>
+<text x="831" y="294.04" text-anchor="middle" font-size="16" fill="#476075">28–41</text>
+<text x="558" y="452.86" text-anchor="middle" font-size="19" fill="#476075">R2</text>
+<rect x="593" y="419" width="92" height="53" fill="#edf6fc" stroke="#185d98" stroke-width="1.4"/>
+<text x="639" y="451.485" text-anchor="middle" font-size="19" fill="#185d98">卡 0</text>
+<rect x="689" y="419" width="92" height="53" fill="#ae3b35" stroke="#ae3b35" stroke-width="1.4"/>
+<text x="735" y="451.485" text-anchor="middle" font-size="19" fill="#ffffff">卡 1</text>
+<rect x="785" y="419" width="92" height="53" fill="#f1eefe" stroke="#604c93" stroke-width="1.4"/>
+<text x="831" y="451.485" text-anchor="middle" font-size="19" fill="#604c93">卡 2</text>
+<rect x="881" y="419" width="92" height="53" fill="#fff5e1" stroke="#885000" stroke-width="1.4"/>
+<text x="927" y="451.485" text-anchor="middle" font-size="19" fill="#885000">卡 3</text>
+<text x="927" y="269.92" text-anchor="middle" font-size="18" fill="#192f47">H3</text>
+<text x="927" y="294.04" text-anchor="middle" font-size="16" fill="#476075">42–55</text>
+<text x="558" y="509.86" text-anchor="middle" font-size="19" fill="#476075">R3</text>
+<rect x="593" y="476" width="92" height="53" fill="#edf6fc" stroke="#185d98" stroke-width="1.4"/>
+<text x="639" y="508.485" text-anchor="middle" font-size="19" fill="#185d98">卡 0</text>
+<rect x="689" y="476" width="92" height="53" fill="#e6f6f2" stroke="#106858" stroke-width="1.4"/>
+<text x="735" y="508.485" text-anchor="middle" font-size="19" fill="#106858">卡 1</text>
+<rect x="785" y="476" width="92" height="53" fill="#f1eefe" stroke="#604c93" stroke-width="1.4"/>
+<text x="831" y="508.485" text-anchor="middle" font-size="19" fill="#604c93">卡 2</text>
+<rect x="881" y="476" width="92" height="53" fill="#fff5e1" stroke="#885000" stroke-width="1.4"/>
+<text x="927" y="508.485" text-anchor="middle" font-size="19" fill="#885000">卡 3</text>
+<text x="756" y="565.92" text-anchor="middle" font-size="18" fill="#476075">H1 共 14 个头，组内头号 3</text>
+<rect x="1026" y="164" width="5" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="1042" y="181.68" text-anchor="start" font-size="22" fill="#185d98" font-weight="600">③ 结果回到本地</text>
+<text x="1028" y="221.92" text-anchor="start" font-size="18" fill="#476075">每卡重新拥有本地行的 56 个头。</text>
+<text x="1132" y="269.92" text-anchor="middle" font-size="18" fill="#192f47">H0</text>
+<text x="1132" y="294.04" text-anchor="middle" font-size="16" fill="#476075">0–13</text>
+<text x="1051" y="338.86" text-anchor="middle" font-size="19" fill="#476075">R0</text>
+<rect x="1086" y="305" width="92" height="53" fill="#edf6fc" stroke="#185d98" stroke-width="1.4"/>
+<text x="1132" y="337.485" text-anchor="middle" font-size="19" fill="#185d98">卡 0</text>
+<rect x="1182" y="305" width="92" height="53" fill="#edf6fc" stroke="#185d98" stroke-width="1.4"/>
+<text x="1228" y="337.485" text-anchor="middle" font-size="19" fill="#185d98">卡 0</text>
+<rect x="1278" y="305" width="92" height="53" fill="#edf6fc" stroke="#185d98" stroke-width="1.4"/>
+<text x="1324" y="337.485" text-anchor="middle" font-size="19" fill="#185d98">卡 0</text>
+<rect x="1374" y="305" width="92" height="53" fill="#edf6fc" stroke="#185d98" stroke-width="1.4"/>
+<text x="1420" y="337.485" text-anchor="middle" font-size="19" fill="#185d98">卡 0</text>
+<text x="1228" y="269.92" text-anchor="middle" font-size="18" fill="#192f47">H1</text>
+<text x="1228" y="294.04" text-anchor="middle" font-size="16" fill="#476075">14–27</text>
+<text x="1051" y="395.86" text-anchor="middle" font-size="19" fill="#476075">R1</text>
+<rect x="1086" y="362" width="92" height="53" fill="#e6f6f2" stroke="#106858" stroke-width="1.4"/>
+<text x="1132" y="394.485" text-anchor="middle" font-size="19" fill="#106858">卡 1</text>
+<rect x="1182" y="362" width="92" height="53" fill="#e6f6f2" stroke="#106858" stroke-width="1.4"/>
+<text x="1228" y="394.485" text-anchor="middle" font-size="19" fill="#106858">卡 1</text>
+<rect x="1278" y="362" width="92" height="53" fill="#e6f6f2" stroke="#106858" stroke-width="1.4"/>
+<text x="1324" y="394.485" text-anchor="middle" font-size="19" fill="#106858">卡 1</text>
+<rect x="1374" y="362" width="92" height="53" fill="#e6f6f2" stroke="#106858" stroke-width="1.4"/>
+<text x="1420" y="394.485" text-anchor="middle" font-size="19" fill="#106858">卡 1</text>
+<text x="1324" y="269.92" text-anchor="middle" font-size="18" fill="#192f47">H2</text>
+<text x="1324" y="294.04" text-anchor="middle" font-size="16" fill="#476075">28–41</text>
+<text x="1051" y="452.86" text-anchor="middle" font-size="19" fill="#476075">R2</text>
+<rect x="1086" y="419" width="92" height="53" fill="#f1eefe" stroke="#604c93" stroke-width="1.4"/>
+<text x="1132" y="451.485" text-anchor="middle" font-size="19" fill="#604c93">卡 2</text>
+<rect x="1182" y="419" width="92" height="53" fill="#ae3b35" stroke="#ae3b35" stroke-width="1.4"/>
+<text x="1228" y="451.485" text-anchor="middle" font-size="19" fill="#ffffff">卡 2</text>
+<rect x="1278" y="419" width="92" height="53" fill="#f1eefe" stroke="#604c93" stroke-width="1.4"/>
+<text x="1324" y="451.485" text-anchor="middle" font-size="19" fill="#604c93">卡 2</text>
+<rect x="1374" y="419" width="92" height="53" fill="#f1eefe" stroke="#604c93" stroke-width="1.4"/>
+<text x="1420" y="451.485" text-anchor="middle" font-size="19" fill="#604c93">卡 2</text>
+<text x="1420" y="269.92" text-anchor="middle" font-size="18" fill="#192f47">H3</text>
+<text x="1420" y="294.04" text-anchor="middle" font-size="16" fill="#476075">42–55</text>
+<text x="1051" y="509.86" text-anchor="middle" font-size="19" fill="#476075">R3</text>
+<rect x="1086" y="476" width="92" height="53" fill="#fff5e1" stroke="#885000" stroke-width="1.4"/>
+<text x="1132" y="508.485" text-anchor="middle" font-size="19" fill="#885000">卡 3</text>
+<rect x="1182" y="476" width="92" height="53" fill="#fff5e1" stroke="#885000" stroke-width="1.4"/>
+<text x="1228" y="508.485" text-anchor="middle" font-size="19" fill="#885000">卡 3</text>
+<rect x="1278" y="476" width="92" height="53" fill="#fff5e1" stroke="#885000" stroke-width="1.4"/>
+<text x="1324" y="508.485" text-anchor="middle" font-size="19" fill="#885000">卡 3</text>
+<rect x="1374" y="476" width="92" height="53" fill="#fff5e1" stroke="#885000" stroke-width="1.4"/>
+<text x="1420" y="508.485" text-anchor="middle" font-size="19" fill="#885000">卡 3</text>
+<text x="1249" y="565.92" text-anchor="middle" font-size="18" fill="#476075">投影输入宽 56 × 128 = 7,168</text>
+<polyline points="486,445 535,445" stroke-linejoin="round" fill="transparent" stroke="#ae3b35" stroke-width="2" marker-end="url(#a3)"/>
+<polyline points="979,445 1028,445" stroke-linejoin="round" fill="transparent" stroke="#ae3b35" stroke-width="2" marker-end="url(#a3)"/>
+<rect x="40" y="605" width="1440" height="265" fill="#ffffff" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="59" y="625" width="5" height="22" fill="#ae3b35" stroke="#ae3b35" stroke-width="1"/>
+<text x="75" y="642.68" text-anchor="start" font-size="22" fill="#ae3b35" font-weight="600">追踪行号 20,000 的头 17    ·    R2 × H1</text>
+<rect x="63" y="673" width="345" height="78" fill="#f1eefe" stroke="#604c93" stroke-width="1.65"/>
+<text x="235.5" y="706.11" text-anchor="middle" font-size="19" fill="#604c93">GPU 2 产生 Q、K、V</text>
+<text x="235.5" y="729.86" text-anchor="middle" font-size="19" fill="#604c93">行号 20,000，头 17</text>
+<rect x="540" y="673" width="436" height="78" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="758" y="706.11" text-anchor="middle" font-size="19" fill="#106858">GPU 1 处理头 17</text>
+<text x="758" y="729.86" text-anchor="middle" font-size="19" fill="#106858">这个 Q 可以访问全部 33,739 个 K / V</text>
+<rect x="1110" y="673" width="344" height="78" fill="#f1eefe" stroke="#604c93" stroke-width="1.65"/>
+<text x="1282" y="706.11" text-anchor="middle" font-size="19" fill="#604c93">GPU 2 收回 128 维输出</text>
+<text x="1282" y="729.86" text-anchor="middle" font-size="19" fill="#604c93">拼齐其余 55 个头</text>
+<polyline points="412,712 536,712" stroke-linejoin="round" fill="transparent" stroke="#ae3b35" stroke-width="2" marker-end="url(#a3)"/>
+<polyline points="980,712 1106,712" stroke-linejoin="round" fill="transparent" stroke="#ae3b35" stroke-width="2" marker-end="url(#a3)"/>
+<text x="473.5" y="692.04" text-anchor="middle" font-size="16" fill="#ae3b35">去程 QKV</text>
+<text x="1043.5" y="692.04" text-anchor="middle" font-size="16" fill="#ae3b35">返程 O</text>
+<text x="473.5" y="737.04" text-anchor="middle" font-size="16" fill="#ae3b35">768 B</text>
+<text x="1043.5" y="737.04" text-anchor="middle" font-size="16" fill="#ae3b35">256 B</text>
+<rect x="64" y="780" width="1390" height="62" fill="#fdf0ed" stroke="#fdf0ed" stroke-width="1"/>
+<rect x="64" y="780" width="4" height="62" fill="#ae3b35" stroke="#ae3b35" stroke-width="1"/>
+<text x="81" y="816.67" text-anchor="start" font-size="18" fill="#ae3b35">每个元素占 2 B。图中 768 B 与 256 B 只计算这一行的一个头，实际按整批行和多个头传输。矩阵展示逻辑归属，头还会分批处理。</text>
+<polyline points="40,890 1480,890" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="1.3"/>
+<text x="42" y="923.98" text-anchor="start" font-size="17" fill="#185d98">MiniMax H3   /   FaceSwap   ·   DiT</text>
+<text x="1478" y="923.04" text-anchor="end" font-size="16" fill="#476075">parallel_exchange.py · attend → _gather_heads → flash_attn_func → _scatter_rows</text>
+</svg>

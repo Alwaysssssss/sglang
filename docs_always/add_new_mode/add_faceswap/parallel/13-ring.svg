@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="960" viewBox="0 0 1520 960" role="img" aria-labelledby="title desc" font-family="Arial,Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif"><title id="title">Ring Attention 怎样分四次算完一次 softmax？</title><desc id="desc">首步实验原型 · SP4。Q 固定在行所属的 GPU 上。K、V 每轮向下一张卡移动，四轮计算、三次转发后，每个 Q 都读到了完整序列。</desc><defs><marker id="a0" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#192f47" stroke-width="2"/></marker><marker id="a1" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#185d98" stroke-width="2"/></marker><marker id="a2" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#885000" stroke-width="2"/></marker><marker id="a3" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#ae3b35" stroke-width="2"/></marker><marker id="a4" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#106858" stroke-width="2"/></marker><marker id="a5" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#604c93" stroke-width="2"/></marker><marker id="a6" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#476075" stroke-width="2"/></marker><marker id="a7" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#b7ccda" stroke-width="2"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<rect x="40" y="27" width="65" height="52" fill="#185d98" stroke="#185d98" stroke-width="1.65"/>
+<text x="72.5" y="61.504999999999995" text-anchor="middle" font-size="27" fill="#ffffff" font-weight="600">13</text>
+<text x="126" y="59.019999999999996" text-anchor="start" font-size="33" fill="#192f47" font-weight="600">Ring Attention 怎样分四次算完一次 softmax？</text>
+<text x="1480" y="56.92" text-anchor="end" font-size="18" fill="#185d98">12–14   /   实验与取舍</text>
+<text x="42" y="106.86" text-anchor="start" font-size="19" fill="#476075">首步实验原型 · SP4。Q 固定在行所属的 GPU 上。K、V 每轮向下一张卡移动，四轮计算、三次转发后，每个 Q 都读到了完整序列。</text>
+<polyline points="40,131 1480,131" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="40" y="156" width="633" height="398" fill="#ffffff" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="59" y="176" width="5" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="75" y="193.68" text-anchor="start" font-size="22" fill="#185d98" font-weight="600">第 0 轮    ·    边读当前块，边转发给下家</text>
+<rect x="78" y="225" width="185" height="82" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="170.5" y="260.42" text-anchor="middle" font-size="18" fill="#185d98">GPU 0   ·   Q0</text>
+<text x="170.5" y="282.92" text-anchor="middle" font-size="18" fill="#185d98">读 K0、V0</text>
+<rect x="451" y="225" width="185" height="82" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="543.5" y="260.42" text-anchor="middle" font-size="18" fill="#106858">GPU 1   ·   Q1</text>
+<text x="543.5" y="282.92" text-anchor="middle" font-size="18" fill="#106858">读 K1、V1</text>
+<rect x="451" y="420" width="185" height="82" fill="#f1eefe" stroke="#604c93" stroke-width="1.65"/>
+<text x="543.5" y="455.42" text-anchor="middle" font-size="18" fill="#604c93">GPU 2   ·   Q2</text>
+<text x="543.5" y="477.92" text-anchor="middle" font-size="18" fill="#604c93">读 K2、V2</text>
+<rect x="78" y="420" width="185" height="82" fill="#fff5e1" stroke="#885000" stroke-width="1.65"/>
+<text x="170.5" y="455.42" text-anchor="middle" font-size="18" fill="#885000">GPU 3   ·   Q3</text>
+<text x="170.5" y="477.92" text-anchor="middle" font-size="18" fill="#885000">读 K3、V3</text>
+<polyline points="267,266 447,266" stroke-linejoin="round" fill="transparent" stroke="#185d98" stroke-width="2" marker-end="url(#a1)"/>
+<polyline points="543.5,311 543.5,416" stroke-linejoin="round" fill="transparent" stroke="#106858" stroke-width="2" marker-end="url(#a4)"/>
+<polyline points="447,461 267,461" stroke-linejoin="round" fill="transparent" stroke="#604c93" stroke-width="2" marker-end="url(#a5)"/>
+<polyline points="170.5,416 170.5,311" stroke-linejoin="round" fill="transparent" stroke="#885000" stroke-width="2" marker-end="url(#a2)"/>
+<text x="357" y="247.98" text-anchor="middle" font-size="17" fill="#185d98">发块 0</text>
+<text x="357" y="481.98" text-anchor="middle" font-size="17" fill="#604c93">发块 2</text>
+<text x="554" y="367.98" text-anchor="start" font-size="17" fill="#106858">发块 1</text>
+<text x="153" y="367.98" text-anchor="end" font-size="17" fill="#885000">发块 3</text>
+<rect x="202" y="329" width="310" height="69" fill="#fdf0ed" stroke="#ae3b35" stroke-width="1.65"/>
+<text x="357" y="358.23" text-anchor="middle" font-size="17" fill="#ae3b35">GPU 2   ·   行 20,000</text>
+<text x="357" y="379.48" text-anchor="middle" font-size="17" fill="#ae3b35">保留本地 Q 与累计结果</text>
+<rect x="691" y="156" width="789" height="398" fill="#ffffff" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="710" y="176" width="5" height="22" fill="#604c93" stroke="#604c93" stroke-width="1"/>
+<text x="726" y="193.68" text-anchor="start" font-size="22" fill="#604c93" font-weight="600">跟踪 GPU 2 的两个槽    ·    每个块包含所有 56 头</text>
+<rect x="714" y="220" width="745" height="40" fill="#192f47" stroke="#192f47" stroke-width="0.8"/>
+<text x="750" y="245.355" text-anchor="middle" font-size="17" fill="#ffffff">轮</text>
+<polyline points="786,225 786,255" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="0.9"/>
+<text x="852" y="245.355" text-anchor="middle" font-size="17" fill="#ffffff">读槽</text>
+<polyline points="918,225 918,255" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="0.9"/>
+<text x="985.5" y="245.355" text-anchor="middle" font-size="17" fill="#ffffff">读 KV 块</text>
+<polyline points="1053,225 1053,255" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="0.9"/>
+<text x="1141" y="245.355" text-anchor="middle" font-size="17" fill="#ffffff">向 GPU 3 发送</text>
+<polyline points="1229,225 1229,255" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="0.9"/>
+<text x="1344" y="245.355" text-anchor="middle" font-size="17" fill="#ffffff">从 GPU 1 接收</text>
+<rect x="714" y="260" width="745" height="42" fill="#ffffff" stroke="#b7ccda" stroke-width="0.8"/>
+<text x="750" y="286.355" text-anchor="middle" font-size="17" fill="#192f47">0</text>
+<polyline points="786,265 786,297" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="852" y="286.355" text-anchor="middle" font-size="17" fill="#192f47">A</text>
+<polyline points="918,265 918,297" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="985.5" y="286.355" text-anchor="middle" font-size="17" fill="#192f47">2</text>
+<polyline points="1053,265 1053,297" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="1141" y="286.355" text-anchor="middle" font-size="17" fill="#192f47">块 2</text>
+<polyline points="1229,265 1229,297" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="1344" y="286.355" text-anchor="middle" font-size="17" fill="#192f47">块 1 写进 B</text>
+<rect x="714" y="302" width="745" height="42" fill="#f6f9fc" stroke="#b7ccda" stroke-width="0.8"/>
+<text x="750" y="328.355" text-anchor="middle" font-size="17" fill="#192f47">1</text>
+<polyline points="786,307 786,339" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="852" y="328.355" text-anchor="middle" font-size="17" fill="#192f47">B</text>
+<polyline points="918,307 918,339" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="985.5" y="328.355" text-anchor="middle" font-size="17" fill="#192f47">1</text>
+<polyline points="1053,307 1053,339" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="1141" y="328.355" text-anchor="middle" font-size="17" fill="#192f47">块 1</text>
+<polyline points="1229,307 1229,339" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="1344" y="328.355" text-anchor="middle" font-size="17" fill="#192f47">块 0 写进 A</text>
+<rect x="714" y="344" width="745" height="42" fill="#ffffff" stroke="#b7ccda" stroke-width="0.8"/>
+<text x="750" y="370.355" text-anchor="middle" font-size="17" fill="#192f47">2</text>
+<polyline points="786,349 786,381" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="852" y="370.355" text-anchor="middle" font-size="17" fill="#192f47">A</text>
+<polyline points="918,349 918,381" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="985.5" y="370.355" text-anchor="middle" font-size="17" fill="#192f47">0</text>
+<polyline points="1053,349 1053,381" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="1141" y="370.355" text-anchor="middle" font-size="17" fill="#192f47">块 0</text>
+<polyline points="1229,349 1229,381" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="1344" y="370.355" text-anchor="middle" font-size="17" fill="#192f47">块 3 写进 B</text>
+<rect x="714" y="386" width="745" height="42" fill="#fff5e1" stroke="#b7ccda" stroke-width="0.8"/>
+<text x="750" y="412.355" text-anchor="middle" font-size="17" fill="#885000">3</text>
+<polyline points="786,391 786,423" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="852" y="412.355" text-anchor="middle" font-size="17" fill="#885000">B</text>
+<polyline points="918,391 918,423" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="985.5" y="412.355" text-anchor="middle" font-size="17" fill="#885000">3</text>
+<polyline points="1053,391 1053,423" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="1141" y="412.355" text-anchor="middle" font-size="17" fill="#885000">结束</text>
+<polyline points="1229,391 1229,423" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="0.9"/>
+<text x="1344" y="412.355" text-anchor="middle" font-size="17" fill="#885000">结束</text>
+<text x="714" y="470.92" text-anchor="start" font-size="18" fill="#476075">开始下一轮前，要等新块到达，也要等旧块发完，才能覆盖原来的槽。</text>
+<text x="714" y="493.42" text-anchor="start" font-size="18" fill="#476075">各块长度取自真实行数，最后一层没有目标 Q 的卡也要转发 K、V。</text>
+<rect x="40" y="575" width="1440" height="296" fill="#ffffff" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="59" y="595" width="5" height="22" fill="#106858" stroke="#106858" stroke-width="1"/>
+<text x="75" y="612.68" text-anchor="start" font-size="22" fill="#106858" font-weight="600">合并每个查询、每个头的结果    ·    两块的权重由各自的 softmax 分母决定</text>
+<rect x="65" y="644" width="430" height="72" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="280" y="673.8" text-anchor="middle" font-size="20" fill="#185d98">分块 FA2 返回部分输出 Oᵢ</text>
+<text x="280" y="698.8" text-anchor="middle" font-size="20" fill="#185d98">和 Lᵢ = log Σ exp(score)</text>
+<rect x="545" y="644" width="430" height="72" fill="#fff5e1" stroke="#885000" stroke-width="1.65"/>
+<text x="760" y="673.8" text-anchor="middle" font-size="20" fill="#885000">新块所占权重</text>
+<text x="760" y="698.8" text-anchor="middle" font-size="20" fill="#885000">α = sigmoid(L新 − L旧)</text>
+<polyline points="499,680 541,680" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="1025" y="644" width="430" height="72" fill="#e6f6f2" stroke="#106858" stroke-width="1.65"/>
+<text x="1240" y="673.8" text-anchor="middle" font-size="20" fill="#106858">O ← O旧 + α (O新 − O旧)</text>
+<text x="1240" y="698.8" text-anchor="middle" font-size="20" fill="#106858">L ← logaddexp(L旧, L新)</text>
+<polyline points="979,680 1021,680" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<text x="67" y="759.92" text-anchor="start" font-size="18" fill="#192f47">示例    旧块分母 3，输出 2。新块分母 1，输出 10。新块占 1 / 4，正确结果为 2 + 0.25 × (10 − 2) = 4，直接平均会得到 6。</text>
+<rect x="65" y="795" width="1390" height="52" fill="#fdf0ed" stroke="#fdf0ed" stroke-width="1"/>
+<rect x="65" y="795" width="4" height="52" fill="#ae3b35" stroke="#ae3b35" stroke-width="1"/>
+<text x="82" y="826.67" text-anchor="start" font-size="18" fill="#ae3b35">部分输出已发生舍入。FP32 累加后转回 BF16，仍有数值差异。90 帧 SP8 首步的视频 / 音频相对 L2 分别为 0.86% / 1.39%。</text>
+<polyline points="40,890 1480,890" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="1.3"/>
+<text x="42" y="923.98" text-anchor="start" font-size="17" fill="#185d98">MiniMax H3   /   FaceSwap   ·   DiT</text>
+<text x="1478" y="923.04" text-anchor="end" font-size="16" fill="#476075">原型    ring.py · attend     /     flash_attn_func(return_attn_probs=True)     /     lerp_ + logaddexp</text>
+</svg>

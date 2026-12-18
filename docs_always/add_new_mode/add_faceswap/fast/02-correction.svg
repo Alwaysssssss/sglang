@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="805" viewBox="0 0 1320 805" role="img" aria-labelledby="title desc" font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"><title id="title">02    先外推，再用两个端点补偿位移</title><desc id="desc">取视频速度向量中的一个分量做演示。假设模型给出 v₃ = 1.00、v₅ = 1.02、v₈ = 1.08。这是便于手算的假设值。</desc>
+<defs><marker id="a0" markerWidth="11" markerHeight="11" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L10 5 L1 9" fill="none" stroke="#435465" stroke-width="1.7"/></marker><marker id="a1" markerWidth="11" markerHeight="11" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L10 5 L1 9" fill="none" stroke="#ae3b35" stroke-width="1.7"/></marker><marker id="a2" markerWidth="11" markerHeight="11" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L10 5 L1 9" fill="none" stroke="#185d98" stroke-width="1.7"/></marker><marker id="a3" markerWidth="11" markerHeight="11" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L10 5 L1 9" fill="none" stroke="#885000" stroke-width="1.7"/></marker></defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="30" y="52.349999999999994" text-anchor="start" font-size="33" fill="#232d38" font-weight="600">02    先外推，再用两个端点补偿位移</text>
+<text x="31" y="91.05" text-anchor="start" font-size="19" fill="#475a6b">取视频速度向量中的一个分量做演示。假设模型给出 v₃ = 1.00、v₅ = 1.02、v₈ = 1.08。这是便于手算的假设值。</text>
+<rect x="30" y="121" width="739" height="507" fill="#fbfdff" stroke="#185d98" stroke-width="1.5"/>
+<text x="49" y="156.85" text-anchor="start" font-size="23" fill="#185d98" font-weight="600">沿噪声变化量看速度</text>
+<text x="49" y="189.15" text-anchor="start" font-size="17" fill="#475a6b">横轴按 1 − σ 排列，刻度标出去噪索引。红线表示插值与外推的差。</text>
+<polyline points="107,516 722,516" stroke-linejoin="round" fill="transparent" stroke="#c6d7e5" stroke-width="1"/>
+<text x="73.5" y="520.2" text-anchor="middle" font-size="16" fill="#475a6b">1.00</text>
+<polyline points="107,451.99999999999994 722,451.99999999999994" stroke-linejoin="round" fill="transparent" stroke="#c6d7e5" stroke-width="1"/>
+<text x="73.5" y="456.19999999999993" text-anchor="middle" font-size="16" fill="#475a6b">1.02</text>
+<polyline points="107,387.9999999999999 722,387.9999999999999" stroke-linejoin="round" fill="transparent" stroke="#c6d7e5" stroke-width="1"/>
+<text x="73.5" y="392.1999999999999" text-anchor="middle" font-size="16" fill="#475a6b">1.04</text>
+<polyline points="107,323.99999999999983 722,323.99999999999983" stroke-linejoin="round" fill="transparent" stroke="#c6d7e5" stroke-width="1"/>
+<text x="73.5" y="328.1999999999998" text-anchor="middle" font-size="16" fill="#475a6b">1.06</text>
+<polyline points="107,259.9999999999998 722,259.9999999999998" stroke-linejoin="round" fill="transparent" stroke="#c6d7e5" stroke-width="1"/>
+<text x="73.5" y="264.19999999999976" text-anchor="middle" font-size="16" fill="#475a6b">1.08</text>
+<polyline points="125,248 125,518" stroke-linejoin="round" fill="transparent" stroke="#c6d7e5" stroke-width="1" stroke-dasharray="7 5"/>
+<text x="125" y="543.15" text-anchor="middle" font-size="17" fill="#475a6b">3</text>
+<polyline points="329.80546075085465,248 329.80546075085465,518" stroke-linejoin="round" fill="transparent" stroke="#c6d7e5" stroke-width="1" stroke-dasharray="7 5"/>
+<text x="329.80546075085465" y="543.15" text-anchor="middle" font-size="17" fill="#475a6b">5</text>
+<polyline points="444.1914893617033,248 444.1914893617033,518" stroke-linejoin="round" fill="transparent" stroke="#c6d7e5" stroke-width="1" stroke-dasharray="7 5"/>
+<text x="444.1914893617033" y="543.15" text-anchor="middle" font-size="17" fill="#475a6b">6</text>
+<polyline points="567.8634686346861,248 567.8634686346861,518" stroke-linejoin="round" fill="transparent" stroke="#c6d7e5" stroke-width="1" stroke-dasharray="7 5"/>
+<text x="567.8634686346861" y="543.15" text-anchor="middle" font-size="17" fill="#475a6b">7</text>
+<polyline points="702,248 702,518" stroke-linejoin="round" fill="transparent" stroke="#c6d7e5" stroke-width="1" stroke-dasharray="7 5"/>
+<text x="702" y="543.15" text-anchor="middle" font-size="17" fill="#475a6b">8</text>
+<polyline points="125,516 329.80546075085465,451.99999999999994" stroke-linejoin="round" fill="transparent" stroke="#435465" stroke-width="2"/>
+<polyline points="329.80546075085465,451.99999999999994 567.8634686346861,425.9630996309969" stroke-linejoin="round" fill="transparent" stroke="#885000" stroke-width="2.4" stroke-dasharray="7 5"/>
+<polyline points="329.80546075085465,451.99999999999994 702,259.9999999999998" stroke-linejoin="round" fill="transparent" stroke="#185d98" stroke-width="2.4"/>
+<polyline points="444.1914893617033,392.9929078014179 444.1914893617033,439.4893617021278" stroke-linejoin="round" fill="transparent" stroke="#ae3b35" stroke-width="3"/>
+<rect x="439.1914893617033" y="434.4893617021278" width="10" height="10" fill="#fff6e4" stroke="#885000" stroke-width="2"/>
+<ellipse cx="444.1914893617033" cy="392.9929078014179" rx="5" ry="5" fill="#ffffff" stroke="#185d98" stroke-width="2"/>
+<polyline points="567.8634686346861,329.19557195571974 567.8634686346861,425.9630996309969" stroke-linejoin="round" fill="transparent" stroke="#ae3b35" stroke-width="3"/>
+<rect x="562.8634686346861" y="420.9630996309969" width="10" height="10" fill="#fff6e4" stroke="#885000" stroke-width="2"/>
+<ellipse cx="567.8634686346861" cy="329.19557195571974" rx="5" ry="5" fill="#ffffff" stroke="#185d98" stroke-width="2"/>
+<ellipse cx="125" cy="516" rx="7" ry="7" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<ellipse cx="329.80546075085465" cy="451.99999999999994" rx="7" ry="7" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<ellipse cx="702" cy="259.9999999999998" rx="7" ry="7" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="210" y="410.15" text-anchor="start" font-size="17" fill="#185d98">v₅ = 1.02</text>
+<text x="602" y="236.15" text-anchor="start" font-size="17" fill="#185d98">v₈ = 1.08</text>
+<text x="307" y="278.1" text-anchor="start" font-size="18" fill="#185d98">步 8 到达后插值</text>
+<polyline points="442,289 444.1914893617033,312 444.1914893617033,382.9929078014179" stroke-linejoin="round" fill="transparent" stroke="#185d98" stroke-width="1.5" stroke-dasharray="7 5" marker-end="url(#a2)"/>
+<text x="435" y="491.1" text-anchor="start" font-size="18" fill="#885000">步 6、7 当时的外推值</text>
+<polyline points="567.8634686346861,467 567.8634686346861,436.9630996309969" stroke-linejoin="round" fill="transparent" stroke="#885000" stroke-width="1.5" stroke-dasharray="7 5" marker-end="url(#a3)"/>
+<ellipse cx="64" cy="584" rx="6" ry="6" fill="#185d98" stroke="#185d98" stroke-width="1.5"/>
+<text x="80" y="589.15" text-anchor="start" font-size="17" fill="#475a6b">前向原始值</text>
+<ellipse cx="232" cy="584" rx="6" ry="6" fill="#ffffff" stroke="#185d98" stroke-width="1.5"/>
+<text x="248" y="589.15" text-anchor="start" font-size="17" fill="#475a6b">端点插值</text>
+<rect x="381" y="578" width="12" height="12" fill="#fff6e4" stroke="#885000" stroke-width="1.5"/>
+<text x="404" y="589.15" text-anchor="start" font-size="17" fill="#475a6b">外推值</text>
+<polyline points="520,584 552,584" stroke-linejoin="round" fill="transparent" stroke="#ae3b35" stroke-width="3"/>
+<text x="562" y="589.15" text-anchor="start" font-size="17" fill="#475a6b">待补偿的差值</text>
+<rect x="791" y="121" width="499" height="507" fill="#fbfdff" stroke="#185d98" stroke-width="1.5"/>
+<text x="810" y="156.85" text-anchor="start" font-size="23" fill="#185d98" font-weight="600">索引 8 的一次更新</text>
+<text x="810" y="189.15" text-anchor="start" font-size="17" fill="#475a6b">每个差值都要乘以当步的 σ 降幅。</text>
+<rect x="818" y="216" width="445" height="66" fill="#ffffff" stroke="#232d38" stroke-width="1.5"/>
+<text x="1040.5" y="243.3" text-anchor="middle" font-size="19" fill="#232d38">两步位移差求和</text>
+<text x="1040.5" y="267.05" text-anchor="middle" font-size="19" fill="#232d38">E ≈ +0.000215519</text>
+<rect x="818" y="326" width="445" height="66" fill="#fff6e4" stroke="#885000" stroke-width="1.5"/>
+<text x="1040.5" y="353.3" text-anchor="middle" font-size="19" fill="#232d38">换算成本步速度增量</text>
+<text x="1040.5" y="377.05" text-anchor="middle" font-size="19" fill="#232d38">E / 0.005375348 ≈ +0.040094</text>
+<rect x="818" y="436" width="445" height="66" fill="#fff6e4" stroke="#885000" stroke-width="1.5"/>
+<text x="1040.5" y="463.3" text-anchor="middle" font-size="19" fill="#232d38">仅用于本次更新的速度</text>
+<text x="1040.5" y="487.05" text-anchor="middle" font-size="19" fill="#232d38">1.08 + 0.040094 ≈ 1.120094</text>
+<rect x="818" y="546" width="445" height="57" fill="#edf6fc" stroke="#185d98" stroke-width="1.5"/>
+<text x="1040.5" y="581" text-anchor="middle" font-size="20" fill="#232d38">x₉ ≈ x₈ + 0.006020895</text>
+<polyline points="1040.5,285 1040.5,323" stroke-linejoin="round" fill="transparent" stroke="#ae3b35" stroke-width="1.7" marker-end="url(#a1)"/>
+<polyline points="1040.5,395 1040.5,433" stroke-linejoin="round" fill="transparent" stroke="#ae3b35" stroke-width="1.7" marker-end="url(#a1)"/>
+<polyline points="1040.5,505 1040.5,543" stroke-linejoin="round" fill="transparent" stroke="#435465" stroke-width="1.7" marker-end="url(#a0)"/>
+<rect x="30" y="651" width="1260" height="125" fill="#fbfdff" stroke="#185d98" stroke-width="1.5"/>
+<text x="49" y="686.85" text-anchor="start" font-size="23" fill="#185d98" font-weight="600">下一步使用哪两份历史？</text>
+<rect x="54" y="703" width="384" height="49" fill="#edf6fc" stroke="#185d98" stroke-width="1.5"/>
+<text x="246" y="733.35" text-anchor="middle" font-size="18" fill="#232d38">真实前向   v₅ = 1.02，v₈ = 1.08</text>
+<rect x="502" y="703" width="315" height="49" fill="#ffffff" stroke="#232d38" stroke-width="1.5"/>
+<text x="659.5" y="733.35" text-anchor="middle" font-size="18" fill="#232d38">预测步 9 ≈ 1.088237</text>
+<polyline points="441,727.5 499,727.5" stroke-linejoin="round" fill="transparent" stroke="#185d98" stroke-width="1.7" stroke-dasharray="7 5" marker-end="url(#a2)"/>
+<text x="852" y="732.15" text-anchor="start" font-size="17" fill="#ae3b35">若把补偿写回历史，预测会变成 1.133835。</text>
+</svg>

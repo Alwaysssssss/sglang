@@ -31,6 +31,10 @@ from sglang.multimodal_gen.runtime.layers.attention.backends.attention_backend i
 from sglang.multimodal_gen.runtime.managers.forward_context import (
     set_forward_context,
 )
+from sglang.multimodal_gen.runtime.models.schedulers.minimax_h3 import (
+    expand_timesteps,
+    update_target_rows_ as _minimax_h3_update_target_rows_,
+)
 
 MINIMAX_H3_IMGVID_COND_TIMESTEP = 0.999
 # ref2va audio reference anchor timestep
@@ -102,26 +106,6 @@ def _minimax_h3_subblock_sparse_query_block_mask(
     # the sparse budget; mixed boundary blocks stay dense so their non-video
     # rows retain exact attention in the single heterogeneous BSA call.
     return video_rows_per_block == real_rows_per_block
-
-
-@torch.inference_mode()
-def _minimax_h3_update_target_rows_(
-    state: torch.Tensor,
-    velocity: torch.Tensor,
-    *,
-    sigma_t: torch.Tensor,
-    sigma_curr: float,
-    sigma_ratio: torch.Tensor,
-    one_minus_sigma_ratio: torch.Tensor,
-    denoised_scratch: torch.Tensor,
-) -> None:
-    torch.mul(sigma_t, velocity, out=denoised_scratch)
-    torch.add(state, denoised_scratch, out=denoised_scratch)
-    if sigma_curr == 0.0:
-        return
-    torch.mul(one_minus_sigma_ratio, denoised_scratch, out=velocity)
-    torch.mul(sigma_ratio, state, out=state)
-    torch.add(state, velocity, out=state)
 
 
 @torch.inference_mode()
@@ -420,36 +404,19 @@ class MiniMaxH3DenoiseBranch:
         fp32 collision semantics — and inverse indices are index_fill'ed from
         the static position sets.
         """
-        candidates: list[float] = []
-        fill_groups: list[tuple[torch.Tensor, int]] = []
-        base_slot = -1
-        if self.n_video_timestep_rows > 0:
-            base_slot = len(candidates)
-            candidates.append(float(t_video))
-        for seq_idx, value in (
-            (self.img_cond_seq_idx, imgvid_cond_timestep),
-            (self.audio_target_seq_idx, t_audio),
-            (self.audio_ref_seq_idx, audio_ref_cond_timestep),
-        ):
-            if seq_idx.numel() > 0:
-                fill_groups.append((seq_idx, len(candidates)))
-                candidates.append(float(value))
-        unique_cpu, slot_to_unique = torch.unique(
-            torch.tensor(candidates, dtype=torch.float32, device="cpu"),
-            sorted=True,
-            return_inverse=True,
-        )
         device = self.img_pos_dev.device
-        base_index = int(slot_to_unique[base_slot]) if base_slot >= 0 else 0
-        pattern = tuple(slot_to_unique.tolist())
-        inverse_indices = inverse_indices_by_pattern.get(pattern)
-        if inverse_indices is None:
-            inverse_indices = torch.full(
-                (self.seq_len,), base_index, dtype=torch.long, device=device
-            )
-            for seq_idx, slot in fill_groups:
-                inverse_indices.index_fill_(0, seq_idx, int(slot_to_unique[slot]))
-            inverse_indices_by_pattern[pattern] = inverse_indices
+        unique_cpu, inverse_indices, pattern = expand_timesteps(
+            seq_len=self.seq_len,
+            device=device,
+            base_timestep=t_video,
+            has_base_rows=self.n_video_timestep_rows > 0,
+            groups=(
+                (self.img_cond_seq_idx, imgvid_cond_timestep),
+                (self.audio_target_seq_idx, t_audio),
+                (self.audio_ref_seq_idx, audio_ref_cond_timestep),
+            ),
+            inverse_indices_by_pattern=inverse_indices_by_pattern,
+        )
         block_combined = block_combined_by_pattern.get(pattern)
         if block_combined is None:
             block_combined = torch.add(

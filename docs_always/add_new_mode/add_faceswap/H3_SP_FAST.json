@@ -1,0 +1,1889 @@
+{
+  "root": "outputs/faceswap/spfast-20261215T045418-A62k",
+  "seed": 42,
+  "canvas_wh": [
+    1024,
+    576
+  ],
+  "single_fast_dit_s": {
+    "90": 135.440002,
+    "362": 1263.39642
+  },
+  "paired": [
+    {
+      "source": "pair2/80815f6539f24b03b5ed7775511c31d0/sp_fast.json",
+      "frames": 90,
+      "sp": 2,
+      "mode": "torch",
+      "repeat": 0,
+      "video": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "audio": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "parallel": {
+        "tp": 1,
+        "sp": 2,
+        "transport": "torch",
+        "rows": 33739,
+        "shard_rows": [
+          16869,
+          16870
+        ],
+        "preloaded_blocks": [
+          3,
+          50
+        ],
+        "resident_blocks": [
+          30,
+          50
+        ],
+        "resident_adaln": [
+          0,
+          0
+        ],
+        "streamed_block_bytes_per_forward": [
+          15414507520,
+          0
+        ],
+        "streamed_adaln_bytes_per_forward": [
+          0,
+          0
+        ],
+        "target_only_calls": 9,
+        "forward_s": [
+          7.52344287109375,
+          7.5774482421875,
+          7.5910234375,
+          7.59887060546875,
+          7.644162109375,
+          7.6786728515625,
+          7.706544921875,
+          7.757427734375,
+          7.77866650390625
+        ],
+        "staging_s": 1.3501297640614212,
+        "peak_gib": [
+          37.39862298965454,
+          37.95387029647827
+        ],
+        "dit_s": 70.2302064311225
+      },
+      "profile": "fast",
+      "model_evaluations": 9,
+      "evaluation_indices": [
+        0,
+        1,
+        6,
+        11,
+        16,
+        21,
+        24,
+        26,
+        28
+      ],
+      "scheduler_steps": 29
+    },
+    {
+      "source": "pair2/80815f6539f24b03b5ed7775511c31d0/sp_fast.json",
+      "frames": 90,
+      "sp": 2,
+      "mode": "p2p",
+      "repeat": 0,
+      "video": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "audio": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "parallel": {
+        "tp": 1,
+        "sp": 2,
+        "transport": "p2p",
+        "rows": 33739,
+        "shard_rows": [
+          16869,
+          16870
+        ],
+        "preloaded_blocks": [
+          3,
+          50
+        ],
+        "resident_blocks": [
+          30,
+          50
+        ],
+        "resident_adaln": [
+          0,
+          0
+        ],
+        "streamed_block_bytes_per_forward": [
+          15414507520,
+          0
+        ],
+        "streamed_adaln_bytes_per_forward": [
+          0,
+          0
+        ],
+        "target_only_calls": 9,
+        "forward_s": [
+          7.892341796875,
+          7.9026552734375,
+          7.85139892578125,
+          7.90737109375,
+          7.9380068359375,
+          7.956408203125,
+          7.95976318359375,
+          7.95521826171875,
+          7.95736083984375
+        ],
+        "staging_s": 1.2178782378323376,
+        "peak_gib": [
+          37.399359703063965,
+          37.95387029647827
+        ],
+        "dit_s": 72.54487309698015
+      },
+      "profile": "fast",
+      "model_evaluations": 9,
+      "evaluation_indices": [
+        0,
+        1,
+        6,
+        11,
+        16,
+        21,
+        24,
+        26,
+        28
+      ],
+      "scheduler_steps": 29
+    },
+    {
+      "source": "worker/fast-90-4-ab.json",
+      "frames": 90,
+      "sp": 4,
+      "mode": "torch",
+      "repeat": 0,
+      "video": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "audio": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "parallel": {
+        "tp": 1,
+        "sp": 4,
+        "transport": "torch",
+        "rows": 33739,
+        "shard_rows": [
+          8434,
+          8435,
+          8435,
+          8435
+        ],
+        "preloaded_blocks": [
+          4,
+          44,
+          44,
+          44
+        ],
+        "resident_blocks": [
+          33,
+          50,
+          50,
+          50
+        ],
+        "resident_adaln": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "streamed_block_bytes_per_forward": [
+          13102331392,
+          0,
+          0,
+          0
+        ],
+        "streamed_adaln_bytes_per_forward": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "target_only_calls": 9,
+        "forward_s": [
+          4.5543896484375,
+          4.52615380859375,
+          4.52680908203125,
+          4.52923291015625,
+          4.52566748046875,
+          4.5235146484375,
+          4.53238671875,
+          4.5291181640625,
+          4.53479638671875
+        ],
+        "staging_s": 1.7521413050126284,
+        "peak_gib": [
+          38.63276958465576,
+          37.01866436004639,
+          37.01866436004639,
+          37.01866436004639
+        ],
+        "dit_s": 42.53900501294993
+      },
+      "profile": "fast",
+      "model_evaluations": 9,
+      "evaluation_indices": [
+        0,
+        1,
+        6,
+        11,
+        16,
+        21,
+        24,
+        26,
+        28
+      ],
+      "scheduler_steps": 29
+    },
+    {
+      "source": "worker/fast-90-4-ab.json",
+      "frames": 90,
+      "sp": 4,
+      "mode": "p2p",
+      "repeat": 0,
+      "video": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "audio": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "parallel": {
+        "tp": 1,
+        "sp": 4,
+        "transport": "p2p",
+        "rows": 33739,
+        "shard_rows": [
+          8434,
+          8435,
+          8435,
+          8435
+        ],
+        "preloaded_blocks": [
+          4,
+          44,
+          44,
+          44
+        ],
+        "resident_blocks": [
+          33,
+          50,
+          50,
+          50
+        ],
+        "resident_adaln": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "streamed_block_bytes_per_forward": [
+          13102331392,
+          0,
+          0,
+          0
+        ],
+        "streamed_adaln_bytes_per_forward": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "target_only_calls": 9,
+        "forward_s": [
+          4.78213916015625,
+          4.50632080078125,
+          4.5079541015625,
+          4.51171630859375,
+          4.517859375,
+          4.518091796875,
+          4.51536572265625,
+          4.51099755859375,
+          4.518912109375
+        ],
+        "staging_s": 1.766336035914719,
+        "peak_gib": [
+          38.631296157836914,
+          37.01866436004639,
+          37.01866436004639,
+          37.01866436004639
+        ],
+        "dit_s": 42.661634475924075
+      },
+      "profile": "fast",
+      "model_evaluations": 9,
+      "evaluation_indices": [
+        0,
+        1,
+        6,
+        11,
+        16,
+        21,
+        24,
+        26,
+        28
+      ],
+      "scheduler_steps": 29
+    },
+    {
+      "source": "worker/fast-90-8-ab.json",
+      "frames": 90,
+      "sp": 8,
+      "mode": "torch",
+      "repeat": 0,
+      "video": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "audio": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "parallel": {
+        "tp": 1,
+        "sp": 8,
+        "transport": "torch",
+        "rows": 33739,
+        "shard_rows": [
+          4217,
+          4217,
+          4218,
+          4217,
+          4217,
+          4218,
+          4217,
+          4218
+        ],
+        "preloaded_blocks": [
+          4,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50
+        ],
+        "resident_blocks": [
+          34,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50
+        ],
+        "resident_adaln": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "streamed_block_bytes_per_forward": [
+          12331606016,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "streamed_adaln_bytes_per_forward": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "target_only_calls": 9,
+        "forward_s": [
+          3.45722265625,
+          3.3928408203125,
+          3.3931181640625,
+          3.39824853515625,
+          3.391603759765625,
+          3.375838134765625,
+          3.40413134765625,
+          3.392108642578125,
+          3.396928466796875
+        ],
+        "staging_s": 0.949743706965819,
+        "peak_gib": [
+          38.97786045074463,
+          36.635793685913086,
+          36.63605356216431,
+          36.63600301742554,
+          36.635793685913086,
+          36.635844707489014,
+          36.635793685913086,
+          36.635844707489014
+        ],
+        "dit_s": 31.56004845094867
+      },
+      "profile": "fast",
+      "model_evaluations": 9,
+      "evaluation_indices": [
+        0,
+        1,
+        6,
+        11,
+        16,
+        21,
+        24,
+        26,
+        28
+      ],
+      "scheduler_steps": 29
+    },
+    {
+      "source": "worker/fast-90-8-ab.json",
+      "frames": 90,
+      "sp": 8,
+      "mode": "p2p",
+      "repeat": 0,
+      "video": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "audio": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "parallel": {
+        "tp": 1,
+        "sp": 8,
+        "transport": "p2p",
+        "rows": 33739,
+        "shard_rows": [
+          4217,
+          4217,
+          4218,
+          4217,
+          4217,
+          4218,
+          4217,
+          4218
+        ],
+        "preloaded_blocks": [
+          4,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50
+        ],
+        "resident_blocks": [
+          34,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50
+        ],
+        "resident_adaln": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "streamed_block_bytes_per_forward": [
+          12331606016,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "streamed_adaln_bytes_per_forward": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "target_only_calls": 9,
+        "forward_s": [
+          3.409859619140625,
+          2.870500244140625,
+          2.86254296875,
+          2.88776611328125,
+          2.8811162109375,
+          2.86603369140625,
+          2.872447021484375,
+          2.887847900390625,
+          2.88192724609375
+        ],
+        "staging_s": 0.984172634081915,
+        "peak_gib": [
+          38.977123737335205,
+          36.62883234024048,
+          36.62905931472778,
+          36.62904167175293,
+          36.62883234024048,
+          36.62885046005249,
+          36.62883234024048,
+          36.62885046005249
+        ],
+        "dit_s": 27.411608554190025
+      },
+      "profile": "fast",
+      "model_evaluations": 9,
+      "evaluation_indices": [
+        0,
+        1,
+        6,
+        11,
+        16,
+        21,
+        24,
+        26,
+        28
+      ],
+      "scheduler_steps": 29
+    },
+    {
+      "source": "probe2/fast-362-2-ab.json",
+      "frames": 362,
+      "sp": 2,
+      "mode": "torch",
+      "repeat": 0,
+      "video": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "audio": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "parallel": {
+        "tp": 1,
+        "sp": 2,
+        "transport": "torch",
+        "rows": 127711,
+        "shard_rows": [
+          63855,
+          63856
+        ],
+        "preloaded_blocks": [
+          3,
+          39
+        ],
+        "resident_blocks": [
+          17,
+          39
+        ],
+        "resident_adaln": [
+          0,
+          0
+        ],
+        "streamed_block_bytes_per_forward": [
+          25433937408,
+          8477979136
+        ],
+        "streamed_adaln_bytes_per_forward": [
+          0,
+          0
+        ],
+        "target_only_calls": 9,
+        "forward_s": [
+          69.7376484375,
+          69.4642265625,
+          69.653828125,
+          69.554015625,
+          69.5389765625,
+          69.5693828125,
+          69.7392421875,
+          69.5131875,
+          69.4628359375
+        ],
+        "staging_s": 0.6105434750206769,
+        "peak_gib": [
+          32.51098442077637,
+          34.826305866241455
+        ],
+        "dit_s": 626.9336514149327
+      },
+      "profile": "fast",
+      "model_evaluations": 9,
+      "evaluation_indices": [
+        0,
+        1,
+        6,
+        11,
+        16,
+        21,
+        24,
+        26,
+        28
+      ],
+      "scheduler_steps": 29
+    },
+    {
+      "source": "probe2/fast-362-2-ab.json",
+      "frames": 362,
+      "sp": 2,
+      "mode": "p2p",
+      "repeat": 0,
+      "video": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "audio": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "parallel": {
+        "tp": 1,
+        "sp": 2,
+        "transport": "p2p",
+        "rows": 127711,
+        "shard_rows": [
+          63855,
+          63856
+        ],
+        "preloaded_blocks": [
+          3,
+          39
+        ],
+        "resident_blocks": [
+          18,
+          40
+        ],
+        "resident_adaln": [
+          0,
+          0
+        ],
+        "streamed_block_bytes_per_forward": [
+          24663212032,
+          7707253760
+        ],
+        "streamed_adaln_bytes_per_forward": [
+          0,
+          0
+        ],
+        "target_only_calls": 9,
+        "forward_s": [
+          69.54203125,
+          71.6562734375,
+          69.7741875,
+          69.575734375,
+          69.499296875,
+          69.6938359375,
+          69.654015625,
+          69.6561953125,
+          69.5964140625
+        ],
+        "staging_s": 0.6877289738040417,
+        "peak_gib": [
+          33.23170852661133,
+          35.547029972076416
+        ],
+        "dit_s": 629.352170209866
+      },
+      "profile": "fast",
+      "model_evaluations": 9,
+      "evaluation_indices": [
+        0,
+        1,
+        6,
+        11,
+        16,
+        21,
+        24,
+        26,
+        28
+      ],
+      "scheduler_steps": 29
+    },
+    {
+      "source": "worker/fast-362-4-ab.json",
+      "frames": 362,
+      "sp": 4,
+      "mode": "torch",
+      "repeat": 0,
+      "video": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "audio": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "parallel": {
+        "tp": 1,
+        "sp": 4,
+        "transport": "torch",
+        "rows": 127711,
+        "shard_rows": [
+          31927,
+          31928,
+          31928,
+          31928
+        ],
+        "preloaded_blocks": [
+          4,
+          44,
+          44,
+          44
+        ],
+        "resident_blocks": [
+          25,
+          44,
+          44,
+          44
+        ],
+        "resident_adaln": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "streamed_block_bytes_per_forward": [
+          19268134400,
+          4624352256,
+          4624352256,
+          4624352256
+        ],
+        "streamed_adaln_bytes_per_forward": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "target_only_calls": 9,
+        "forward_s": [
+          36.37435546875,
+          36.61251171875,
+          36.82959765625,
+          36.685375,
+          36.7067265625,
+          36.7107265625,
+          36.89915625,
+          36.78565625,
+          36.83560546875
+        ],
+        "staging_s": 0.6822645470965654,
+        "peak_gib": [
+          36.61636400222778,
+          36.741936683654785,
+          36.741936683654785,
+          36.741936683654785
+        ],
+        "dit_s": 331.1422115790192
+      },
+      "profile": "fast",
+      "model_evaluations": 9,
+      "evaluation_indices": [
+        0,
+        1,
+        6,
+        11,
+        16,
+        21,
+        24,
+        26,
+        28
+      ],
+      "scheduler_steps": 29
+    },
+    {
+      "source": "worker/fast-362-4-ab.json",
+      "frames": 362,
+      "sp": 4,
+      "mode": "p2p",
+      "repeat": 0,
+      "video": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "audio": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "parallel": {
+        "tp": 1,
+        "sp": 4,
+        "transport": "p2p",
+        "rows": 127711,
+        "shard_rows": [
+          31927,
+          31928,
+          31928,
+          31928
+        ],
+        "preloaded_blocks": [
+          4,
+          44,
+          44,
+          44
+        ],
+        "resident_blocks": [
+          25,
+          44,
+          44,
+          44
+        ],
+        "resident_adaln": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "streamed_block_bytes_per_forward": [
+          19268134400,
+          4624352256,
+          4624352256,
+          4624352256
+        ],
+        "streamed_adaln_bytes_per_forward": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "target_only_calls": 9,
+        "forward_s": [
+          36.64934375,
+          36.6936015625,
+          36.586109375,
+          36.54735546875,
+          36.6558359375,
+          36.6655,
+          36.62294140625,
+          36.6020703125,
+          36.4215
+        ],
+        "staging_s": 0.7045289259403944,
+        "peak_gib": [
+          36.61636400222778,
+          36.741936683654785,
+          36.741936683654785,
+          36.741936683654785
+        ],
+        "dit_s": 330.1683053788729
+      },
+      "profile": "fast",
+      "model_evaluations": 9,
+      "evaluation_indices": [
+        0,
+        1,
+        6,
+        11,
+        16,
+        21,
+        24,
+        26,
+        28
+      ],
+      "scheduler_steps": 29
+    },
+    {
+      "source": "worker/fast-362-8-ab.json",
+      "frames": 362,
+      "sp": 8,
+      "mode": "torch",
+      "repeat": 0,
+      "video": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "audio": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "parallel": {
+        "tp": 1,
+        "sp": 8,
+        "transport": "torch",
+        "rows": 127711,
+        "shard_rows": [
+          15963,
+          15964,
+          15964,
+          15964,
+          15964,
+          15964,
+          15964,
+          15964
+        ],
+        "preloaded_blocks": [
+          4,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50
+        ],
+        "resident_blocks": [
+          29,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50
+        ],
+        "resident_adaln": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "streamed_block_bytes_per_forward": [
+          16185232896,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "streamed_adaln_bytes_per_forward": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "target_only_calls": 9,
+        "forward_s": [
+          22.115087890625,
+          21.922970703125,
+          22.078732421875,
+          22.047595703125,
+          22.12856640625,
+          22.111646484375,
+          22.036361328125,
+          22.084876953125,
+          22.13587890625
+        ],
+        "staging_s": 0.8613119700457901,
+        "peak_gib": [
+          38.29539918899536,
+          37.853971004486084,
+          37.853971004486084,
+          37.853971004486084,
+          37.85491943359375,
+          37.854918479919434,
+          37.85491943359375,
+          37.854918479919434
+        ],
+        "dit_s": 199.5438330930192
+      },
+      "profile": "fast",
+      "model_evaluations": 9,
+      "evaluation_indices": [
+        0,
+        1,
+        6,
+        11,
+        16,
+        21,
+        24,
+        26,
+        28
+      ],
+      "scheduler_steps": 29
+    },
+    {
+      "source": "worker/fast-362-8-ab.json",
+      "frames": 362,
+      "sp": 8,
+      "mode": "p2p",
+      "repeat": 0,
+      "video": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "audio": {
+        "equal": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "parallel": {
+        "tp": 1,
+        "sp": 8,
+        "transport": "p2p",
+        "rows": 127711,
+        "shard_rows": [
+          15963,
+          15964,
+          15964,
+          15964,
+          15964,
+          15964,
+          15964,
+          15964
+        ],
+        "preloaded_blocks": [
+          4,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50
+        ],
+        "resident_blocks": [
+          29,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50
+        ],
+        "resident_adaln": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "streamed_block_bytes_per_forward": [
+          16185232896,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "streamed_adaln_bytes_per_forward": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "target_only_calls": 9,
+        "forward_s": [
+          20.871318359375,
+          21.01261328125,
+          20.9326015625,
+          20.789509765625,
+          20.8252265625,
+          20.9957578125,
+          20.91021875,
+          20.942052734375,
+          20.975091796875
+        ],
+        "staging_s": 0.8029955478850752,
+        "peak_gib": [
+          38.29539918899536,
+          37.853971004486084,
+          37.853971004486084,
+          37.853971004486084,
+          37.85491943359375,
+          37.854918479919434,
+          37.85491943359375,
+          37.854918479919434
+        ],
+        "dit_s": 189.07893584202975
+      },
+      "profile": "fast",
+      "model_evaluations": 9,
+      "evaluation_indices": [
+        0,
+        1,
+        6,
+        11,
+        16,
+        21,
+        24,
+        26,
+        28
+      ],
+      "scheduler_steps": 29
+    }
+  ],
+  "probes": [
+    {
+      "n": 90,
+      "sp": 2,
+      "name": "current",
+      "it": 0,
+      "t": 10.768864087061957,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 2,
+      "name": "hidden",
+      "it": 0,
+      "t": 8.097576625877991,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 2,
+      "name": "p2",
+      "it": 0,
+      "t": 7.765889610862359,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 2,
+      "name": "p2",
+      "it": 1,
+      "t": 7.85343789216131,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 2,
+      "name": "hidden",
+      "it": 1,
+      "t": 7.8710479259025306,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 2,
+      "name": "current",
+      "it": 1,
+      "t": 7.874029682017863,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 2,
+      "name": "current",
+      "it": 0,
+      "t": 7.838043980067596,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 2,
+      "name": "ring",
+      "it": 0,
+      "t": 8.070954171009362,
+      "vmax": 0.24436521530151367,
+      "amax": 0.16660076379776,
+      "vrel": 0.009702875278890133,
+      "arel": 0.014831354841589928
+    },
+    {
+      "n": 90,
+      "sp": 2,
+      "name": "kv",
+      "it": 0,
+      "t": 8.340665571158752,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 4,
+      "name": "current",
+      "it": 0,
+      "t": 5.118132038041949,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 4,
+      "name": "hidden",
+      "it": 0,
+      "t": 5.582374955061823,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 4,
+      "name": "p4",
+      "it": 0,
+      "t": 4.479749866994098,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 4,
+      "name": "p2",
+      "it": 0,
+      "t": 4.472239573951811,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 4,
+      "name": "ring",
+      "it": 0,
+      "t": 5.854453697102144,
+      "vmax": 0.258359432220459,
+      "amax": 0.17618665099143982,
+      "vrel": 0.008979578502476215,
+      "arel": 0.01296160090714693
+    },
+    {
+      "n": 90,
+      "sp": 4,
+      "name": "kv",
+      "it": 0,
+      "t": 6.985749278916046,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 4,
+      "name": "current",
+      "it": 0,
+      "t": 4.622858294984326,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 4,
+      "name": "p4",
+      "it": 0,
+      "t": 4.495371524011716,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 4,
+      "name": "p7",
+      "it": 0,
+      "t": 4.471705494914204,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 4,
+      "name": "p2",
+      "it": 0,
+      "t": 4.4976634781342,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 8,
+      "name": "current",
+      "it": 0,
+      "t": 7.712812262121588,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 8,
+      "name": "hidden",
+      "it": 0,
+      "t": 4.774522192077711,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 8,
+      "name": "p4",
+      "it": 0,
+      "t": 2.9564569368958473,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 8,
+      "name": "p2",
+      "it": 0,
+      "t": 2.9248906241264194,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 8,
+      "name": "ring",
+      "it": 0,
+      "t": 6.4991795951500535,
+      "vmax": 0.2593172788619995,
+      "amax": 0.19585663080215454,
+      "vrel": 0.008620566688477993,
+      "arel": 0.01387878879904747
+    },
+    {
+      "n": 90,
+      "sp": 8,
+      "name": "kv",
+      "it": 0,
+      "t": 8.009657458867878,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 8,
+      "name": "current",
+      "it": 0,
+      "t": 4.295107814017683,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 8,
+      "name": "p4",
+      "it": 0,
+      "t": 2.9050348249729723,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 8,
+      "name": "p2",
+      "it": 0,
+      "t": 3.044102372135967,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 362,
+      "sp": 8,
+      "name": "current",
+      "it": 0,
+      "t": 21.87967962003313,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 362,
+      "sp": 8,
+      "name": "current",
+      "it": 0,
+      "t": 21.875374633120373,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 362,
+      "sp": 8,
+      "name": "p2p",
+      "it": 0,
+      "t": 19.34196722204797,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 362,
+      "sp": 8,
+      "name": "ring",
+      "it": 0,
+      "t": 25.004359103972092,
+      "vmax": 0.29287707805633545,
+      "amax": 0.24938850104808807,
+      "vrel": 0.008113636635243893,
+      "arel": 0.012475299648940563
+    },
+    {
+      "n": 362,
+      "sp": 8,
+      "name": "hidden",
+      "it": 0,
+      "t": 27.46277824579738,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 362,
+      "sp": 8,
+      "name": "kv",
+      "it": 0,
+      "t": 36.385698882862926,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 362,
+      "sp": 4,
+      "name": "current",
+      "it": 0,
+      "t": 36.1613965369761,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 362,
+      "sp": 4,
+      "name": "current",
+      "it": 0,
+      "t": 36.34655641508289,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 362,
+      "sp": 4,
+      "name": "p2p",
+      "it": 0,
+      "t": 36.36552383797243,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 362,
+      "sp": 4,
+      "name": "ring",
+      "it": 0,
+      "t": 36.29937436594628,
+      "vmax": 0.36797669529914856,
+      "amax": 0.1202542781829834,
+      "vrel": 0.008194705471396446,
+      "arel": 0.012324914336204529
+    },
+    {
+      "n": 362,
+      "sp": 4,
+      "name": "hidden",
+      "it": 0,
+      "t": 40.14845575788058,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 362,
+      "sp": 4,
+      "name": "kv",
+      "it": 0,
+      "t": 47.24746479582973,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 90,
+      "sp": 4,
+      "name": "current",
+      "it": 0,
+      "t": 4.5533068920485675,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 362,
+      "sp": 2,
+      "name": "current",
+      "it": 0,
+      "t": 71.58255351590924,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 362,
+      "sp": 2,
+      "name": "current",
+      "it": 0,
+      "t": 69.38201711210422,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 362,
+      "sp": 2,
+      "name": "p2p",
+      "it": 0,
+      "t": 69.59019086696208,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 362,
+      "sp": 2,
+      "name": "ring",
+      "it": 0,
+      "t": 70.91153838089667,
+      "vmax": 0.2925664186477661,
+      "amax": 0.13451123237609863,
+      "vrel": 0.0077739618718624115,
+      "arel": 0.011463278904557228
+    },
+    {
+      "n": 362,
+      "sp": 2,
+      "name": "hidden",
+      "it": 0,
+      "t": 71.04823297890835,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    },
+    {
+      "n": 362,
+      "sp": 2,
+      "name": "kv",
+      "it": 0,
+      "t": 73.38382253609598,
+      "vmax": 0.0,
+      "amax": 0.0,
+      "vrel": 0.0,
+      "arel": 0.0
+    }
+  ],
+  "sp8_exchange_ms": {
+    "90": {
+      "query_start": 0,
+      "query_rows": 33739,
+      "baseline": "current/auto",
+      "variants": {
+        "current/auto": {
+          "group_heads": 4,
+          "samples_ms": [
+            40.727376006543636,
+            40.77993705868721,
+            40.65736220218241,
+            40.55641102604568
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "median_ms": 40.692369104363024,
+          "speedup": 1.0
+        },
+        "candidate/auto": {
+          "group_heads": 4,
+          "samples_ms": [
+            33.464856911450624,
+            33.326051896438,
+            33.474636962637305,
+            33.76511507667601
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "median_ms": 33.469746937043965,
+          "speedup": 1.215795541594763
+        },
+        "current/2": {
+          "group_heads": 2,
+          "samples_ms": [
+            60.41689380072057,
+            60.58498821221292,
+            61.88843515701592,
+            60.874236980453134
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "median_ms": 60.72961259633303,
+          "speedup": 0.670058104517204
+        },
+        "candidate/2": {
+          "group_heads": 2,
+          "samples_ms": [
+            32.24013396538794,
+            32.305064145475626,
+            32.09500899538398,
+            32.49761904589832
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "median_ms": 32.27259905543178,
+          "speedup": 1.2608953197252366
+        },
+        "current/full": {
+          "group_heads": 7,
+          "samples_ms": [
+            43.69296692311764,
+            43.589963810518384,
+            43.50250097922981,
+            43.54130197316408
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "median_ms": 43.56563289184123,
+          "speedup": 0.93404746822773
+        },
+        "candidate/full": {
+          "group_heads": 7,
+          "samples_ms": [
+            44.04430603608489,
+            43.99742488749325,
+            44.23097101971507,
+            43.93504303880036
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "median_ms": 44.02086546178907,
+          "speedup": 0.9243882117602789
+        }
+      }
+    },
+    "362": {
+      "query_start": 0,
+      "query_rows": 127711,
+      "baseline": "current/auto",
+      "variants": {
+        "current/auto": {
+          "group_heads": 2,
+          "samples_ms": [
+            355.4148899856955,
+            357.2286700364202,
+            360.2640319149941,
+            357.26290894672275
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "median_ms": 357.2457894915715,
+          "speedup": 1.0
+        },
+        "candidate/auto": {
+          "group_heads": 2,
+          "samples_ms": [
+            307.3018619325012,
+            304.69178291969,
+            308.060843963176,
+            307.45005095377564
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "median_ms": 307.3759564431384,
+          "speedup": 1.162243766967045
+        },
+        "current/4": {
+          "group_heads": 4,
+          "samples_ms": [
+            346.0905170068145,
+            347.0485331490636,
+            346.9141700770706,
+            353.87349990196526
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "median_ms": 346.9813516130671,
+          "speedup": 1.0295821024120935
+        },
+        "candidate/4": {
+          "group_heads": 4,
+          "samples_ms": [
+            316.7796218767762,
+            317.98817589879036,
+            321.1688748560846,
+            318.9366681035608
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "median_ms": 318.4624220011756,
+          "speedup": 1.1217831832298655
+        },
+        "current/full": {
+          "group_heads": 7,
+          "samples_ms": [
+            358.5287618916482,
+            358.30513411201537,
+            356.7026178352535,
+            350.82399914972484
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "median_ms": 357.5038759736344,
+          "speedup": 0.999278087597344
+        },
+        "candidate/full": {
+          "group_heads": 7,
+          "samples_ms": [
+            371.93222786299884,
+            355.39567889645696,
+            359.0654481668025,
+            359.2195219825953
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "median_ms": 359.1424850746989,
+          "speedup": 0.9947188214651549
+        }
+      }
+    }
+  }
+}

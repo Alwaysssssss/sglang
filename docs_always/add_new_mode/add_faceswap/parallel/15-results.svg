@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="960" viewBox="0 0 1520 960" role="img" aria-labelledby="title desc" font-family="Arial,Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif"><title id="title">计入 29 次更新，哪种配置降延迟最多？</title><desc id="desc">完整 fast 去噪 · 预热 L40S，单请求。包含请求内放置、9 次真实前向、预测校正和同步。排除模型加载、输入准备、VAE 编解码、保存与后处理。</desc><defs><marker id="a0" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#192f47" stroke-width="2"/></marker><marker id="a1" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#185d98" stroke-width="2"/></marker><marker id="a2" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#885000" stroke-width="2"/></marker><marker id="a3" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#ae3b35" stroke-width="2"/></marker><marker id="a4" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#106858" stroke-width="2"/></marker><marker id="a5" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#604c93" stroke-width="2"/></marker><marker id="a6" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#476075" stroke-width="2"/></marker><marker id="a7" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#b7ccda" stroke-width="2"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<rect x="40" y="27" width="65" height="52" fill="#185d98" stroke="#185d98" stroke-width="1.65"/>
+<text x="72.5" y="61.504999999999995" text-anchor="middle" font-size="27" fill="#ffffff" font-weight="600">15</text>
+<text x="126" y="59.019999999999996" text-anchor="start" font-size="33" fill="#192f47" font-weight="600">计入 29 次更新，哪种配置降延迟最多？</text>
+<text x="1480" y="56.92" text-anchor="end" font-size="18" fill="#185d98">15   /   读懂实测结果</text>
+<text x="42" y="106.86" text-anchor="start" font-size="19" fill="#476075">完整 fast 去噪 · 预热 L40S，单请求。包含请求内放置、9 次真实前向、预测校正和同步。排除模型加载、输入准备、VAE 编解码、保存与后处理。</text>
+<polyline points="40,131 1480,131" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="40" y="154" width="710" height="468" fill="#ffffff" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="59" y="174" width="5" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="75" y="191.68" text-anchor="start" font-size="22" fill="#185d98" font-weight="600">90 帧    ·    33,739 行    ·    条长为单卡用时占比</text>
+<text x="61" y="235.98" text-anchor="start" font-size="17" fill="#476075">切分与传输</text>
+<text x="360.5" y="235.98" text-anchor="middle" font-size="17" fill="#476075">0 至 135.44 秒</text>
+<text x="609" y="235.98" text-anchor="end" font-size="17" fill="#476075">去噪秒</text>
+<text x="722" y="235.98" text-anchor="end" font-size="17" fill="#476075">单卡倍数</text>
+<text x="61" y="276.92" text-anchor="start" font-size="18" fill="#476075">历史单卡</text>
+<rect x="227" y="260" width="267" height="22" fill="#f6f9fc" stroke="#b7ccda" stroke-width="0.7"/>
+<rect x="227" y="260" width="267" height="22" fill="#476075" stroke="#476075" stroke-width="1"/>
+<text x="609" y="276.92" text-anchor="end" font-size="18" fill="#476075">135.44</text>
+<text x="722" y="276.92" text-anchor="end" font-size="18" fill="#476075">1.00×</text>
+<text x="61" y="326.92" text-anchor="start" font-size="18" fill="#185d98">SP2   ·   torch</text>
+<rect x="227" y="310" width="267" height="22" fill="#f6f9fc" stroke="#b7ccda" stroke-width="0.7"/>
+<rect x="227" y="310" width="138.4485000015705" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="609" y="326.92" text-anchor="end" font-size="18" fill="#185d98">70.23</text>
+<text x="722" y="326.92" text-anchor="end" font-size="18" fill="#185d98">1.93×</text>
+<text x="61" y="376.92" text-anchor="start" font-size="18" fill="#106858">SP2   ·   p2p</text>
+<rect x="227" y="360" width="267" height="22" fill="#f6f9fc" stroke="#b7ccda" stroke-width="0.7"/>
+<rect x="227" y="360" width="143.01152414996054" height="22" fill="#106858" stroke="#106858" stroke-width="1"/>
+<text x="609" y="376.92" text-anchor="end" font-size="18" fill="#106858">72.54</text>
+<text x="722" y="376.92" text-anchor="end" font-size="18" fill="#106858">1.87×</text>
+<text x="61" y="426.92" text-anchor="start" font-size="18" fill="#185d98">SP4   ·   torch</text>
+<rect x="227" y="410" width="267" height="22" fill="#f6f9fc" stroke="#b7ccda" stroke-width="0.7"/>
+<rect x="227" y="410" width="83.8593781064595" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="609" y="426.92" text-anchor="end" font-size="18" fill="#185d98">42.54</text>
+<text x="722" y="426.92" text-anchor="end" font-size="18" fill="#185d98">3.18×</text>
+<text x="61" y="476.92" text-anchor="start" font-size="18" fill="#106858">SP4   ·   p2p</text>
+<rect x="227" y="460" width="267" height="22" fill="#f6f9fc" stroke="#b7ccda" stroke-width="0.7"/>
+<rect x="227" y="460" width="84.10112401705169" height="22" fill="#106858" stroke="#106858" stroke-width="1"/>
+<text x="609" y="476.92" text-anchor="end" font-size="18" fill="#106858">42.66</text>
+<text x="722" y="476.92" text-anchor="end" font-size="18" fill="#106858">3.17×</text>
+<text x="61" y="526.92" text-anchor="start" font-size="18" fill="#185d98">SP8   ·   torch</text>
+<rect x="227" y="510" width="267" height="22" fill="#f6f9fc" stroke="#b7ccda" stroke-width="0.7"/>
+<rect x="227" y="510" width="62.21598354969971" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="609" y="526.92" text-anchor="end" font-size="18" fill="#185d98">31.56</text>
+<text x="722" y="526.92" text-anchor="end" font-size="18" fill="#185d98">4.29×</text>
+<rect x="54" y="551" width="681" height="42" fill="#e6f6f2" stroke="#e6f6f2" stroke-width="1"/>
+<text x="61" y="576.92" text-anchor="start" font-size="18" fill="#106858">SP8   ·   p2p</text>
+<rect x="227" y="560" width="267" height="22" fill="#f6f9fc" stroke="#b7ccda" stroke-width="0.7"/>
+<rect x="227" y="560" width="54.03794577593654" height="22" fill="#106858" stroke="#106858" stroke-width="1"/>
+<text x="609" y="576.92" text-anchor="end" font-size="18" fill="#106858">27.41</text>
+<text x="722" y="576.92" text-anchor="end" font-size="18" fill="#106858">4.94×</text>
+<rect x="770" y="154" width="710" height="468" fill="#ffffff" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="789" y="174" width="5" height="22" fill="#604c93" stroke="#604c93" stroke-width="1"/>
+<text x="805" y="191.68" text-anchor="start" font-size="22" fill="#604c93" font-weight="600">362 帧    ·    127,711 行    ·    条长为单卡用时占比</text>
+<text x="791" y="235.98" text-anchor="start" font-size="17" fill="#476075">切分与传输</text>
+<text x="1090.5" y="235.98" text-anchor="middle" font-size="17" fill="#476075">0 至 1263.40 秒</text>
+<text x="1339" y="235.98" text-anchor="end" font-size="17" fill="#476075">去噪秒</text>
+<text x="1452" y="235.98" text-anchor="end" font-size="17" fill="#476075">单卡倍数</text>
+<text x="791" y="276.92" text-anchor="start" font-size="18" fill="#476075">历史单卡</text>
+<rect x="957" y="260" width="267" height="22" fill="#f6f9fc" stroke="#b7ccda" stroke-width="0.7"/>
+<rect x="957" y="260" width="267" height="22" fill="#476075" stroke="#476075" stroke-width="1"/>
+<text x="1339" y="276.92" text-anchor="end" font-size="18" fill="#476075">1263.40</text>
+<text x="1452" y="276.92" text-anchor="end" font-size="18" fill="#476075">1.00×</text>
+<text x="791" y="326.92" text-anchor="start" font-size="18" fill="#185d98">SP2   ·   torch</text>
+<rect x="957" y="310" width="267" height="22" fill="#f6f9fc" stroke="#b7ccda" stroke-width="0.7"/>
+<rect x="957" y="310" width="132.4930815680062" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="1339" y="326.92" text-anchor="end" font-size="18" fill="#185d98">626.93</text>
+<text x="1452" y="326.92" text-anchor="end" font-size="18" fill="#185d98">2.02×</text>
+<text x="791" y="376.92" text-anchor="start" font-size="18" fill="#106858">SP2   ·   p2p</text>
+<rect x="957" y="360" width="267" height="22" fill="#f6f9fc" stroke="#b7ccda" stroke-width="0.7"/>
+<rect x="957" y="360" width="133.0041994626154" height="22" fill="#106858" stroke="#106858" stroke-width="1"/>
+<text x="1339" y="376.92" text-anchor="end" font-size="18" fill="#106858">629.35</text>
+<text x="1452" y="376.92" text-anchor="end" font-size="18" fill="#106858">2.01×</text>
+<text x="791" y="426.92" text-anchor="start" font-size="18" fill="#185d98">SP4   ·   torch</text>
+<rect x="957" y="410" width="267" height="22" fill="#f6f9fc" stroke="#b7ccda" stroke-width="0.7"/>
+<rect x="957" y="410" width="69.98197010214587" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="1339" y="426.92" text-anchor="end" font-size="18" fill="#185d98">331.14</text>
+<text x="1452" y="426.92" text-anchor="end" font-size="18" fill="#185d98">3.82×</text>
+<text x="791" y="476.92" text-anchor="start" font-size="18" fill="#106858">SP4   ·   p2p</text>
+<rect x="957" y="460" width="267" height="22" fill="#f6f9fc" stroke="#b7ccda" stroke-width="0.7"/>
+<rect x="957" y="460" width="69.77614954470036" height="22" fill="#106858" stroke="#106858" stroke-width="1"/>
+<text x="1339" y="476.92" text-anchor="end" font-size="18" fill="#106858">330.17</text>
+<text x="1452" y="476.92" text-anchor="end" font-size="18" fill="#106858">3.83×</text>
+<text x="791" y="526.92" text-anchor="start" font-size="18" fill="#185d98">SP8   ·   torch</text>
+<rect x="957" y="510" width="267" height="22" fill="#f6f9fc" stroke="#b7ccda" stroke-width="0.7"/>
+<rect x="957" y="510" width="42.17061453746729" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="1339" y="526.92" text-anchor="end" font-size="18" fill="#185d98">199.54</text>
+<text x="1452" y="526.92" text-anchor="end" font-size="18" fill="#185d98">6.33×</text>
+<rect x="784" y="551" width="681" height="42" fill="#e6f6f2" stroke="#e6f6f2" stroke-width="1"/>
+<text x="791" y="576.92" text-anchor="start" font-size="18" fill="#106858">SP8   ·   p2p</text>
+<rect x="957" y="560" width="267" height="22" fill="#f6f9fc" stroke="#b7ccda" stroke-width="0.7"/>
+<rect x="957" y="560" width="39.9590145030029" height="22" fill="#106858" stroke="#106858" stroke-width="1"/>
+<text x="1339" y="576.92" text-anchor="end" font-size="18" fill="#106858">189.08</text>
+<text x="1452" y="576.92" text-anchor="end" font-size="18" fill="#106858">6.68×</text>
+<rect x="40" y="657" width="5" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="56" y="674.68" text-anchor="start" font-size="22" fill="#185d98" font-weight="600">同卡数配对看传输    ·    先运行 torch，再运行 p2p，每项各一次</text>
+<rect x="40" y="710" width="466" height="92" fill="#edf6fc" stroke="#edf6fc" stroke-width="1"/>
+<rect x="40" y="710" width="4" height="92" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="57" y="750.73" text-anchor="start" font-size="17" fill="#185d98">SP2    保留 torch</text>
+<text x="57" y="771.98" text-anchor="start" font-size="17" fill="#185d98">90 / 362 帧改用 P2P 多花 2.31 / 2.42 秒。</text>
+<rect x="527" y="710" width="466" height="92" fill="#edf6fc" stroke="#edf6fc" stroke-width="1"/>
+<rect x="527" y="710" width="4" height="92" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="544" y="750.73" text-anchor="start" font-size="17" fill="#185d98">SP4    两者接近</text>
+<text x="544" y="771.98" text-anchor="start" font-size="17" fill="#185d98">两段相差约 0.3%，暂保留默认传输。</text>
+<rect x="1014" y="710" width="466" height="92" fill="#e6f6f2" stroke="#e6f6f2" stroke-width="1"/>
+<rect x="1014" y="710" width="4" height="92" fill="#106858" stroke="#106858" stroke-width="1"/>
+<text x="1031" y="750.73" text-anchor="start" font-size="17" fill="#106858">SP8    最低延迟来自 P2P</text>
+<text x="1031" y="771.98" text-anchor="start" font-size="17" fill="#106858">节省 4.15 / 10.46 秒，约 13.1% / 5.2%。</text>
+<text x="42" y="848.92" text-anchor="start" font-size="18" fill="#192f47">六组相同卡数的最终音视频目标 latent 均逐元素相等。单卡取历史记录。上图未验证成片画质，也不能据此计算端到端加速比。</text>
+<polyline points="40,890 1480,890" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="1.3"/>
+<text x="42" y="923.98" text-anchor="start" font-size="17" fill="#185d98">MiniMax H3   /   FaceSwap   ·   DiT</text>
+<text x="1478" y="923.04" text-anchor="end" font-size="16" fill="#476075">SP_FAST.md · 完整 fast DiT 的实测结果     /     H3_SP_FAST.json · paired[].parallel.dit_s     /     H3_BENCHMARKS.csv</text>
+</svg>

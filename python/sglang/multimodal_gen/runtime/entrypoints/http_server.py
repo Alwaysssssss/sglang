@@ -228,6 +228,8 @@ async def lifespan(app: FastAPI):
         # On shutdown
         logger.info("FastAPI app is shutting down...")
         await video_api.shutdown_video_jobs()
+        if jobs := getattr(app.state, "faceswap_jobs", None):
+            await asyncio.gather(*jobs.callbacks, return_exceptions=True)
         if app.state.prompt_enhancer is not None:
             await app.state.prompt_enhancer.close()
         broker_task.cancel()
@@ -295,6 +297,8 @@ async def health(request: Request):
         return orjson_response({"status": "unhealthy"}, status_code=503)
     if not request.app.state.server_warmup_done.is_set():
         return Response(status_code=503)
+    if jobs := getattr(request.app.state, "faceswap_jobs", None):
+        return await jobs.health()
     return {"status": "ok"}
 
 
@@ -804,6 +808,16 @@ def create_app(
     from sglang.multimodal_gen.runtime.entrypoints.openai import mesh_api
 
     media_dependencies = [Depends(validate_gateway_payload)] if gateway else []
+    if getattr(server_args, "pipeline_class_name", None) == "MiniMaxH3FaceSwapPipeline":
+        from sglang.multimodal_gen.runtime.entrypoints.openai import faceswap_api
+
+        # Local filesystem inputs are unavailable through the public media gateway.
+        if not gateway:
+            if not server_args.output_path:
+                raise ValueError("FaceSwap requires an output directory for its queue")
+            app.state.faceswap_jobs = faceswap_api.SchedulerJobs(server_args)
+            app.include_router(faceswap_api.router)
+        media_dependencies.append(Depends(faceswap_api.require_faceswap_submission))
     app.include_router(image_api.router, dependencies=media_dependencies)
     app.include_router(video_api.router, dependencies=media_dependencies)
     app.include_router(mesh_api.router, dependencies=media_dependencies)

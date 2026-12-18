@@ -835,20 +835,34 @@ async def create_video(
         return response
 
 
+async def _lookup_video(request: Request | None, video_id: str):
+    if request is not None and (
+        jobs := getattr(request.app.state, "faceswap_jobs", None)
+    ):
+        return await jobs.lookup(video_id)
+    return await VIDEO_STORE.get(video_id)
+
+
 @router.get("", response_model=VideoListResponse)
 async def list_videos(
     after: Optional[str] = Query(None),
     limit: int = Query(20, ge=1, le=100),
     order: Literal["asc", "desc"] = Query("desc"),
+    request: Request = None,
 ):
+    store = (
+        getattr(request.app.state, "faceswap_jobs", VIDEO_STORE)
+        if request is not None
+        else VIDEO_STORE
+    )
     return VideoListResponse(
-        **await VIDEO_STORE.list_page(after=after, limit=limit, order=order)
+        **await store.list_page(after=after, limit=limit, order=order)
     )
 
 
 @router.get("/{video_id}", response_model=VideoResponse)
-async def retrieve_video(video_id: str = Path(...)):
-    job = await VIDEO_STORE.get(video_id)
+async def retrieve_video(video_id: str = Path(...), request: Request = None):
+    job = await _lookup_video(request, video_id)
     if not job:
         raise HTTPException(status_code=404, detail="Video not found")
     return VideoResponse(**job)
@@ -881,6 +895,11 @@ async def delete_video(video_id: str = Path(...)):
 
 _ARTIFACT_MEDIA_TYPES = {
     ".mp4": "video/mp4",
+    ".mov": "video/quicktime",
+    ".m4v": "video/x-m4v",
+    ".mkv": "video/x-matroska",
+    ".avi": "video/x-msvideo",
+    ".webm": "video/webm",
     ".safetensors": "application/octet-stream",
 }
 
@@ -905,9 +924,11 @@ def _preview_output_index(variant: str | None) -> int | None:
 
 @router.get("/{video_id}/content")
 async def download_video_content(
-    video_id: str = Path(...), variant: Optional[str] = Query(None)
+    video_id: str = Path(...),
+    variant: Optional[str] = Query(None),
+    request: Request = None,
 ):
-    job = await VIDEO_STORE.get(video_id)
+    job = await _lookup_video(request, video_id)
     if not job:
         raise HTTPException(status_code=404, detail="Video not found")
 

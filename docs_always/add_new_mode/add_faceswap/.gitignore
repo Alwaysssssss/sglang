@@ -1,0 +1,5 @@
+# Keep published benchmark tables alongside their documentation.
+!H3_BENCHMARKS.csv
+!H3_LOSSLESS_STAGES.csv
+!H3_PARALLEL.csv
+!H3_PARALLEL_STEPS.csv

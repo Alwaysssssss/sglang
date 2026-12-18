@@ -1,0 +1,137 @@
+{
+  "case": "case2_362f",
+  "date_utc": "2026-12-16",
+  "recipe": "68dccdc:infer_headswap.py",
+  "image": "faceswap-l40s:vsr-zy-v1",
+  "device": "4 x L40S",
+  "tp": 1,
+  "sp": 4,
+  "precision": "BF16",
+  "seed": 42,
+  "frames": 362,
+  "width": 1024,
+  "height": 576,
+  "fps": 25,
+  "cli_reference": "../faceswap/datas/frame_lengths/case2_362f/output/result.mp4",
+  "cli_reference_sha256": "6c93941721fd343c0cd1a822454773c514908c8c4455da61d37f21e1c1d62b0f",
+  "fast_schedule": {
+    "bucket_lengths_tested_with_scheduler": [
+      22,
+      39,
+      56,
+      73,
+      90,
+      107,
+      124,
+      141,
+      158,
+      175,
+      192,
+      209,
+      226,
+      243,
+      260,
+      277,
+      294,
+      311,
+      328,
+      345,
+      362
+    ],
+    "buckets_tested_end_to_end": [
+      362
+    ],
+    "evaluation_indices": [
+      0,
+      1,
+      3,
+      5,
+      8,
+      11,
+      14,
+      17,
+      20,
+      22,
+      24,
+      25,
+      26,
+      27,
+      28
+    ],
+    "skipped_indices": [
+      2,
+      4,
+      6,
+      7,
+      9,
+      10,
+      12,
+      13,
+      15,
+      16,
+      18,
+      19,
+      21,
+      23
+    ],
+    "slope_damping": 0.35
+  },
+  "fast_quality_gate": "mean Y SSIM > 0.99 and all other benchmark/faceswap/quality.py checks",
+  "runs": {
+    "fast_default": {
+      "metrics": "outputs/faceswap/fast15-20261216T015821-Zqj2/sp4/7eed43b339a44a40a7234f664528d444/metrics.json",
+      "profile": "fast",
+      "output_crf": {
+        "headswap_24fps.mp4": 12,
+        "result.mp4": 10
+      },
+      "scheduler_steps": 29,
+      "forward_count": 15,
+      "trace_latents": false,
+      "dit_s": 556.046429870883,
+      "total_excluding_load_s": 658.3808287701104,
+      "peak_allocated_gib": 35.124335289001465,
+      "result_bytes": 9907722,
+      "result_sha256": "0aec632319799a5c764747f170d984f2070e902d4da5fbca698d44873322c1aa"
+    }
+  },
+  "comparisons": {
+    "fast_default_vs_cli": {
+      "source": "outputs/faceswap/fast15-20261216T015821-Zqj2/quality-362.json",
+      "mean_y_ssim_gt_0_99": true,
+      "frames_gt_0_99": 362,
+      "y_psnr_db": 48.077171824605045,
+      "y_ssim": 0.9909252005152439,
+      "y_mae": 0.6409253892611696,
+      "uv_mae": 0.3834753159440464,
+      "temporal_y_mae": 0.7357109447889014,
+      "worst_frame_y_psnr_db": 47.47093309116589,
+      "worst_frame_y_ssim": 0.9900110239514067,
+      "worst_patch_y_rmse": 3.082207001484488,
+      "worst_psnr_frame": 361,
+      "worst_ssim_frame": 305,
+      "worst_patch_frame": 85,
+      "worst_patch_xywh": [
+        347,
+        88,
+        64,
+        64
+      ],
+      "passed": true,
+      "errors": [],
+      "thresholds": {
+        "y_psnr_db": 40.0,
+        "y_ssim": 0.99,
+        "worst_frame_y_psnr_db": 35.0,
+        "worst_frame_y_ssim": 0.98,
+        "y_mae": 1.0,
+        "uv_mae": 1.0,
+        "worst_patch_y_rmse": 12.0,
+        "temporal_y_mae": 1.5
+      },
+      "strict_minimums": [
+        "y_ssim"
+      ]
+    }
+  }
+}

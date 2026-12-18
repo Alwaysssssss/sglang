@@ -36,6 +36,7 @@ class ModelTaskType(Enum):
 
     V2V = auto()  # Video to Video
     F2V = auto()  # Video-prefix-conditioned Video
+    FACE_SWAP = auto()  # Paired inputs use the FaceSwap sampling fields.
 
     @classmethod
     def parse(cls, value: "ModelTaskType | str") -> "ModelTaskType":
@@ -76,6 +77,7 @@ class ModelTaskType(Enum):
             or self == ModelTaskType.TI2V
             or self == ModelTaskType.V2V
             or self == ModelTaskType.F2V
+            or self == ModelTaskType.FACE_SWAP
             # Omitting S2V skipped _adjust_visual_fields when served, costing the
             # output extension, sequence-shard resolution and resolution checks.
             or self == ModelTaskType.S2V

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>H3 跳步实验 · exact、fast 与 faster</title>
+<style>
+.scores{margin:1.5em 0}
+.scores h2{font-size:21px;margin-bottom:6px}
+.scores p{margin:6px 0;font-size:15px}
+.scores .wrap{overflow-x:auto}
+.scores table{width:100%;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scores th,.scores td{border-bottom:1px solid #d6e1ed;padding:8px}
+.scores th:first-child{text-align:left}
+.scores thead{background:#eaf3fb}
+.scores .ok{color:#086351;font-weight:600}
+.scores .fail{color:#a33220;font-weight:600}
+body{margin:0 auto;padding:24px 14px;max-width:1000px;color:#22334a;font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+</style>
+<style id="lab-style">
+.lab{font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;border:1px solid #9bb9d6;padding:clamp(14px,3vw,26px);margin:1.5em 0;background:#f6faff;color:#20344a;border-radius:10px}
+.lab *{box-sizing:border-box}
+.lab h3{margin:0 0 8px;font-size:21px;line-height:1.45;color:#184e82}
+.lab p{margin:.55em 0}
+.lab small{display:block;color:#405977;font-size:14px}
+.lab label,.lab .choices{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.lab .choices{margin:13px 0}
+.lab button,.lab select{font:inherit;line-height:1.35;background:#fff;padding:6px 10px;border:1px solid #96b2d0;border-radius:5px;color:#144a80;cursor:pointer}
+.lab button:hover,.lab select:hover{background:#e4f0fb}
+.lab :focus-visible{outline:3px solid #962e12;outline-offset:1px}
+.lab .strip{overflow:auto;padding:6px 4px}
+.lab #rail{display:grid;grid-template-columns:repeat(29,1fr);gap:4px;min-width:696px}
+.lab #rail button{padding:7px 0;font-size:14px;border-radius:3px}
+.lab #rail .real{background:#135991;border-color:#135991;color:#fff}
+.lab #rail button[aria-pressed=true]{outline:3px solid #c26500;outline-offset:1px}
+.lab input{flex:1;min-width:120px;accent-color:#175d94}
+.lab output{font-weight:bold;min-width:3.5em;text-align:right}
+.lab .readout{margin:14px 0 0;padding:11px 16px;border-left:3px solid #c26500;background:#fff6e6}
+.lab .vals{margin:16px 0;display:grid;gap:5px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.lab .vals div{background:#fff;border:1px solid #ccdded;padding:9px 12px}
+.lab .vals strong{display:block;white-space:nowrap;color:#18558e;font:600 18px/1.5 ui-monospace,monospace}
+.lab .vals #delta{color:#ac3528}
+.lab #slopes label{padding:5px 0}
+.lab #slopes label span{min-width:145px}
+@media print{.lab{break-inside:avoid}.lab .strip{overflow:visible}.lab #rail{min-width:0;gap:1px}.lab #rail button{font-size:10px}}
+</style>
+<main>
+<h1>H3 跳步实验</h1>
+<p><b>各模式都更新 29 步，视频帧全部保留。</b>exact 每步运行模型，fast 固定运行 15 次。faster 自动分档时，22 和 39 帧运行 7 次，56 至 362 帧运行 9 次。用 <code>--faster-steps 7</code> 或 <code>--faster-steps 9</code> 可对全部长度固定次数。</p>
+<noscript>请允许本地 JavaScript 运行交互实验。</noscript>
+<section class="lab" id="steps-lab">
+  <h3>实验一　哪一步需要模型？</h3>
+  <p>选择 362 帧，比较 fast 和 faster 在索引 6、7、8 的更新。切换至 faster 自动分档，再将帧数从 39 改为 56，查看真实前向的位置怎样变化。</p>
+  <div class="choices">
+    <label>模式<select id="profile">
+      <option value="exact">exact · 29 次</option>
+      <option value="fast" selected>fast · 15 次</option>
+      <option value="faster">faster · 自动分档</option>
+      <option value="9">faster · 固定 9 次</option>
+      <option value="7">faster · 固定 7 次</option>
+    </select></label>
+    <label>帧数<select id="frames"></select></label>
+    <label>模态<select id="modality"><option value="12">视频 · shift 12</option><option value="3">音频 · shift 3</option></select></label>
+    <b id="count"></b>
+  </div>
+  <small><code id="profile-args"></code></small>
+  <small>蓝底执行 DiT，白底外推，橙框为当前索引。每一格都更新潜变量。</small>
+  <div class="strip"><div id="rail" role="group" aria-label="选择去噪索引"></div></div>
+  <label>去噪索引<input id="index" type="range" min="0" max="28" value="6"><output id="current" for="index"></output></label>
+  <div class="readout" id="step-info" aria-live="polite"></div>
+  <small>外推系数等于 0.35 乘以噪声距离之比。0.35 是经验阻尼。校正时用各外推步的步长除以当前步长，把估计的位移差换算成速度。</small>
+</section>
+<section class="scores">
+  <h2>362 帧实测 · 4 张 L40S</h2>
+  <p>三档均输出 362 帧。用原版 CLI 的 29 次前向成片作参考，验收要求整片平均 Y SSIM 严格大于 0.99，并通过其余画质检查。</p>
+  <div class="wrap"><table aria-label="362 帧实测结果">
+    <thead><tr><th>模式与前向次数</th><th>请求耗时</th><th>平均 Y SSIM</th><th>单帧 &gt; 0.99</th><th>Y PSNR</th><th>验收</th></tr></thead>
+    <tbody>
+    <tr><th scope="row">fast 15 次</th><td>658.38 秒</td><td>0.990925</td><td>362/362</td><td>48.08 dB</td><td class="ok">通过</td></tr>
+    <tr><th scope="row">faster 9 次</th><td>438.92 秒</td><td>0.990276</td><td>274/362</td><td>46.12 dB</td><td class="ok">通过</td></tr>
+    <tr><th scope="row">faster 7 次</th><td>364.48 秒</td><td>0.989725</td><td>107/362</td><td>44.84 dB</td><td class="fail">未通过</td></tr>
+    </tbody>
+  </table></div>
+  <p>此处固定展示 362 帧，faster 默认执行 9 次。预热头像后各测一次，耗时包含准备与后处理，排除加载和验收。其他帧长仅核对调度。<a href="../H3_FASTER.json">查看实测数据</a></p>
+</section>
+<section class="lab" id="correction-lab">
+  <h3>实验二　补偿为什么能抵消外推位移？</h3>
+  <p>固定使用 fast 的视频区间，独立于上面的选择。假设 v₃ = 1.00、v₅ = 1.02，观察索引 6、7、8 的三次更新。</p>
+  <div id="slopes">
+    <label><span>斜率阻尼</span><input type="range" id="slope" min="0" max="1" step="0.01" value="0.35"><output for="slope" id="strength"></output></label>
+    <label><span>假设右端速度 v₈</span><input type="range" id="right" min="0.90" max="1.30" step="0.01" value="1.08"><output for="right" id="endpoint"></output></label>
+  </div>
+  <div class="choices"><button id="reset" type="button">恢复图 2 的数值</button><small>两个滑块只改变教学示例，不会修改模型配置。</small></div>
+  <div class="vals" aria-live="polite">
+    <div>前两步 x₈ − x₆<strong id="before"></strong></div>
+    <div>补偿位移 E<strong id="delta"></strong></div>
+    <div>本步更新速度<strong id="update"></strong></div>
+    <div>总位移 x₉ − x₆<strong id="after"></strong></div>
+  </div>
+  <div class="readout">
+    <b>先只拖动斜率阻尼。</b> 前两步位移变化时，补偿量反向变化。固定右端速度，总位移保持不变。<br>
+    <b>再改变右端速度。</b> 总位移也跟着变。真实推理中 v₈ 由模型读取 x₈ 后给出，所以两条轨迹不保证重合。
+  </div>
+  <p><small>本页按 H3 默认网格用双精度标量计算。实际调度器使用 FP32 张量，演示未加载模型。</small></p>
+</section>
+</main>
+<script>
+(() => {
+  const get = id => document.getElementById(id);
+  const schedules = {
+    exact: Array.from({length: 29}, (_, i) => i),
+    fast: [0, 1, 3, 5, 8, 11, 14, 17, 20, 22, 24, 25, 26, 27, 28],
+    7: [0, 1, 8, 15, 21, 26, 28],
+    9: [0, 1, 6, 11, 16, 21, 24, 26, 28]
+  };
+  const grid = s => i => s * (29 - i) / (s * (29 - i) + i);
+  const fmt = n => n.toFixed(6);
+  for (let n = 22; n <= 362; n += 17) get("frames").add(new Option(n, n));
+  get("frames").value = "362";
+  const buttons = Array.from({length: 29}, (_, i) => {
+    const button = document.createElement("button");
+    button.textContent = i;
+    button.onclick = () => { get("index").value = i; showStep(); };
+    get("rail").append(button);
+    return button;
+  });
+
+  function showStep() {
+    const i = Number(get("index").value);
+    const mode = get("profile").value;
+    const frames = Number(get("frames").value);
+    const evals = schedules[mode === "faster" ? (frames <= 39 ? 7 : 9) : mode];
+    get("profile-args").textContent = "--denoise-profile " +
+      (mode === "7" || mode === "9" ? "faster --faster-steps " + mode : mode);
+    const sigma = grid(Number(get("modality").value));
+    const h = k => sigma(k) - sigma(k + 1);
+    const history = evals.filter(k => k < i);
+    const a = history.at(-2), b = history.at(-1);
+    const v = k => "v<sub>" + k + "</sub>";
+    get("count").textContent = get("frames").value + " 帧 · " + evals.length + " 次前向，" + (29 - evals.length) + " 次外推";
+    get("current").value = i;
+    buttons.forEach((button, k) => {
+      button.classList.toggle("real", evals.includes(k));
+      button.setAttribute("aria-pressed", String(i === k));
+      button.setAttribute("aria-label", "索引 " + k + (evals.includes(k) ? " 执行 DiT" : " 外推"));
+    });
+    const scroller = get("rail").parentElement;
+    const dx = buttons[i].getBoundingClientRect().left - scroller.getBoundingClientRect().left;
+    if (dx < 3 || dx > scroller.clientWidth - 32) scroller.scrollLeft += dx - scroller.clientWidth / 2;
+
+    let message;
+    if (i < 2) {
+      message = "执行 DiT，得到" + (i ? "第二份" : "第一份") + "速度，直接更新。两次连续前向之间没有待补偿的步骤。";
+    } else if (!evals.includes(i)) {
+      const distance = (sigma(i) - sigma(b)) / (sigma(b) - sigma(a));
+      const w = 0.35 * distance;
+      const c = evals.find(k => k > i);
+      message = "省去 DiT。用 " + v(b) + " + " + fmt(w) + " × (" + v(b) + " − " + v(a) +
+        ") 更新。系数为 0.35 × " + fmt(distance) + " ≈ " + fmt(w) + "。下一次前向在索引 " + c + "。";
+    } else if (i === b + 1) {
+      message = "执行 DiT，直接用 " + v(i) + " 更新。与上次前向相邻，无需补偿。" +
+        (i === 28 ? "更新后去噪结束。" : "");
+    } else {
+      const scales = Array.from({length: i - b - 1}, (_, j) => fmt(h(b + 1 + j) / h(i)));
+      message = "执行 DiT，得到 " + v(i) + "。用 " + v(b) + " 和 " + v(i) +
+        " 插值，补偿中间 " + scales.length + " 步。各步速度差依次乘以 " + scales.join("、") +
+        "，再加到本步速度。后续保留这两个原始端点。";
+    }
+    get("step-info").innerHTML = "<b>索引 " + i + "　σ 从 " + fmt(sigma(i)) + " 降至 " +
+      fmt(sigma(i+1)) + "，步长 " + fmt(h(i)) + "</b><br>" + message;
+  }
+
+  function showCorrection() {
+    const scale = Number(get("slope").value), v8 = Number(get("right").value);
+    get("strength").value = scale.toFixed(2);
+    get("endpoint").value = v8.toFixed(2);
+    const sigma = grid(12);
+    const h = k => sigma(k) - sigma(k + 1);
+    let before = 0, delta = 0;
+    for (let k = 6; k < 8; k++) {
+      const p = 1.02 + scale * (sigma(k) - sigma(5)) / (sigma(5) - sigma(3)) * 0.02;
+      const q = 1.02 + (sigma(k) - sigma(5)) / (sigma(8) - sigma(5)) * (v8 - 1.02);
+      before += h(k) * p;
+      delta += h(k) * (q - p);
+    }
+    const update = v8 + delta / h(8);
+    get("before").textContent = before.toFixed(9);
+    get("delta").textContent = (delta >= 0 ? "+" : "") + delta.toFixed(9);
+    get("update").textContent = fmt(update);
+    get("after").textContent = (before + h(8) * update).toFixed(9);
+  }
+
+  get("profile").onchange = get("frames").onchange = get("modality").onchange = get("index").oninput = showStep;
+  get("slope").oninput = get("right").oninput = showCorrection;
+  get("reset").onclick = () => {
+    get("slope").value = "0.35";
+    get("right").value = "1.08";
+    showCorrection();
+  };
+  showStep();
+  showCorrection();
+})();
+</script>
+</html>

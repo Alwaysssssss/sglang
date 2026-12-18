@@ -1,0 +1,278 @@
+{
+  "date": "2026-12-15",
+  "gpu": "NVIDIA L40S",
+  "source_root": "sglang/outputs/faceswap/",
+  "single_gpu": {
+    "scope": "full --no-cache, BF16, 50 层全部逐层传输。取在线路径额外一次真实第 0 步的 CUDA Event 分项，未执行调度更新。未单列的等待计入 other_and_waits。",
+    "profiles": [
+      {
+        "source": "lossless-20261214T024340-2ZRF/tune/9df6a52d13ae4d189c0c861ca5641644/sweep.json",
+        "rows": 10248,
+        "forward_ms": 3401.0439453125,
+        "ms": {
+          "attention_projections": 683.8333429098129,
+          "qk_rope": 47.67129611968994,
+          "flash_attention": 611.3320932388306,
+          "mlp_projections": 993.2707817554474,
+          "swiglu": 66.55692836642265,
+          "modulation": 22.21772789955139,
+          "other_and_waits": 976.1617750227451
+        },
+        "calls": {
+          "attention_projections": 200,
+          "qk_rope": 50,
+          "flash_attention": 50,
+          "mlp_projections": 100,
+          "swiglu": 50,
+          "modulation": 50,
+          "forward": 1
+        }
+      },
+      {
+        "source": "lossless-20261214T024340-2ZRF/b610275e4a224227aa6e196461de739f/sweep.json",
+        "rows": 33739,
+        "forward_ms": 15400.84375,
+        "ms": {
+          "attention_projections": 2687.993854522705,
+          "qk_rope": 161.705983877182,
+          "flash_attention": 8201.555969238281,
+          "mlp_projections": 3759.64159488678,
+          "swiglu": 216.76748847961426,
+          "modulation": 82.24358379840851,
+          "other_and_waits": 290.9352751970291
+        },
+        "calls": {
+          "attention_projections": 200,
+          "qk_rope": 50,
+          "flash_attention": 50,
+          "mlp_projections": 100,
+          "swiglu": 50,
+          "modulation": 50,
+          "forward": 1
+        }
+      }
+    ]
+  },
+  "sp_exchange": {
+    "scope": "取 bench_sp_exchange.py 的 current/auto 和 candidate/auto。仅合成 BF16 QKV 的交换、全局 FA2 和结果回传。每轮逆序交替，对首轮输出与单卡 FA2 做比较，容差为 atol=0.002、rtol=0.01。SP8 使用同一脚本的 measure，参数记录在 worker/go3.py。",
+    "seed": 73,
+    "heads": 56,
+    "head_dim": 128,
+    "profiles": [
+      {
+        "source": "spfast-20261215T045418-A62k/bench24-2-33739.json",
+        "sp": 2,
+        "kv_rows": 33739,
+        "query_rows": 33739,
+        "warmup": 2,
+        "torch": {
+          "group_heads": 2,
+          "median_ms": 75.6612524855882,
+          "samples_ms": [
+            75.36243298090994,
+            75.93431090936065,
+            74.90971707738936,
+            75.88821998797357,
+            75.43428498320282,
+            79.22720699571073
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "p2p": {
+          "group_heads": 2,
+          "median_ms": 75.91752603184432,
+          "samples_ms": [
+            74.76128288544714,
+            75.82962815649807,
+            75.59189992025495,
+            76.00542390719056,
+            76.30292186513543,
+            81.44348883070052
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      {
+        "source": "spfast-20261215T045418-A62k/bench24-2-33739.json",
+        "sp": 2,
+        "kv_rows": 33739,
+        "query_rows": 15852,
+        "warmup": 2,
+        "torch": {
+          "group_heads": 2,
+          "median_ms": 38.936045952141285,
+          "samples_ms": [
+            38.9202949590981,
+            39.20264495536685,
+            38.95179694518447,
+            39.045689860358834,
+            38.65457698702812,
+            38.733680034056306
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "p2p": {
+          "group_heads": 2,
+          "median_ms": 39.45836261846125,
+          "samples_ms": [
+            39.42283079959452,
+            39.52045412734151,
+            39.645909098908305,
+            39.40297104418278,
+            39.450172102078795,
+            39.46655313484371
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      {
+        "source": "spfast-20261215T045418-A62k/bench24-4-33739.json",
+        "sp": 4,
+        "kv_rows": 33739,
+        "query_rows": 33739,
+        "warmup": 2,
+        "torch": {
+          "group_heads": 2,
+          "median_ms": 57.1825330844149,
+          "samples_ms": [
+            57.13839805684984,
+            57.25757218897343,
+            56.85265897773206,
+            57.52127803862095,
+            57.22666811197996,
+            56.99403095059097
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "p2p": {
+          "group_heads": 4,
+          "median_ms": 53.33124950993806,
+          "samples_ms": [
+            53.266542963683605,
+            53.385826991871,
+            53.218670189380646,
+            53.5077890381217,
+            53.27667202800512,
+            53.397726034745574
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      {
+        "source": "spfast-20261215T045418-A62k/bench24-4-33739.json",
+        "sp": 4,
+        "kv_rows": 33739,
+        "query_rows": 15852,
+        "warmup": 2,
+        "torch": {
+          "group_heads": 2,
+          "median_ms": 36.84010694269091,
+          "samples_ms": [
+            36.98094794526696,
+            36.800503032281995,
+            36.78991086781025,
+            36.837243009358644,
+            36.86118312180042,
+            36.84297087602317
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "p2p": {
+          "group_heads": 4,
+          "median_ms": 39.9022854398936,
+          "samples_ms": [
+            39.860600139945745,
+            39.901620941236615,
+            39.8925410117954,
+            39.90346007049084,
+            39.90294993855059,
+            39.93015200830996
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      {
+        "source": "spfast-20261215T045418-A62k/worker/production8-90.json",
+        "sp": 8,
+        "kv_rows": 33739,
+        "query_rows": 33739,
+        "warmup": 1,
+        "torch": {
+          "group_heads": 4,
+          "median_ms": 40.692369104363024,
+          "samples_ms": [
+            40.727376006543636,
+            40.77993705868721,
+            40.65736220218241,
+            40.55641102604568
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "p2p": {
+          "group_heads": 4,
+          "median_ms": 33.469746937043965,
+          "samples_ms": [
+            33.464856911450624,
+            33.326051896438,
+            33.474636962637305,
+            33.76511507667601
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      {
+        "source": "spfast-20261215T045418-A62k/worker/production8-362.json",
+        "sp": 8,
+        "kv_rows": 127711,
+        "query_rows": 127711,
+        "warmup": 1,
+        "torch": {
+          "group_heads": 2,
+          "median_ms": 357.2457894915715,
+          "samples_ms": [
+            355.4148899856955,
+            357.2286700364202,
+            360.2640319149941,
+            357.26290894672275
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "p2p": {
+          "group_heads": 2,
+          "median_ms": 307.3759564431384,
+          "samples_ms": [
+            307.3018619325012,
+            304.69178291969,
+            308.060843963176,
+            307.45005095377564
+          ],
+          "passed": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      }
+    ]
+  }
+}

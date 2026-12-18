@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="960" viewBox="0 0 1520 960" role="img" aria-labelledby="title desc" font-family="Arial,Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif"><title id="title">一次换脸请求，哪些计算交给多张卡？</title><desc id="desc">同一条视频由一个模型进程调度。首卡维护一份噪声、音视频状态和速度历史，参与并行的 GPU 共同算出同一步的预测。</desc><defs><marker id="a0" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#192f47" stroke-width="2"/></marker><marker id="a1" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#185d98" stroke-width="2"/></marker><marker id="a2" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#885000" stroke-width="2"/></marker><marker id="a3" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#ae3b35" stroke-width="2"/></marker><marker id="a4" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#106858" stroke-width="2"/></marker><marker id="a5" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#604c93" stroke-width="2"/></marker><marker id="a6" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#476075" stroke-width="2"/></marker><marker id="a7" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#b7ccda" stroke-width="2"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<rect x="40" y="27" width="65" height="52" fill="#185d98" stroke="#185d98" stroke-width="1.65"/>
+<text x="72.5" y="61.504999999999995" text-anchor="middle" font-size="27" fill="#ffffff" font-weight="600">01</text>
+<text x="126" y="59.019999999999996" text-anchor="start" font-size="33" fill="#192f47" font-weight="600">一次换脸请求，哪些计算交给多张卡？</text>
+<text x="1480" y="56.92" text-anchor="end" font-size="18" fill="#185d98">01–03   /   从请求进入主干</text>
+<text x="42" y="106.86" text-anchor="start" font-size="19" fill="#476075">同一条视频由一个模型进程调度。首卡维护一份噪声、音视频状态和速度历史，参与并行的 GPU 共同算出同一步的预测。</text>
+<polyline points="40,131 1480,131" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="40" y="156" width="5" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="56" y="173.68" text-anchor="start" font-size="22" fill="#185d98" font-weight="600">先看一次请求的边界</text>
+<rect x="40" y="202" width="251.2" height="80" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="165.6" y="236.11" text-anchor="middle" font-size="19" fill="#185d98">头像 + 引导视频</text>
+<text x="165.6" y="259.86" text-anchor="middle" font-size="19" fill="#185d98">文本条件</text>
+<rect x="337.2" y="202" width="251.2" height="80" fill="#ffffff" stroke="#476075" stroke-width="1.65"/>
+<text x="462.79999999999995" y="236.11" text-anchor="middle" font-size="19" fill="#192f47">GPU 0 编码</text>
+<text x="462.79999999999995" y="259.86" text-anchor="middle" font-size="19" fill="#192f47">Qwen · 视频 / 音频 VAE</text>
+<polyline points="295.2,242 333.2,242" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="634.4" y="202" width="251.2" height="80" fill="#fff5e1" stroke="#885000" stroke-width="1.65"/>
+<text x="760" y="236.11" text-anchor="middle" font-size="19" fill="#885000">去噪循环</text>
+<text x="760" y="259.86" text-anchor="middle" font-size="19" fill="#885000">多卡只做真实前向</text>
+<polyline points="592.4,242 630.4,242" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="931.5999999999999" y="202" width="251.2" height="80" fill="#ffffff" stroke="#476075" stroke-width="1.65"/>
+<text x="1057.1999999999998" y="236.11" text-anchor="middle" font-size="19" fill="#192f47">GPU 0 解码</text>
+<text x="1057.1999999999998" y="259.86" text-anchor="middle" font-size="19" fill="#192f47">VAE → 音视频</text>
+<polyline points="889.5999999999999,242 927.5999999999999,242" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="1228.8" y="202" width="251.2" height="80" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="1354.3999999999999" y="236.11" text-anchor="middle" font-size="19" fill="#185d98">后处理与保存</text>
+<text x="1354.3999999999999" y="259.86" text-anchor="middle" font-size="19" fill="#185d98">输出成片</text>
+<polyline points="1186.8,242 1224.8,242" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<polyline points="760,284 760,307" stroke-linejoin="round" fill="transparent" stroke="#885000" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="40" y="307" width="1440" height="187" fill="#ffffff" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="59" y="327" width="5" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="75" y="344.68" text-anchor="start" font-size="22" fill="#185d98" font-weight="600">所有帧数桶的 fast 时间表    ·    29 次更新</text>
+<text x="66" y="393.92" text-anchor="start" font-size="18" fill="#476075">去噪步 i</text>
+<text x="66" y="436.92" text-anchor="start" font-size="18" fill="#476075">是否执行 DiT</text>
+<text x="240" y="390.04" text-anchor="middle" font-size="16" fill="#476075">0</text>
+<rect x="222" y="410" width="36" height="43" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="240" y="436.54" text-anchor="middle" font-size="16" fill="#ffffff">算</text>
+<text x="282" y="390.04" text-anchor="middle" font-size="16" fill="#476075">1</text>
+<rect x="264" y="410" width="36" height="43" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="282" y="436.54" text-anchor="middle" font-size="16" fill="#ffffff">算</text>
+<text x="324" y="390.04" text-anchor="middle" font-size="16" fill="#476075">2</text>
+<rect x="306" y="410" width="36" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1"/>
+<text x="324" y="436.54" text-anchor="middle" font-size="16" fill="#476075">推</text>
+<text x="366" y="390.04" text-anchor="middle" font-size="16" fill="#476075">3</text>
+<rect x="348" y="410" width="36" height="43" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="366" y="436.54" text-anchor="middle" font-size="16" fill="#ffffff">算</text>
+<text x="408" y="390.04" text-anchor="middle" font-size="16" fill="#476075">4</text>
+<rect x="390" y="410" width="36" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1"/>
+<text x="408" y="436.54" text-anchor="middle" font-size="16" fill="#476075">推</text>
+<text x="450" y="390.04" text-anchor="middle" font-size="16" fill="#476075">5</text>
+<rect x="432" y="410" width="36" height="43" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="450" y="436.54" text-anchor="middle" font-size="16" fill="#ffffff">算</text>
+<text x="492" y="390.04" text-anchor="middle" font-size="16" fill="#476075">6</text>
+<rect x="474" y="410" width="36" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1"/>
+<text x="492" y="436.54" text-anchor="middle" font-size="16" fill="#476075">推</text>
+<text x="534" y="390.04" text-anchor="middle" font-size="16" fill="#476075">7</text>
+<rect x="516" y="410" width="36" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1"/>
+<text x="534" y="436.54" text-anchor="middle" font-size="16" fill="#476075">推</text>
+<text x="576" y="390.04" text-anchor="middle" font-size="16" fill="#476075">8</text>
+<rect x="558" y="410" width="36" height="43" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="576" y="436.54" text-anchor="middle" font-size="16" fill="#ffffff">算</text>
+<text x="618" y="390.04" text-anchor="middle" font-size="16" fill="#476075">9</text>
+<rect x="600" y="410" width="36" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1"/>
+<text x="618" y="436.54" text-anchor="middle" font-size="16" fill="#476075">推</text>
+<text x="660" y="390.04" text-anchor="middle" font-size="16" fill="#476075">10</text>
+<rect x="642" y="410" width="36" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1"/>
+<text x="660" y="436.54" text-anchor="middle" font-size="16" fill="#476075">推</text>
+<text x="702" y="390.04" text-anchor="middle" font-size="16" fill="#476075">11</text>
+<rect x="684" y="410" width="36" height="43" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="702" y="436.54" text-anchor="middle" font-size="16" fill="#ffffff">算</text>
+<text x="744" y="390.04" text-anchor="middle" font-size="16" fill="#476075">12</text>
+<rect x="726" y="410" width="36" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1"/>
+<text x="744" y="436.54" text-anchor="middle" font-size="16" fill="#476075">推</text>
+<text x="786" y="390.04" text-anchor="middle" font-size="16" fill="#476075">13</text>
+<rect x="768" y="410" width="36" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1"/>
+<text x="786" y="436.54" text-anchor="middle" font-size="16" fill="#476075">推</text>
+<text x="828" y="390.04" text-anchor="middle" font-size="16" fill="#476075">14</text>
+<rect x="810" y="410" width="36" height="43" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="828" y="436.54" text-anchor="middle" font-size="16" fill="#ffffff">算</text>
+<text x="870" y="390.04" text-anchor="middle" font-size="16" fill="#476075">15</text>
+<rect x="852" y="410" width="36" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1"/>
+<text x="870" y="436.54" text-anchor="middle" font-size="16" fill="#476075">推</text>
+<text x="912" y="390.04" text-anchor="middle" font-size="16" fill="#476075">16</text>
+<rect x="894" y="410" width="36" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1"/>
+<text x="912" y="436.54" text-anchor="middle" font-size="16" fill="#476075">推</text>
+<text x="954" y="390.04" text-anchor="middle" font-size="16" fill="#476075">17</text>
+<rect x="936" y="410" width="36" height="43" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="954" y="436.54" text-anchor="middle" font-size="16" fill="#ffffff">算</text>
+<text x="996" y="390.04" text-anchor="middle" font-size="16" fill="#476075">18</text>
+<rect x="978" y="410" width="36" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1"/>
+<text x="996" y="436.54" text-anchor="middle" font-size="16" fill="#476075">推</text>
+<text x="1038" y="390.04" text-anchor="middle" font-size="16" fill="#476075">19</text>
+<rect x="1020" y="410" width="36" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1"/>
+<text x="1038" y="436.54" text-anchor="middle" font-size="16" fill="#476075">推</text>
+<text x="1080" y="390.04" text-anchor="middle" font-size="16" fill="#476075">20</text>
+<rect x="1062" y="410" width="36" height="43" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="1080" y="436.54" text-anchor="middle" font-size="16" fill="#ffffff">算</text>
+<text x="1122" y="390.04" text-anchor="middle" font-size="16" fill="#476075">21</text>
+<rect x="1104" y="410" width="36" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1"/>
+<text x="1122" y="436.54" text-anchor="middle" font-size="16" fill="#476075">推</text>
+<text x="1164" y="390.04" text-anchor="middle" font-size="16" fill="#476075">22</text>
+<rect x="1146" y="410" width="36" height="43" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="1164" y="436.54" text-anchor="middle" font-size="16" fill="#ffffff">算</text>
+<text x="1206" y="390.04" text-anchor="middle" font-size="16" fill="#476075">23</text>
+<rect x="1188" y="410" width="36" height="43" fill="#f6f9fc" stroke="#b7ccda" stroke-width="1"/>
+<text x="1206" y="436.54" text-anchor="middle" font-size="16" fill="#476075">推</text>
+<text x="1248" y="390.04" text-anchor="middle" font-size="16" fill="#476075">24</text>
+<rect x="1230" y="410" width="36" height="43" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="1248" y="436.54" text-anchor="middle" font-size="16" fill="#ffffff">算</text>
+<text x="1290" y="390.04" text-anchor="middle" font-size="16" fill="#476075">25</text>
+<rect x="1272" y="410" width="36" height="43" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="1290" y="436.54" text-anchor="middle" font-size="16" fill="#ffffff">算</text>
+<text x="1332" y="390.04" text-anchor="middle" font-size="16" fill="#476075">26</text>
+<rect x="1314" y="410" width="36" height="43" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="1332" y="436.54" text-anchor="middle" font-size="16" fill="#ffffff">算</text>
+<text x="1374" y="390.04" text-anchor="middle" font-size="16" fill="#476075">27</text>
+<rect x="1356" y="410" width="36" height="43" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="1374" y="436.54" text-anchor="middle" font-size="16" fill="#ffffff">算</text>
+<text x="1416" y="390.04" text-anchor="middle" font-size="16" fill="#476075">28</text>
+<rect x="1398" y="410" width="36" height="43" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="1416" y="436.54" text-anchor="middle" font-size="16" fill="#ffffff">算</text>
+<text x="225" y="476.98" text-anchor="start" font-size="17" fill="#476075">蓝色 15 步调用模型。其余 14 步由 GPU 0 外推速度。下一次真实预测到来时，GPU 0 校正此前累计的位移。</text>
+<polyline points="760,496 760,524" stroke-linejoin="round" fill="transparent" stroke="#885000" stroke-width="2" marker-end="url(#a2)"/>
+<rect x="40" y="527" width="1440" height="264" fill="#ffffff" stroke="#b7ccda" stroke-width="1.3"/>
+<rect x="59" y="547" width="5" height="22" fill="#185d98" stroke="#185d98" stroke-width="1"/>
+<text x="75" y="564.68" text-anchor="start" font-size="22" fill="#185d98" font-weight="600">放大蓝色的任意一步    ·    例取 SP4，四卡共同执行 50 层</text>
+<rect x="63" y="622" width="251" height="79" fill="#edf6fc" stroke="#185d98" stroke-width="1.65"/>
+<text x="188.5" y="655.61" text-anchor="middle" font-size="19" fill="#185d98">首卡输入投影</text>
+<text x="188.5" y="679.36" text-anchor="middle" font-size="19" fill="#185d98">X 为 N × 5,376</text>
+<rect x="366" y="622" width="161" height="79" fill="#ffffff" stroke="#476075" stroke-width="1.65"/>
+<text x="446.5" y="655.61" text-anchor="middle" font-size="19" fill="#192f47">按行分配</text>
+<text x="446.5" y="679.36" text-anchor="middle" font-size="19" fill="#192f47">位置随行走</text>
+<polyline points="318,661.5 362,661.5" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="603" y="584" width="310" height="34" fill="#edf6fc" stroke="#185d98" stroke-width="1.3"/>
+<text x="758" y="606.355" text-anchor="middle" font-size="17" fill="#185d98">GPU 0     行片 0     ·     层 0 至 49</text>
+<rect x="603" y="624" width="310" height="34" fill="#e6f6f2" stroke="#106858" stroke-width="1.3"/>
+<text x="758" y="646.355" text-anchor="middle" font-size="17" fill="#106858">GPU 1     行片 1     ·     层 0 至 49</text>
+<rect x="603" y="664" width="310" height="34" fill="#f1eefe" stroke="#604c93" stroke-width="1.3"/>
+<text x="758" y="686.355" text-anchor="middle" font-size="17" fill="#604c93">GPU 2     行片 2     ·     层 0 至 49</text>
+<rect x="603" y="704" width="310" height="34" fill="#fff5e1" stroke="#885000" stroke-width="1.3"/>
+<text x="758" y="726.355" text-anchor="middle" font-size="17" fill="#885000">GPU 3     行片 3     ·     层 0 至 49</text>
+<rect x="985" y="622" width="187" height="79" fill="#ffffff" stroke="#476075" stroke-width="1.65"/>
+<text x="1078.5" y="655.61" text-anchor="middle" font-size="19" fill="#192f47">有目标行的卡投影</text>
+<text x="1078.5" y="679.36" text-anchor="middle" font-size="19" fill="#192f47">视频头 + 音频头</text>
+<rect x="1221" y="622" width="233" height="79" fill="#fff5e1" stroke="#885000" stroke-width="1.65"/>
+<text x="1337.5" y="655.61" text-anchor="middle" font-size="19" fill="#885000">GPU 0 收集与更新</text>
+<text x="1337.5" y="679.36" text-anchor="middle" font-size="19" fill="#885000">仅改目标潜变量</text>
+<polyline points="1176,661.5 1217,661.5" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<polyline points="529,661 559,661" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="1.4"/>
+<polyline points="559,601 559,721" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="1.4"/>
+<polyline points="952,601 952,721" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="1.4"/>
+<polyline points="952,661 982,661" stroke-linejoin="round" fill="transparent" stroke="#476075" stroke-width="2" marker-end="url(#a6)"/>
+<polyline points="559,601 600,601" stroke-linejoin="round" fill="transparent" stroke="#185d98" stroke-width="2" marker-end="url(#a1)"/>
+<polyline points="916,601 952,601" stroke-linejoin="round" fill="transparent" stroke="#185d98" stroke-width="1.4"/>
+<polyline points="559,641 600,641" stroke-linejoin="round" fill="transparent" stroke="#106858" stroke-width="2" marker-end="url(#a4)"/>
+<polyline points="916,641 952,641" stroke-linejoin="round" fill="transparent" stroke="#106858" stroke-width="1.4"/>
+<polyline points="559,681 600,681" stroke-linejoin="round" fill="transparent" stroke="#604c93" stroke-width="2" marker-end="url(#a5)"/>
+<polyline points="916,681 952,681" stroke-linejoin="round" fill="transparent" stroke="#604c93" stroke-width="1.4"/>
+<polyline points="559,721 600,721" stroke-linejoin="round" fill="transparent" stroke="#885000" stroke-width="2" marker-end="url(#a2)"/>
+<polyline points="916,721 952,721" stroke-linejoin="round" fill="transparent" stroke="#885000" stroke-width="1.4"/>
+<polyline points="1337,704 1337,764 1048,764" stroke-linejoin="round" fill="transparent" stroke="#ae3b35" stroke-width="2"/>
+<polyline points="462,764 186,764 186,704" stroke-linejoin="round" fill="transparent" stroke="#ae3b35" stroke-width="2" marker-end="url(#a3)"/>
+<rect x="465" y="747" width="580" height="34" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<text x="755" y="766.98" text-anchor="middle" font-size="17" fill="#ae3b35">下一次真实前向读取更新过的状态，循环直至第 28 步</text>
+<rect x="40" y="811" width="1440" height="59" fill="#fff5e1" stroke="#fff5e1" stroke-width="1"/>
+<rect x="40" y="811" width="4" height="59" fill="#885000" stroke="#885000" stroke-width="1"/>
+<text x="57" y="846.8" text-anchor="start" font-size="20" fill="#885000">fast 让模型少调用几次。SP 与 TP 让多卡分担每一次调用。以 90 帧为例，15 次 × 50 层 = 750 次联合块计算。</text>
+<polyline points="40,890 1480,890" stroke-linejoin="round" fill="transparent" stroke="#b7ccda" stroke-width="1.3"/>
+<text x="42" y="923.98" text-anchor="start" font-size="17" fill="#185d98">MiniMax H3   /   FaceSwap   ·   DiT</text>
+<text x="1478" y="923.04" text-anchor="end" font-size="16" fill="#476075">runner.py · run_segment     /     parallel.py · denoise → infer → forward     /     sampling.py · denoise</text>
+</svg>
