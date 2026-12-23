@@ -4,6 +4,7 @@
 import importlib.util
 import sys
 import unittest
+import weakref
 from itertools import pairwise
 from pathlib import Path
 from types import SimpleNamespace
@@ -45,6 +46,72 @@ def make_block():
         norm1=layer(24),
         norm2=layer(24),
     )
+
+
+@unittest.skipUnless(importlib.util.find_spec("lightx2v"), "requires the L40S image")
+class TestNativeBuffers(unittest.TestCase):
+    def setUp(self):
+        with (
+            patch.object(sys, "path", [str(root), *sys.path]),
+            patch("lightx2v_platform.check_ai_device"),
+        ):
+            from lightx2v.common.modules.weight_module import (
+                WeightModule,
+                WeightModuleList,
+            )
+            from lightx2v.models.networks.minimax_h3.model import MiniMaxH3Model
+            from runtime.faceswap.parallel import ParallelDiT
+
+        # Exercise the image's actual release and teardown with tiny CPU slots.
+        model = MiniMaxH3Model.__new__(MiniMaxH3Model)
+        model.config = {}
+        model.block_offload = True
+        model.pre_weight = WeightModule()
+        model.transformer_weights = w = WeightModule()
+        slots = WeightModuleList([WeightModule(), WeightModule()])
+        w.add_module("offload_block_cuda_buffers", slots)
+        w.offload_group = SimpleNamespace(device_slots=slots)
+        model.transformer_infer = SimpleNamespace(
+            offload_manager=SimpleNamespace(
+                need_init_first_buffer=True, cuda_buffers=list(slots)
+            ),
+            release_resident_blocks=lambda: None,
+        )
+        self.slots = [weakref.ref(s) for s in slots]
+        self.parallel = ParallelDiT.__new__(ParallelDiT)
+        self.parallel.model = model
+        self.parallel.tp, self.parallel.sp = 1, 2
+        self.parallel.host = [[weights.shard(make_block(), 1, 0)]]
+
+    def test_release_and_teardown(self):
+        p = self.parallel
+        host = p.host[0][0].q
+        with (
+            patch.object(torch.cuda, "synchronize"),
+            patch.object(torch.cuda, "memory_allocated", side_effect=[600, 200]),
+        ):
+            self.assertEqual(p.release_native_buffers(), 400)
+            self.assertEqual(p.release_native_buffers(), 0)
+        self.assertTrue(all(ref() is None for ref in self.slots))
+        self.assertIs(p.host[0][0].q, host)
+        p.model.to_cpu()
+
+    def test_leave_native_paths_intact(self):
+        p = self.parallel
+        manager = p.model.transformer_infer.offload_manager
+        for context in (
+            patch.object(p, "sp", 1),
+            patch.object(p.model, "training", True, create=True),
+            patch.object(p.model, "release_block_offload_buffers", None),
+            patch.object(manager, "need_init_first_buffer", False),
+            patch.dict(p.model.config, dit_disk_streaming=True),
+            patch.dict(p.model.config, dit_release_block_offload_buffers=True),
+            patch.dict(p.model.config, lora_dynamic_apply=True),
+        ):
+            with context:
+                self.assertEqual(p.release_native_buffers(), 0)
+                self.assertIs(p.model.transformer_infer.offload_manager, manager)
+                self.assertTrue(all(ref() is not None for ref in self.slots))
 
 
 @unittest.skipIf(torch is None, "requires PyTorch")

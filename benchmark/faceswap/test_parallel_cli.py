@@ -29,7 +29,9 @@ from runtime.faceswap.image_worker import (
     ImageEngine,
     model_env,
 )
+from runtime.faceswap.loading import conditioner_pin_stats
 from runtime.faceswap.native import server_args
+from runtime.faceswap.pipeline import FaceSwapEngine
 
 ALLOCATOR = "PYTORCH_CUDA_ALLOC_CONF"
 PINNED = "pinned_use_cuda_host_register:True,pinned_num_register_threads:8"
@@ -199,6 +201,52 @@ class TestParallelCLI(unittest.TestCase):
             self.assertFalse(args.execution["cache_guide"])
             for flag in flags:
                 self.assertTrue(args.execution[flag[2:].replace("-", "_")])
+
+    def test_conditioner_pinning(self):
+        for conflict in ("--stage-conditioner", "--reference"):
+            with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                self.parse("--pin-conditioner", conflict)
+        for flags, expected in (
+            ([], False),
+            (["--no-pin-conditioner", "--stage-conditioner"], False),
+            (["--pin-conditioner", "--no-stage-conditioner"], True),
+            (["--pin-conditioner", "--dit-sp=8", "--no-cache"], True),
+        ):
+            with self.subTest(flags=flags):
+                args = self.parse(*flags, preload=False)
+                self.assertEqual(args.execution.get("pin_conditioner", False), expected)
+                args.data_root = args.output_root = args.faceswap_root = Path.cwd()
+                args.model_path = args.qwen_path = args.lora = Path.cwd()
+                original = SimpleNamespace(
+                    CONFIG_TEMPLATE={"text_encoder_cpu_offload": True},
+                    check_lora=lambda path: None,
+                )
+                with patch.dict(sys.modules, infer_headswap=original):
+                    engine = FaceSwapEngine(args)
+                self.assertEqual(engine.config["text_encoder_host_pinned"], expected)
+                self.assertTrue(engine.config["text_encoder_cpu_offload"])
+                self.assertNotIn("text_encoder_host_pinned", original.CONFIG_TEMPLATE)
+
+    def test_conditioner_pinning_reports_partial_fallback(self):
+        def weight(size, pinned):
+            return SimpleNamespace(
+                device=SimpleNamespace(type="cpu"),
+                nbytes=size,
+                is_pinned=lambda: pinned,
+            )
+
+        constant = SimpleNamespace(device=SimpleNamespace(type="cuda"))
+        layers = [
+            SimpleNamespace(state_dict=lambda: {"w": weight(24, True), "c": constant}),
+            SimpleNamespace(state_dict=lambda: {"w": weight(16, False)}),
+        ]
+        encoder = SimpleNamespace(
+            text_encoder=SimpleNamespace(layers=layers, embed_tokens=weight(64, False))
+        )
+        self.assertEqual(
+            conditioner_pin_stats(encoder),
+            {"conditioner_layer_bytes": 40, "conditioner_pinned_bytes": 24},
+        )
 
     def test_incompatible_flags(self):
         for flag in (

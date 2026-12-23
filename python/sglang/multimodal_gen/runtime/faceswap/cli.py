@@ -17,6 +17,10 @@ from .pipeline import FaceSwapEngine
 _DIT_DEGREES = (1, 2, 4, 8)
 
 
+def _auto_or_int(value):
+    return value if value == "auto" else int(value)
+
+
 def _optional_value(parser, name, **kwargs):
     """Keep the distinction between an absent value and a bare nargs=? option."""
     group = parser.add_mutually_exclusive_group()
@@ -72,6 +76,74 @@ def add_preload_args(parser, *, default):
         choices=("torch", "p2p"),
         default="torch",
         help="Select H3 sequence-parallel transfers. p2p requires TP=1 and SP=2, 4 or 8.",
+    )
+    parser.add_argument(
+        "--dit-sp-tuned",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Use shape-selected L40S dense attention for Ulysses SP2 (torch) or SP4/SP8 (p2p).",
+    )
+    parser.add_argument(
+        "--vae-parallel-size",
+        type=_auto_or_int,
+        choices=(*range(1, 9), "auto"),
+        default=1,
+        help="Use the first N DiT GPUs for H3 video tiles or choose by request size with auto.",
+    )
+    for option, help_text in (
+        (
+            "early-guide",
+            "Encode a validated guide on VAE peers during face description.",
+        ),
+        (
+            "prefetch-vl",
+            "Precompute H3 image features and prefetch language weights during description.",
+        ),
+        (
+            "split-vae",
+            "Restore only the VAE decoder after sampling, delaying encoder setup.",
+        ),
+        (
+            "stream-media",
+            "Stream finalized decoder frames to the ordered media writer.",
+        ),
+    ):
+        parser.add_argument(
+            "--" + option,
+            action=argparse.BooleanOptionalAction,
+            default=False,
+            help=help_text,
+        )
+    parser.add_argument(
+        "--vl-prefetch-layers",
+        type=int,
+        default=8,
+        help="Maximum number of H3 language layers to prefetch (0 to 50).",
+    )
+    parser.add_argument(
+        "--vae-decode-size",
+        type=int,
+        default=0,
+        help="Override the decoder width in split mode. 0 follows the encoder.",
+    )
+    parser.add_argument(
+        "--vae-windows",
+        type=int,
+        choices=(1, 2),
+        default=1,
+        help="Number of consecutive VAE windows to schedule together.",
+    )
+    parser.add_argument(
+        "--pipeline-cache-entries",
+        type=int,
+        default=1,
+        help="Per-worker capacity for each exact conditioning cache (1 to 32).",
+    )
+    parser.add_argument(
+        "--exact-only",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Require full 29-forward inference and reject approximate overrides.",
     )
     parser.add_argument(
         "--denoise-profile",
@@ -160,10 +232,128 @@ def add_preload_args(parser, *, default):
         help="Stream the pageable Qwen3-VL layers through two pinned host buffers",
     )
     parser.add_argument(
+        "--pin-conditioner",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Pin all 50 H3 Qwen3-VL decoder layers in host memory "
+        "(45.41 GiB of weights per worker). Incompatible with --stage-conditioner.",
+    )
+    parser.add_argument(
         "--adaptive-ffn",
         action=argparse.BooleanOptionalAction,
         default=False,
         help="L40S --no-cache: stage BF16 FFN weights for short sequences and tile long FFNs. GEMM rounding may differ.",
+    )
+    parser.add_argument(
+        "--sm89-attention",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Use the optional SM89 H3 BF16 full-attention library after startup checks.",
+    )
+    parser.add_argument(
+        "--sm89-variant",
+        choices=("base", "no_lse", "head_major", "prefetch", "grouped"),
+        default="base",
+        help="Select the SM89 kernel implementation. Non-base variants require --sm89-static.",
+    )
+    parser.add_argument(
+        "--startup-cache",
+        choices=("off", "adaln", "lora", "all"),
+        default="off",
+        help="Persist verified startup tensors under FACESWAP_STARTUP_DIR.",
+    )
+    parser.add_argument(
+        "--result-cache-entries",
+        type=int,
+        default=0,
+        help="Retain 0 to 32 exact inference results in a private worker.",
+    )
+    for flag, description in (
+        ("ffn-epilogue-mid", "Tune fused FFN for medium H3 sequences."),
+        ("fused-residual-gemm", "Apply gated residuals in output projection kernels."),
+        (
+            "relaxed-norm",
+            "Allow floating-point reduction reordering in H3 normalization.",
+        ),
+        ("inplace-qk", "Normalize independent Q and K buffers in place."),
+        ("qkv-bmm", "Batch the three BF16 H3 projections in ordinary blocks."),
+        (
+            "dynamic-prefix",
+            "Expand the first-block condition cache within the free GPU budget.",
+        ),
+        (
+            "static-attention",
+            "Reuse the static media part of the first joint attention.",
+        ),
+        (
+            "retain-describer",
+            "Reuse the portrait describer on GPU within the available budget.",
+        ),
+        (
+            "early-description",
+            "Start portrait description after probing the first frame.",
+        ),
+        (
+            "content-cache",
+            "Reuse identical self-contained video content across input paths.",
+        ),
+    ):
+        parser.add_argument(
+            "--" + flag,
+            action=argparse.BooleanOptionalAction,
+            default=False,
+            help=description,
+        )
+    parser.add_argument(
+        "--sm89-static",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Use SM89 kernels specialized for the contiguous H3 sequence layout.",
+    )
+    parser.add_argument(
+        "--sm89-wide-kv",
+        type=lambda value: value if value == "tuned" else _auto_or_int(value),
+        choices=("auto", "tuned", 0, 32, 64),
+        default=0,
+        help="0 keeps the original SM89 kernel. 32/64 select a 256-row tile. 64 changes rounding. "
+        "auto uses 32 from 98304 keys. tuned uses 64 from 24576 keys and 20480 queries.",
+    )
+    parser.add_argument(
+        "--ffn-epilogue",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Fuse BF16 FFN up projection and SwiGLU on SM89 for long sequences. Requires cached SwiGLU.",
+    )
+    parser.add_argument(
+        "--ffn-epilogue-tuned",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Tune the fused FFN block traversal order for 32000 to 131072 rows per input or tile.",
+    )
+    parser.add_argument(
+        "--ffn-epilogue-min-rows",
+        type=int,
+        default=98304,
+        help="Minimum packed rows per FFN for --ffn-epilogue (16384 to 98304).",
+    )
+    parser.add_argument(
+        "--ffn-epilogue-tile-rows",
+        type=int,
+        default=0,
+        help="Tile fused FFN at 98304 rows or more. Use 0 (off) or a multiple of 256 in [4096,65536].",
+    )
+    parser.add_argument(
+        "--target-output",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Project only target queries in the last block and run each FP32 output head on its target rows.",
+    )
+    parser.add_argument(
+        "--ffn-tile-rows",
+        type=int,
+        default=0,
+        help="Tile long BF16 FFNs by token rows, preserving the selected cache policy. "
+        "Use 0 (off) or a multiple of 256 from 4096 to 65536. GEMM rounding may differ.",
     )
     parser.add_argument(
         "--gpu-ffn",
@@ -385,6 +575,14 @@ def validate_preload_args(parser, args):
     devices = args.dit_tp * args.dit_sp
     if devices not in _DIT_DEGREES:
         parser.error("--dit-tp × --dit-sp must be 1, 2, 4 or 8")
+    auto_vae = args.vae_parallel_size == "auto"
+    vae_size = devices if auto_vae else args.vae_parallel_size
+    if vae_size > devices:
+        parser.error("--vae-parallel-size cannot exceed --dit-tp × --dit-sp")
+    if args.exact_only and (
+        args.denoise_profile != "exact" or args.fp8_projections or args.sage_attention
+    ):
+        parser.error("--exact-only requires exact without FP8 or SageAttention")
     if args.dit_sp_algorithm == "usp" and (args.dit_tp, args.dit_sp) != (1, 4):
         parser.error("--dit-sp-algorithm usp requires --dit-tp 1 and --dit-sp 4")
     if args.dit_sp_algorithm != "ulysses" and args.dit_sp == 1:
@@ -392,6 +590,15 @@ def validate_preload_args(parser, args):
     if args.dit_sp_transport == "p2p" and (args.dit_tp != 1 or args.dit_sp == 1):
         parser.error(
             "--dit-sp-transport p2p requires --dit-tp 1 and --dit-sp 2, 4 or 8"
+        )
+    if args.dit_sp_tuned and (
+        args.dit_tp != 1
+        or args.dit_sp == 1
+        or args.dit_sp_algorithm != "ulysses"
+        or args.dit_sp_transport != ("torch" if args.dit_sp == 2 else "p2p")
+    ):
+        parser.error(
+            "--dit-sp-tuned requires Ulysses SP2 (torch) or SP4/SP8 (p2p) with TP=1"
         )
     if devices > 1:
         if args.reference or args.optimize is False:
@@ -408,6 +615,10 @@ def validate_preload_args(parser, args):
             "gpu_ffn",
             "gpu_adaln",
             "adaptive_ffn",
+            "ffn_tile_rows",
+            "ffn_epilogue",
+            "sm89_attention",
+            "target_output",
             "split_prefetch",
             "contiguous_blocks",
             "resident_blocks",
@@ -433,10 +644,16 @@ def validate_preload_args(parser, args):
         args.resident_blocks = 0
     if args.adaln is None:
         args.adaln = not args.no_cache
-    if (args.pin_before_merge or args.stage_conditioner) and args.reference:
+    if args.pin_conditioner and args.stage_conditioner:
+        parser.error("--pin-conditioner conflicts with --stage-conditioner")
+    if args.reference and (
+        args.pin_before_merge or args.stage_conditioner or args.pin_conditioner
+    ):
         parser.error("Weight transfer optimizations are unavailable with --reference")
     enabled = args.preload if args.optimize is None else args.optimize
     args.execution = {"trace_latents": args.trace_latents}
+    if args.exact_only:
+        args.execution["exact_only"] = True
     if args.reference and (
         args.fused_norm
         or args.target_only_last_block
@@ -458,12 +675,16 @@ def validate_preload_args(parser, args):
             args.execution["pin_before_merge"] = True
         if args.stage_conditioner:
             args.execution["stage_conditioner"] = True
+        if args.pin_conditioner:
+            args.execution["pin_conditioner"] = True
         if devices > 1:
             args.execution.update(dit_tp=args.dit_tp, dit_sp=args.dit_sp)
             if args.dit_sp_algorithm != "ulysses":
                 args.execution["dit_sp_algorithm"] = args.dit_sp_algorithm
             if args.dit_sp_transport != "torch":
                 args.execution["dit_sp_transport"] = args.dit_sp_transport
+            if args.dit_sp_tuned:
+                args.execution["dit_sp_tuned"] = True
         args.execution["cache_guide"] = (
             enabled if args.cache_guide is None else args.cache_guide
         )
@@ -494,6 +715,68 @@ def validate_preload_args(parser, args):
                 f"--{key.replace('_', '-')} requires --no-cache and non-contiguous BF16 event offload"
             )
         args.execution[key] = True
+    if args.sm89_static:
+        if not args.sm89_attention:
+            parser.error("--sm89-static requires --sm89-attention")
+        args.execution["sm89_static"] = True
+    if args.sm89_wide_kv:
+        if not args.sm89_attention:
+            parser.error("--sm89-wide-kv requires --sm89-attention")
+        args.execution["sm89_wide_kv"] = args.sm89_wide_kv
+    if args.sm89_attention:
+        if (
+            not args.execution.get("reuse_invariants")
+            or args.sage_attention
+            or args.fp8_projections
+        ):
+            parser.error("--sm89-attention requires BF16 with --reuse-invariants")
+        args.execution["sm89_attention"] = True
+    if args.ffn_epilogue_tuned:
+        if not args.ffn_epilogue:
+            parser.error("--ffn-epilogue-tuned requires --ffn-epilogue")
+        args.execution["ffn_epilogue_tuned"] = True
+    if args.ffn_epilogue_min_rows != 98304 or args.ffn_epilogue_tile_rows:
+        if not args.ffn_epilogue:
+            parser.error("FFN epilogue row settings require --ffn-epilogue")
+        if not 16384 <= args.ffn_epilogue_min_rows <= 98304:
+            parser.error("--ffn-epilogue-min-rows requires a value in [16384, 98304]")
+        if args.ffn_epilogue_tile_rows and (
+            not 4096 <= args.ffn_epilogue_tile_rows <= 65536
+            or args.ffn_epilogue_tile_rows % 256
+        ):
+            parser.error(
+                "--ffn-epilogue-tile-rows needs a multiple of 256 in [4096, 65536] or 0"
+            )
+        args.execution.update(
+            ffn_epilogue_min_rows=args.ffn_epilogue_min_rows,
+            ffn_epilogue_tile_rows=args.ffn_epilogue_tile_rows,
+        )
+    if args.ffn_tile_rows or args.ffn_epilogue:
+        if args.ffn_epilogue and (args.ffn_tile_rows or args.no_cache):
+            parser.error(
+                "--ffn-epilogue requires caching and conflicts with --ffn-tile-rows"
+            )
+        if args.ffn_tile_rows and (
+            not 4096 <= args.ffn_tile_rows <= 65536 or args.ffn_tile_rows % 256
+        ):
+            parser.error(
+                "--ffn-tile-rows needs a multiple of 256 in [4096, 65536] or 0"
+            )
+        if (
+            not args.execution.get("exact_swiglu")
+            or args.adaptive_ffn
+            or args.bf16_gemm
+            or args.fp8_projections
+            or args.sage_attention
+        ):
+            parser.error(
+                "Long FFN kernels require BF16 exact SwiGLU without --adaptive-ffn, "
+                "--bf16-gemm, quantization or --reference"
+            )
+        if args.ffn_epilogue:
+            args.execution["ffn_epilogue"] = True
+        else:
+            args.execution["ffn_tile_rows"] = args.ffn_tile_rows
     if args.adaptive_ffn and (
         not args.execution.get("exact_swiglu") or args.bf16_gemm or args.split_prefetch
     ):
@@ -508,7 +791,48 @@ def validate_preload_args(parser, args):
         except (OSError, TypeError, ValueError) as exc:
             parser.error(f"Cannot load --bf16-gemm profile: {exc}")
         args.execution["verify_bf16_gemm"] = args.verify_bf16_gemm
+    if vae_size > 1:
+        args.execution["vae_parallel_size"] = vae_size
+        if auto_vae and devices == 8:
+            args.execution["adaptive_vae"] = True
+    if not 1 <= args.pipeline_cache_entries <= 32:
+        parser.error("--pipeline-cache-entries must be in [1, 32]")
+    if args.pipeline_cache_entries > 1:
+        if args.no_cache or args.reference:
+            parser.error("Multi-entry caching requires caching without --reference")
+        args.execution["pipeline_cache_entries"] = args.pipeline_cache_entries
+    if not 0 <= args.vl_prefetch_layers <= 50:
+        parser.error("--vl-prefetch-layers must be in [0, 50]")
+    if args.vae_decode_size and not 2 <= args.vae_decode_size <= devices:
+        parser.error("--vae-decode-size must be 0 or between 2 and the GPU count")
+    if args.vae_decode_size:
+        args.execution["vae_decode_size"] = args.vae_decode_size
+        args.split_vae = True
+    if (
+        args.split_vae
+        or args.stream_media
+        or args.vae_windows > 1
+        or args.prefetch_vl
+        or args.early_guide
+    ) and vae_size <= 1:
+        parser.error(
+            "Parallel pipeline options require --vae-parallel-size >= 2 or multi-GPU auto"
+        )
+    if (args.prefetch_vl or args.early_guide) and not (
+        args.preload and args.parallel_prepare
+    ):
+        parser.error("Input prefetch requires --preload and --parallel-prepare")
+    if args.early_guide and not (args.gpu_guide and args.execution.get("cache_guide")):
+        parser.error("--early-guide requires --gpu-guide and --cache-guide")
+    if args.prefetch_vl:
+        args.execution["vl_prefetch_layers"] = args.vl_prefetch_layers
+    if args.vae_windows > 1:
+        args.execution["vae_windows"] = args.vae_windows
     for key in (
+        "early_guide",
+        "prefetch_vl",
+        "split_vae",
+        "stream_media",
         "parallel_prepare",
         "gpu_guide",
         "overlap_encoders",
@@ -560,6 +884,17 @@ def validate_preload_args(parser, args):
                 "--target-only-last-block requires --exact-modulation and either --reuse-invariants or --no-cache"
             )
         args.execution["target_only_last_block"] = True
+    if args.target_output:
+        if (
+            not args.execution.get("target_only_last_block")
+            or not args.execution.get("reuse_invariants")
+            or args.fp8_projections
+            or args.sage_attention
+        ):
+            parser.error(
+                "--target-output requires BF16, --target-only-last-block and --reuse-invariants"
+            )
+        args.execution["target_output"] = True
     if args.operator_fusion:
         if not (
             args.execution.get("event_offload")
@@ -596,6 +931,7 @@ def validate_preload_args(parser, args):
                 "--precompute-video requires --precompute-frames and guide caching"
             )
         args.execution["precompute_video"] = args.precompute_video
+    _validate_acceleration(parser, args, devices)
     if args.precompute_head:
         if not args.preload or args.reference:
             parser.error("--precompute-head requires --preload without --reference")
@@ -607,6 +943,58 @@ def validate_preload_args(parser, args):
         ):
             parser.error("Expected 32-aligned canvas up to 1024x1024 and uint32 seed")
         args.precompute_head = [path, int(w), int(h), int(seed)]
+
+
+def _validate_acceleration(parser, args, devices):
+    e = args.execution
+    if not 0 <= args.result_cache_entries <= 32:
+        parser.error("--result-cache-entries must be in [0, 32]")
+    if args.result_cache_entries and args.trace_latents:
+        parser.error("Result caching cannot provide per-step --trace-latents")
+    dependencies = {
+        "sm89_variant": ("sm89_static",),
+        "ffn_epilogue_mid": ("ffn_epilogue",),
+        "fused_residual_gemm": ("fused_norm", "reuse_invariants", "ffn_epilogue"),
+        "relaxed_norm": ("fused_norm",),
+        "inplace_qk": ("exact_qk_rope", "reuse_invariants"),
+        "qkv_bmm": ("inplace_qk", "event_offload"),
+        "dynamic_prefix": ("reuse_conditions",),
+        "static_attention": ("reuse_conditions",),
+        "retain_describer": (),
+        "early_description": ("parallel_prepare",),
+        "content_cache": ("cache_guide",),
+        "result_cache_entries": (),
+        "startup_cache": (),
+    }
+    for key, required in dependencies.items():
+        value = getattr(args, key)
+        if not value or value in ("off", "base"):
+            continue
+        name = "--" + key.replace("_", "-")
+        if (
+            devices != 1
+            or args.reference
+            or args.fp8_projections
+            or args.sage_attention
+        ):
+            parser.error(f"{name} requires a single BF16 worker without --reference")
+        if key in ("retain_describer", "startup_cache") and not args.preload:
+            parser.error(f"{name} requires --preload")
+        if (
+            key in ("result_cache_entries", "content_cache", "startup_cache")
+            and args.no_cache
+        ):
+            parser.error(f"{name} conflicts with --no-cache")
+        for option in required:
+            if not e.get(option):
+                parser.error(f"{name} requires --{option.replace('_', '-')}")
+        e[key] = value
+    if args.startup_cache in ("all", "adaln") and not args.adaln:
+        parser.error("Persistent AdaLN requires --adaln")
+    if args.qkv_bmm and args.contiguous_blocks:
+        parser.error("--qkv-bmm conflicts with --contiguous-blocks")
+    if args.startup_cache in ("all", "lora") and not args.pin_before_merge:
+        parser.error("Persistent LoRA requires --pin-before-merge")
 
 
 def check_weights(args):
@@ -775,6 +1163,7 @@ def _write_deployment(args, snapshot):
         for key in (
             "FACESWAP_HOST_GPUS",
             "FACESWAP_HOST_PORT",
+            "FACESWAP_PIPELINE",
             "FACESWAP_MAX_INPUT_BYTES",
             "NVIDIA_VISIBLE_DEVICES",
             "CUDA_VISIBLE_DEVICES",

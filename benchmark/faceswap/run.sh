@@ -72,7 +72,11 @@ CHECK
     background=true
     action=serve
 fi
-if [[ $action != bench-bf16 ]]; then
+requires_assets=true
+case $action in
+    bench-bf16|bench-sp-exchange|bench-attention|bench-sm89|bench-static-media) requires_assets=false ;;
+esac
+if [[ $requires_assets == true ]]; then
     source_root=$(realpath -e "${FACESWAP_ROOT:-$repo/../faceswap}")
     data=$(realpath -e "${DATA_DIR:-$source_root/datas/frame_lengths}")
 fi
@@ -89,7 +93,7 @@ if [[ $action == bench ]]; then
 fi
 
 asset_mounts=()
-if [[ $action != bench-bf16 ]]; then
+if [[ $requires_assets == true ]]; then
     shared=/afs-mt/shanhai-ai/zhouyang
     model=$(realpath -e "${MODEL_PATH:-$shared/model_weights/MiniMax-H3}")
     qwen=$(realpath -e "${QWEN_PATH:-$shared/model_weights/Qwen3-VL-4B-Instruct}")
@@ -102,6 +106,26 @@ if [[ $action != bench-bf16 ]]; then
                   -v "$data:$data:ro" -v "$lora:$lora:ro" -v "$model:$model:ro" -v "$qwen:$qwen:ro")
 fi
 container_args=()
+if [[ " $* " =~ [[:space:]]--startup-cache[=[:space:]](all|lora|adaln)[[:space:]] ]]; then
+    startup=${FACESWAP_STARTUP_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/sglang/faceswap-h3}
+    mkdir -p -m 700 -- "$startup"
+    asset_mounts+=(-v "$(realpath -e "$startup"):/opt/faceswap-startup"
+                   -e FACESWAP_STARTUP_DIR=/opt/faceswap-startup)
+fi
+needs_sm89=false
+if [[ $action == bench-sm89 || $action == bench-static-media ||
+      " $* " == *" --sm89-attention "* || " $* " == *" --sm89 "* ]]; then
+    needs_sm89=true
+fi
+if [[ $needs_sm89 == true || -n ${FACESWAP_SM89_LIB:-} || " $* " == *" --dit-sp-tuned "* ]]; then
+    lib=${FACESWAP_SM89_LIB:-$repo/outputs/faceswap/kernels/h3_sm89.so}
+    if [[ -f $lib ]]; then
+        asset_mounts+=(-v "$(realpath -e "$lib"):/opt/faceswap-sm89.so:ro")
+    elif [[ $needs_sm89 == true ]]; then
+        echo "Missing $lib. Run bash benchmark/faceswap/sm89/build.sh before using --sm89-attention." >&2
+        exit 2
+    fi
+fi
 case $action in
     check)
         export PYTHONPATH="$repo/python/sglang/multimodal_gen"
@@ -125,6 +149,26 @@ case $action in
     bench-ffn)
         deployment=(--model-path "$model" --output-root "$out")
         entry=(/sglang/benchmark/faceswap/bench_ffn.py) ;;
+    bench-epilogue)
+        deployment=(--model-path "$model" --output-root "$out")
+        entry=(/sglang/benchmark/faceswap/bench_swiglu_epilogue.py) ;;
+    bench-attention)
+        deployment=()
+        entry=(/sglang/benchmark/faceswap/bench_attention_triton.py) ;;
+    bench-sm89|bench-static-media|bench-residual)
+        report=$(mktemp -d "$out/$action-XXXXXXXX")/results.json
+        echo "Report in $report"
+        case $action in
+            bench-sm89) entry=(/sglang/benchmark/faceswap/bench_sm89_forward.py)
+                        deployment=(--out "$report") ;;
+            bench-static-media) entry=(/sglang/benchmark/faceswap/bench_static_media.py)
+                                deployment=(--output "$report") ;;
+            bench-residual) entry=(/sglang/benchmark/faceswap/bench_residual_gemm.py)
+                            deployment=(--model-path "$model" --output "$report") ;;
+        esac ;;
+    bench-sp-exchange)
+        deployment=()
+        entry=(/sglang/benchmark/faceswap/bench_sp_exchange.py) ;;
     bench-sp-fast)
         entry=(/sglang/benchmark/faceswap/bench_sp_fast.py) ;;
     tune)
@@ -135,6 +179,9 @@ case $action in
     verify-inputs)
         deployment=(--model-path "$model" --output-root "$out")
         entry=(/sglang/benchmark/faceswap/verify_inputs.py) ;;
+    verify-vl-overlap)
+        deployment=(--model-path "$model" --output-root "$out")
+        entry=(/sglang/benchmark/faceswap/verify_vl_overlap.py) ;;
     verify-vae)
         deployment=(--model-path "$model" --output-root "$out")
         entry=(/sglang/benchmark/faceswap/verify_vae.py) ;;
@@ -150,7 +197,7 @@ case $action in
             -e "FACESWAP_HOST_GPUS=${GPU:-0}" -e "FACESWAP_HOST_PORT=$port"
             --health-cmd "/opt/conda/bin/python -c 'import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:30000/health\", timeout=5)'"
             --health-start-period=10m --health-interval=20s --health-timeout=10s --health-retries=3)
-        for key in FACESWAP_ALLOWED_ORIGINS FACESWAP_MAX_INPUT_BYTES SGLANG_CLOUD_STORAGE_TYPE \
+        for key in FACESWAP_PIPELINE FACESWAP_ALLOWED_ORIGINS FACESWAP_MAX_INPUT_BYTES SGLANG_CLOUD_STORAGE_TYPE \
             SGLANG_S3_BUCKET_NAME SGLANG_S3_ENDPOINT_URL SGLANG_S3_REGION_NAME \
             SGLANG_S3_ACCESS_KEY_ID SGLANG_S3_SECRET_ACCESS_KEY; do
             if [[ -v $key ]]; then container_args+=(-e "$key"); fi
@@ -162,7 +209,7 @@ case $action in
     doctor|batch|verify|baseline|replay)
         entry=(/sglang/benchmark/faceswap/run.py "$action") ;;
     *)
-        echo 'Usage: run.sh {check|doctor|test|test-parallel|test-native|tune|verify-silence|verify-inputs|verify-vae|verify-adaln|serve|service|bench|bench-fusion|bench-bf16|bench-ffn|bench-sp-fast|batch|baseline|verify|replay} [options]' >&2
+        echo 'Usage: run.sh {check|doctor|test|test-parallel|test-native|tune|verify-silence|verify-inputs|verify-vl-overlap|verify-vae|verify-adaln|serve|service|bench|bench-fusion|bench-bf16|bench-ffn|bench-epilogue|bench-attention|bench-sm89|bench-static-media|bench-residual|bench-sp-exchange|bench-sp-fast|batch|baseline|verify|replay} [options]' >&2
         exit 2 ;;
 esac
 
@@ -201,7 +248,8 @@ fi
 visible=0
 allocator=expandable_segments:True
 parallel=false
-if [[ $action == test-parallel ]] ||
+if [[ $action == test-parallel || $action == bench-sp-exchange || $action == verify-vl-overlap ]] ||
+   [[ ( $action == verify-vae || $action == verify-inputs ) && " $* " =~ [[:space:]]--parallel-sizes[=[:space:]] ]] ||
    [[ " $* " =~ [[:space:]]--dit-(tp|sp)[=[:space:]][248][[:space:]] ]] ||
    [[ $action == tune && " $* " =~ [[:space:]]--parallel-step[=[:space:]] ]]; then
     parallel=true

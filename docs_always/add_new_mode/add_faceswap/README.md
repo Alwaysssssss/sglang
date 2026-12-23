@@ -4,6 +4,14 @@
 
 保留全部 29 次模型前向时，先看[无损加速与下一步实验](LOSSLESS.md)。文中区分逐位一致和允许浮点舍入差异的路径，列出[短片、长片和多卡的优化顺序](LOSSLESS.md#下一步实验)及[复现与验收命令](LOSSLESS.md#复现与验收)。
 
+单张 L40S 可用 `DIT_OPT=tuned` 启用 [P1 按形状调优](DIT_TUNED.md)，多个头像或视频交替出现时可独立设置 `CACHE_ENTRIES=2`。`DIT_OPT=1` 保留[上一版单卡组合](DIT_OPT.md)，`DIT_OPT=0 CACHE_ENTRIES=1` 恢复原 P1。默认关闭内核优化并保留单条缓存。仍支持单独启用 [SM89 Attention 和长序列 FFN](SINGLE_GPU_KERNELS.md)。
+
+单卡新选项见 [P1 扩展优化与单卡对照](DIT_EXTENDED.md)。`DIT_OPT=extended` 保留完整推理。持久化启动缓存、提前生成头像描述和重复请求缓存分别独立开关。只有显式启用 `RESULT_CACHE_ENTRIES` 且完整匹配时才会直接复用 H3 视频。
+
+需要按 2、4、8 卡选择整条流水线时，见 [DiT、视频 VAE 和 VL 联合部署](cli/PIPELINE.md)与[按帧数和画布自动选择 VAE 卡数](cli/PIPELINE_NEXT.md)。P 系列的新推理保留 29 次前向并拒绝近似采样请求。
+
+若要进一步重叠 4B 描述、H3 视觉塔与引导 VAE、使用流式编码或运行多实例，请参阅[端到端流水线与实测](cli/PIPELINE_FLOW.md)。
+
 同一个请求使用多张 L40S 时，参见 [DiT 并行选型与实测](PARALLEL.md)。`--dit-tp` 切分权重，`--dit-sp` 切分序列。默认都为 1。多卡可保留完整的 29 次 BF16 前向，也可使用 `fast` 或 `faster` 的预测校正。[查看 362 帧的整片耗时和画质](FAST.md#362-帧怎样验收)。
 
 [用 15 张图读懂 H3 并行](PARALLEL_GUIDE.md)跟踪一个目标视频行和一个注意力头，在[可编辑总画布](parallel/00-h3-parallel.excalidraw)中展开 Ulysses、TP、混合并行与权重预取。也可以[交互查看每张卡的行和头](parallel/route.html)。

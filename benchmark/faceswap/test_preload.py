@@ -394,6 +394,56 @@ class TestOptions(unittest.TestCase):
 
 
 @unittest.skipUnless(importlib.util.find_spec("lightx2v"), "requires the L40S image")
+class TestRunnerLifecycle(unittest.TestCase):
+    def test_inference_and_vae_cleanup_failure_retire_runner(self):
+        import torch
+        from runtime.faceswap.pipeline import FaceSwapEngine
+
+        with patch("lightx2v_platform.check_ai_device"):
+            from runtime.faceswap.runner import FaceSwapRunner, MiniMaxH3Runner
+
+        engine = object.__new__(FaceSwapEngine)
+        engine.model, engine.config, engine.reference = "h3", {}, False
+        engine.execution = {"dit_sp": 2, "vae_parallel_size": 2}
+        runner = engine.runner = object.__new__(FaceSwapRunner)
+        runner._guide_pool = None
+        runner.parallel_dit = object()
+        media = runner.parallel_vae = SimpleNamespace(stats={}, close=Mock())
+        media.close.side_effect = RuntimeError("graph reset failed")
+        error = InterruptedError("request cancelled")
+        engine._infer = Mock(side_effect=[error, None])
+        job = SimpleNamespace(
+            row={},
+            request=SimpleNamespace(denoise_profile=None, faster_steps=None, seed=42),
+            metrics={"cold": False},
+        )
+        with (
+            patch.object(MiniMaxH3Runner, "close") as close,
+            self.assertLogs("runtime.faceswap.pipeline", "ERROR") as logs,
+            self.assertRaises(InterruptedError) as caught,
+        ):
+            engine.infer(job, Mock())
+        self.assertIs(caught.exception, error)
+        self.assertIn("graph reset failed", logs.output[0])
+        self.assertIsNone(engine.runner)
+        self.assertIsNone(runner.parallel_dit)
+        self.assertIsNone(runner.parallel_vae)
+        media.close.assert_called_once()
+        close.assert_called_once()
+
+        fresh = SimpleNamespace(conditioner_hit=False)
+        job.metrics = {"cold": True}
+        with (
+            patch("runtime.faceswap.runner.load_runner", return_value=fresh) as load,
+            patch.object(torch.cuda, "synchronize"),
+        ):
+            engine.infer(job, Mock())
+        load.assert_called_once()
+        self.assertIs(engine.runner, fresh)
+        self.assertIsNone(fresh.request_denoising)
+
+
+@unittest.skipUnless(importlib.util.find_spec("lightx2v"), "requires the L40S image")
 class TestConditionCaches(unittest.TestCase):
     def setUp(self):
         import torch
@@ -473,6 +523,14 @@ class TestConditionCaches(unittest.TestCase):
         self.assertFalse(r.silence_hit or r.conditioner_hit or r.reference_vae_hit)
 
     def test_identical_compressed_guide_and_invalidation(self):
+        self.runner.execution.update(reuse_conditions=True, cache_guide=True)
+        self._check_compressed_guide()
+
+    def test_parallel_compressed_guide_and_invalidation(self):
+        self.runner.execution.update(vae_parallel_size=2, cache_guide=True)
+        self._check_compressed_guide()
+
+    def _check_compressed_guide(self):
         from tempfile import TemporaryDirectory
 
         import numpy as np
@@ -483,7 +541,6 @@ class TestConditionCaches(unittest.TestCase):
         from runtime.faceswap.runner import MiniMaxH3Runner
 
         r = self.runner
-        r.execution.update(reuse_conditions=True, cache_guide=True)
         r.request_width, r.request_height = 96, 64
         r.silence[39] = torch.full((2, 32, 65), 3.0)
 

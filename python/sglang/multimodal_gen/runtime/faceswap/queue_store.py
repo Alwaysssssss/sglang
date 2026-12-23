@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Single-slot FaceSwap task history, adapted from VideoEdit's dual_service_store."""
+"""Persistent FaceSwap tasks with a single owner and optional pipeline stages."""
 
 import fcntl
 import json
 import os
 import sqlite3
+import threading
 import time
 from contextlib import closing, contextmanager
 from pathlib import Path
@@ -48,7 +49,7 @@ class QueueStore:
     from another server that is still executing a task on the same database.
     """
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, *, pipelined=False):
         self.path = path
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
@@ -57,6 +58,9 @@ class QueueStore:
         finally:
             os.close(fd)
         self._owner = None
+        self.pipelined = pipelined
+        self._owned = set()
+        self._guard = threading.Lock()
         with closing(self._connect()) as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.executescript("""
@@ -140,6 +144,12 @@ class QueueStore:
             )
 
     def admit(self, job, request, backend_url):
+        # A service may finish an upload while admitting the next download.
+        # Keep the process lock until the last outstanding task has finished.
+        with self._guard:
+            self._admit(job, request, backend_url)
+
+    def _admit(self, job, request, backend_url):
         task_id = job["id"]
         now = time.time()
         owner = None
@@ -149,10 +159,36 @@ class QueueStore:
                     "SELECT 1 FROM tasks WHERE task_id=?", (task_id,)
                 ).fetchone():
                     raise DuplicateTaskError("taskId already exists")
-                owner = self._try_lock()
-                if owner is None:
+                if self._owner is None:
+                    owner = self._try_lock()
+                    if owner is None:
+                        raise BusyTaskError("A task is running.")
+                    self._recover(db)
+                    # Upgrade existing single-slot histories only when the
+                    # first pipelined owner has exclusive access. All legacy
+                    # writers use the default input slot and stay serialized.
+                    if (
+                        self.pipelined
+                        and not db.execute(
+                            "SELECT 1 FROM pragma_table_info('tasks') WHERE name='stage'"
+                        ).fetchone()
+                    ):
+                        db.execute(
+                            "ALTER TABLE tasks ADD COLUMN stage TEXT NOT NULL DEFAULT 'input'"
+                        )
+                        db.execute("DROP INDEX tasks_one_active")
+                        db.execute(
+                            "CREATE UNIQUE INDEX tasks_one_active ON tasks (stage) "
+                            "WHERE status IN ('dispatching','running','cancelling')"
+                        )
+                elif (
+                    not self.pipelined
+                    or db.execute(
+                        "SELECT 1 FROM tasks WHERE stage='input' AND "
+                        "status IN ('dispatching','running','cancelling')"
+                    ).fetchone()
+                ):
                     raise BusyTaskError("A task is running.")
-                self._recover(db)
                 db.execute(
                     """INSERT INTO tasks
                     (task_id,variant,backend_url,request_json,status,created_at,started_at,backend_response)
@@ -166,7 +202,9 @@ class QueueStore:
                         _encode(job),
                     ),
                 )
-            self._owner = owner
+            if owner is not None:
+                self._owner = owner
+            self._owned.add(task_id)
         except BaseException:
             if owner is not None:
                 owner.close()
@@ -174,12 +212,23 @@ class QueueStore:
 
     def running(self, task_id, job):
         with self._transaction() as db:
+            stage = "stage='model', " if self.pipelined else ""
             result = db.execute(
-                "UPDATE tasks SET status='running', submitted_at=?, backend_response=? "
+                f"UPDATE tasks SET {stage}status='running', submitted_at=?, backend_response=? "
                 "WHERE task_id=? AND status='dispatching'",
                 (time.time(), _encode(job), task_id),
             )
             return result.rowcount == 1
+
+    def delivering(self, task_id):
+        with self._transaction() as db:
+            return bool(
+                db.execute(
+                    "UPDATE tasks SET stage='delivery' WHERE task_id=? "
+                    "AND stage='model' AND status='running'",
+                    (task_id,),
+                ).rowcount
+            )
 
     def sync(self, task_id, job=None):
         """Refresh changed progress and pick up cancellation from another frontend."""
@@ -204,9 +253,35 @@ class QueueStore:
                 ).rowcount
             )
 
-    def finish(self, job):
+    def finish(self, job, *, previous=None, deadline=None):
+        """Commit the outcome and return the exact response for the frontend."""
+        with self._guard:
+            return self._finish(job, previous, deadline)
+
+    def _finish(self, job, previous, deadline):
         try:
             with self._transaction() as db:
+                # DELETE can win on another frontend after the last heartbeat.
+                # BEGIN IMMEDIATE orders cancellation and completion, including
+                # time spent waiting for the writer lock.
+                row = db.execute(
+                    "SELECT status, backend_response FROM tasks WHERE task_id=?",
+                    (job["id"],),
+                ).fetchone()
+                cancelled = row["status"] == "cancelling"
+                expired = deadline is not None and time.monotonic() >= deadline
+                if job["status"] == "completed" and (cancelled or expired):
+                    # Build from the pre-delivery response, so no URL, output
+                    # key, local path or successful progress can leak through.
+                    reason = "Request cancelled." if cancelled else "Request timed out."
+                    job = {
+                        **(previous or json.loads(row["backend_response"])),
+                        "status": "failed",
+                        "error": {"message": reason},
+                        "completed_at": int(time.time()),
+                    }
+                if cancelled:
+                    job = {**job, "cancel_requested": True}
                 db.execute(
                     "UPDATE tasks SET status=?,completed_at=?,backend_response=?,error=? WHERE task_id=?",
                     (
@@ -217,8 +292,10 @@ class QueueStore:
                         job["id"],
                     ),
                 )
+            return job
         finally:
-            if self._owner is not None:
+            self._owned.discard(job["id"])
+            if not self._owned and self._owner is not None:
                 self._owner.close()
                 self._owner = None
 

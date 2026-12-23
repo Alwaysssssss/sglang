@@ -3,6 +3,7 @@
 
 Run directly in the FaceSwap image with the selected GPUs visible, for example
 python bench_sp_exchange.py --sp 4 --rows 33739 --suffix 15852 --output /tmp/sp.json
+python bench_sp_exchange.py --sp 8 --rows 127711 --suffix 62838 --plans 2+3+2 1+2+3+1 --output /tmp/plans.json
 """
 
 import argparse
@@ -10,6 +11,7 @@ import json
 import math
 import os
 import sys
+from copy import copy
 from importlib import import_module
 from itertools import accumulate, pairwise
 from pathlib import Path
@@ -33,11 +35,31 @@ def sync(sp):
         torch.cuda.synchronize(rank)
 
 
+def parse_plan(value, heads):
+    parts = value.split("+")
+    if not all(p.isdecimal() and int(p) > 0 for p in parts):
+        raise ValueError(f"Expected positive head counts separated by '+': {value}")
+    widths = tuple(map(int, parts))
+    if sum(widths) != heads:
+        raise ValueError(f"Head counts must add up to {heads}: {value}")
+    return widths
+
+
 def variants(args):
     classes = {"current": Exchange}
     if args.candidate:
         module, name = args.candidate.split(":", 1)
         classes["candidate"] = getattr(import_module(module), name)
+    if args.plans:
+        # Trials are serialized. Share streams across trials so every extra
+        # plan does not create another set of per-stream allocator pools.
+        baseline = classes["candidate"](1, args.sp)
+        cases = {"candidate/auto": baseline}
+        for widths in args.plans:
+            exchange = copy(baseline)
+            exchange._head_groups = lambda rows, start, plan=widths: plan
+            cases["candidate/" + "+".join(map(str, widths))] = exchange
+        return cases
     cases = {}
     for group in args.groups:
         for label, cls in classes.items():
@@ -94,20 +116,36 @@ def measure(args, slices, start):
     del q, k, v, ref
     sync(args.sp)
 
-    stats = {
-        name: {"group_heads": ex._group_heads(rows, start), "samples_ms": []}
-        for name, ex in cases.items()
-    }
+    stats = {}
+    for name, ex in cases.items():
+        groups = ex._head_groups(rows, start)
+        stats[name] = {
+            "group_heads": max(groups) if args.plans else ex._group_heads(rows, start),
+            "plan": groups,
+            "samples_ms": [],
+        }
     for i in range(-args.warmup, args.samples):
         # Reverse both the group order and current/candidate order each round.
         for name in list(cases)[:: -1 if i % 2 else 1]:
             ex = cases[name]
             sync(args.sp)
+            if args.plans and i == -args.warmup:
+                for rank in range(args.sp):
+                    torch.cuda.reset_peak_memory_stats(rank)
+                initial = [torch.cuda.memory_allocated(r) for r in range(args.sp)]
             t0 = perf_counter()
             out = ex.attend(shards, query_start=start)
             sync(args.sp)
             elapsed = (perf_counter() - t0) * 1000
             if i == -args.warmup:
+                if args.plans:
+                    stats[name]["peak_extra_mib"] = (
+                        max(
+                            torch.cuda.max_memory_allocated(r) - base
+                            for r, base in enumerate(initial)
+                        )
+                        / 2**20
+                    )
                 stats[name].update(compare(out, expected))
             if i >= 0:
                 stats[name]["samples_ms"].append(elapsed)
@@ -143,7 +181,13 @@ def main():
         "--lengths", type=int, nargs="+", help="Explicit rows per SP rank"
     )
     p.add_argument("--suffix", type=int, help="Also measure this many final query rows")
-    p.add_argument("--groups", nargs="+", default=["auto", "full", "1", "2", "4", "7"])
+    p.add_argument("--groups", nargs="+")
+    p.add_argument(
+        "--plans",
+        nargs="+",
+        metavar="WIDTH+WIDTH+...",
+        help="Compare explicit head groups with candidate/auto only (default P2P).",
+    )
     p.add_argument(
         "--candidate", metavar="MODULE:CLASS", help="Additional Exchange implementation"
     )
@@ -152,6 +196,19 @@ def main():
     p.add_argument("--samples", type=int, default=6)
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args()
+    if args.plans:
+        if args.groups and args.groups != ["auto"]:
+            p.error("--plans only supports --groups auto")
+        args.groups = ["auto"]
+        args.candidate = args.candidate or "runtime.faceswap.parallel_p2p:P2PExchange"
+        try:
+            args.plans = [parse_plan(plan, 56 // args.sp) for plan in args.plans]
+        except ValueError as exc:
+            p.error(str(exc))
+        if len(set(args.plans)) != len(args.plans):
+            p.error("Duplicate head plan")
+    elif args.groups is None:
+        args.groups = ["auto", "full", "1", "2", "4", "7"]
     if args.lengths:
         if len(args.lengths) != args.sp or min(args.lengths) < 1:
             p.error("--lengths must contain one positive row count per SP rank")

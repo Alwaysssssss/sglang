@@ -6,6 +6,7 @@ from __future__ import annotations
 import gc
 import hashlib
 import json
+import logging
 import os
 import re
 import subprocess
@@ -191,6 +192,7 @@ class SwapJob:
     row: dict
     start: float
     metrics: dict
+    input_versions: tuple | None = None
 
 
 def _model_rows(row):
@@ -222,11 +224,15 @@ class FaceSwapEngine:
         self.qwen = args.qwen_path.resolve(strict=True)
         self.reference = args.reference
         self.execution = getattr(args, "execution", {})
+        self._results = None
         self.video_cache = None
         if self.execution.get("cache_guide") and self.cache_enabled:
             from .prepare import VideoPreparationCache
 
-            self.video_cache = VideoPreparationCache()
+            self.video_cache = VideoPreparationCache(
+                capacity=self.execution.get("pipeline_cache_entries", 1),
+                content_cache=self.execution.get("content_cache", False),
+            )
         self.tools = args.faceswap_root.resolve() / "headswap"
         lora = args.lora.resolve(strict=True)
         self.config = dict(original.CONFIG_TEMPLATE)
@@ -256,6 +262,8 @@ class FaceSwapEngine:
                 rms_type="torch_native",
                 text_encoder_host_pinned=False,
             )
+        if self.execution.get("pin_conditioner"):
+            self.config["text_encoder_host_pinned"] = True
         self.config.update(
             infer_steps=29,
             lora_configs=[{"path": str(lora), "strength": 2.0, "alpha": 128.0}],
@@ -265,8 +273,43 @@ class FaceSwapEngine:
         self.launch = None
         self._face = None
         self._face_hit = False
+        self._replica = None
+        self._descriptions = None
+        if self.execution.get("pipeline_cache_entries", 1) > 1:
+            from .condition_cache import ConditionCache
+
+            self._descriptions = ConditionCache(
+                self.execution["pipeline_cache_entries"]
+            )
+        self._preload_args = None
         if getattr(args, "preload", False):
-            self._preload(args)
+            self._preload_args = Namespace(
+                adaln=args.adaln, precompute_head=args.precompute_head
+            )
+            self._preload(self._preload_args)
+
+    def _recover_runner(self):
+        """Restore the complete startup policy after a previous CUDA failure."""
+        if (
+            self.execution.get("cache_guide")
+            and self.cache_enabled
+            and self.video_cache is None
+        ):
+            from .prepare import VideoPreparationCache
+
+            self.video_cache = VideoPreparationCache(
+                capacity=self.execution.get("pipeline_cache_entries", 1),
+                content_cache=self.execution.get("content_cache", False),
+            )
+        if getattr(self, "_preload_args", None) is None:
+            return 0.0
+        start = perf_counter()
+        try:
+            self._preload(self._preload_args)
+        except BaseException:
+            self._retire_after_failure()
+            raise
+        return perf_counter() - start
 
     def _preload(self, args):
         import batch_headswap_prepare as prep
@@ -300,6 +343,10 @@ class FaceSwapEngine:
         before_describer = perf_counter()
         self.describer = prep.FaceDescriber(str(self.qwen), "cuda:0")
         self.describer.model.to("cpu")
+        if self.execution.get("retain_describer"):
+            from .describer import DescriberReplica
+
+            self._replica = DescriberReplica()
         torch.cuda.empty_cache()
         ready = perf_counter()
         self.runner = load_runner(
@@ -369,18 +416,51 @@ class FaceSwapEngine:
             reference=self.reference,
         )
 
-    def _describe(self, padded, seed):
-        import batch_headswap_prepare as prep
+    def _describe(self, padded, seed, *, frames=None):
         import torch
 
         key = (image_key(padded), seed) if self.cache_enabled else None
+        cache = getattr(self, "_descriptions", None)
+        if cache is not None:
+            self._face = cache.get("descriptions", key)
         self._face_hit = (
             key is not None and self._face is not None and self._face[0] == key
         )
+        if getattr(self, "_replica", None) is not None:
+            self._replica.select(frames, generating=not self._face_hit)
+        ahead = getattr(self.runner, "ahead", None) if frames else None
+        if ahead is not None:
+            ahead.on_head(padded, frames, self._face_hit)
         if self._face_hit:
             return self._face[1]
+        for attempt in range(2):
+            try:
+                description = self._generate_description(padded, seed)
+            except torch.cuda.OutOfMemoryError:
+                if attempt or ahead is None or ahead.runner is None:
+                    raise
+                # Release the failed traceback and outstanding GPU work
+                # before retrying the description with its original seed.
+                ahead.close()
+                ahead.stats["description_fallback"] = "cuda_oom"
+            else:
+                break
+            gc.collect()
+            torch.cuda.empty_cache()
+        gc.collect()
+        torch.cuda.empty_cache()
+        if key is not None:
+            self._face = (key, description)
+            if cache is not None:
+                cache.put("descriptions", key, self._face)
+        return description
+
+    def _generate_description(self, padded, seed):
+        import batch_headswap_prepare as prep
+        import torch
+
         # The original prepare process runs before H3 seed_all turns on cuDNN
-        # determinism. Release the 4B model before denoising, even on cache miss.
+        # determinism. Use the same flags for the optional CUDA replica.
         with torch.backends.cudnn.flags(
             enabled=torch.backends.cudnn.enabled,
             benchmark=False,
@@ -390,15 +470,15 @@ class FaceSwapEngine:
             if self.describer is None:
                 description = prep.FaceDescriber(str(self.qwen), "cuda:0")(padded, seed)
             else:
+                if getattr(self, "_replica", None) is not None:
+                    description = self._replica.generate(self.describer, padded, seed)
+                    if description is not None:
+                        return description
                 try:
                     self.describer.model.to("cuda:0")
                     description = self.describer(padded, seed)
                 finally:
                     self.describer.model.to("cpu")
-        gc.collect()
-        torch.cuda.empty_cache()
-        if key is not None:
-            self._face = (key, description)
         return description
 
     def _prepare(self, request, job_id):
@@ -418,19 +498,42 @@ class FaceSwapEngine:
             seed=request.seed,
         )
         parallel = self.execution.get("parallel_prepare", False)
+        early = parallel and (
+            self.execution.get("vae_parallel_size", 1) > 1
+            or self.execution.get("early_description", False)
+        )
+        describe = self._describe
+        ahead = getattr(self.runner, "ahead", None)
+        if ahead is not None:
+            args.guide_ready = ahead.on_guide
+        if ahead is not None or getattr(self, "_replica", None) is not None:
+
+            def describe(padded, seed):
+                return self._describe(padded, seed, frames=pair["num_frames"])
+
         if self.video_cache is not None:
             row = self.video_cache.prepare(
-                request, pair, args, self._describe, parallel=parallel
+                request,
+                pair,
+                args,
+                describe,
+                parallel=parallel,
+                early_description=early,
             )
         elif parallel or request.frame_strategy != "truncate":
             from .prepare import prepare_parallel
 
             row = prepare_parallel(
-                request, pair, args, self._describe, parallel=parallel
+                request,
+                pair,
+                args,
+                describe,
+                parallel=parallel,
+                early_description=early,
             )
         else:
             pair["num_frames"] = request.frame_count()
-            row = prep.prepare_pair(pair, args, self._describe)
+            row = prep.prepare_pair(pair, args, describe)
         with (self.output_root / job_id / "manifest.jsonl").open(
             "w", encoding="utf-8"
         ) as manifest:
@@ -487,12 +590,40 @@ class FaceSwapEngine:
         out = self.output_root / job_id
         out.mkdir(exist_ok=False)
         write_json(out / "config.json", self.config)
+        reloaded_s = 0.0
         if self.runner is None:
             # A previous exception may have kept a retired runner alive.
             gc.collect()
             torch.cuda.empty_cache()
+            reloaded_s = self._recover_runner()
         torch.cuda.reset_peak_memory_stats()
-        row = self._prepare(request, job_id)
+        input_versions = None
+        capacity = self.execution.get("result_cache_entries", 0)
+        if capacity and self.cache_enabled and not self.execution.get("trace_latents"):
+            from .result_cache import ResultCache, media_versions
+
+            if getattr(self, "_results", None) is None:
+                self._results = ResultCache(capacity)
+            input_versions = media_versions(request)
+        ahead = None
+        if self.runner is not None and (
+            self.execution.get("early_guide") or self.execution.get("prefetch_vl")
+        ):
+            from .input_prefetch import InputPrefetch
+
+            if self.runner.ahead is not None:
+                self.runner.ahead.close()
+            ahead = self.runner.ahead = InputPrefetch(self.runner)
+        try:
+            row = self._prepare(request, job_id)
+            if ahead is not None and self.runner.ahead is not None:
+                ahead.attach()
+        except BaseException:
+            if ahead is not None:
+                ahead.close()
+                if ahead.setup_failed:
+                    self._retire_after_failure()
+            raise
         metrics = {
             "model_path": str(self.model),
             "qwen_path": str(self.qwen),
@@ -502,15 +633,31 @@ class FaceSwapEngine:
             "frame_buckets": frame_buckets(row["num_frames"]),
             "size": row["size"],
             "seed": request.seed,
-            "cold": self.runner is None,
+            "cold": self.runner is None or bool(reloaded_s),
             "launch": self.launch,
             "deployment_file": os.environ.get("FACESWAP_DEPLOYMENT_FILE"),
             "description_hit": self._face_hit,
             "video_prepare_hit": bool(self.video_cache and self.video_cache.hit),
             "head_prepare_hit": bool(self.video_cache and self.video_cache.head_hit),
-            "prepare_s": perf_counter() - start,
+            "prepare_s": perf_counter() - start - reloaded_s,
         }
-        return SwapJob(out, request, row, start, metrics)
+        if getattr(self, "_replica", None) is not None:
+            metrics["describer"] = dict(self._replica.stats)
+        if reloaded_s:
+            metrics["reload_s"] = reloaded_s
+        if ahead is not None and self.runner.ahead is not None:
+            metrics.update(input_prefetch=ahead.stats, vae_resize_s=ahead.resize_s)
+        elif ahead is not None and "description_fallback" in ahead.stats:
+            metrics["description_fallback"] = ahead.stats["description_fallback"]
+        return SwapJob(out, request, row, start, metrics, input_versions)
+
+    def _retire_after_failure(self):
+        try:
+            self.close()
+        except BaseException:
+            logging.getLogger(__name__).exception(
+                "Failed to close FaceSwap runner after inference failed"
+            )
 
     def infer(self, job, report):
         import torch
@@ -537,7 +684,59 @@ class FaceSwapEngine:
             report(10)
             count = len(job.row["chunks"]) if "chunks" in job.row else 1
             runs = []
+            snapshot = None
+            hit = False
+            if (
+                getattr(job, "input_versions", None) is not None
+                and self._results is not None
+            ):
+                deployment = (str(self.model), str(self.qwen), self.config, self.launch)
+                snapshot = self._results.snapshot(job, plan, deployment, self.execution)
+                hit = snapshot is not None and self._results.restore(snapshot)
+                job.metrics["result_cache_hit"] = hit
+                if hit:
+                    report(95)
+            media = None if hit else getattr(self.runner, "parallel_vae", None)
+            if media is not None and "input_prefetch" not in job.metrics:
+                media.stats.update(encode_tiles=0, decode_tiles=0)
+                media.stats.pop("streamed_frames", None)
+                if self.execution.get("adaptive_vae"):
+                    # Keep one width across all chunks of the same job.
+                    before_resize = perf_counter()
+                    media.select_width(
+                        max(job.metrics["frame_buckets"]), job.row["size"]
+                    )
+                    job.metrics["vae_resize_s"] = perf_counter() - before_resize
             for index, row in enumerate(_model_rows(job.row)):
+                if hit:
+                    runs.append(
+                        {
+                            "conditioner_hit": False,
+                            "reference_vae_hit": False,
+                            "guide_vae_hit": False,
+                            "guide_decode_hit": False,
+                            "silence_hit": False,
+                            "denoise": {
+                                "profile": plan.denoise_profile,
+                                "model_evaluations": 0,
+                                "scheduler_steps": 0,
+                            },
+                        }
+                    )
+                    continue
+                if (
+                    media is not None
+                    and self.execution.get("split_vae")
+                    and (index or "input_prefetch" not in job.metrics)
+                ):
+                    before_encode = perf_counter()
+                    media.prepare_encode()
+                    job.metrics["vae_encode_setup_s"] = (
+                        job.metrics.get("vae_encode_setup_s", 0)
+                        + perf_counter()
+                        - before_encode
+                    )
+
                 # Each H3 run reports 10..95. Map all runs onto one job's progress.
                 def progress(percent, index=index):
                     report(10 + (85 * index + percent - 10) // count)
@@ -549,25 +748,49 @@ class FaceSwapEngine:
                 with torch.no_grad():
                     self._infer(row, job.request.seed, progress)
                 runs.append(self._run_metrics())
+                if not index and job.metrics.get("input_prefetch", {}).get(
+                    "guide_used"
+                ):
+                    # A guide computed by this request is not a warm cache hit.
+                    runs[-1].update(
+                        guide_vae_hit=False,
+                        guide_decode_hit=False,
+                        guide_rgb_transfer_bytes=job.metrics["input_prefetch"][
+                            "guide_bytes"
+                        ],
+                    )
                 if self.execution.get("trace_latents"):
                     self.runner.trace.save(
                         Path(row["save_result_path"]).with_name("latents.json")
                     )
                     self.runner.trace = None
             torch.cuda.synchronize()
-        except (Exception, SystemExit):
+            if snapshot is not None and not hit:
+                job.metrics["result_cache_stored"] = self._results.publish(
+                    snapshot, job.row["size"]
+                )
+        except BaseException:
             # A failed prefetch can leave the two block slots out of phase.
-            self.close()
+            self._retire_after_failure()
             raise
         finally:
             if self.runner is not None:
+                if getattr(self.runner, "ahead", None) is not None:
+                    self.runner.ahead.close()
                 self.runner.request_denoising = None
         job.metrics.update(
-            load_models_s=loaded - start if job.metrics["cold"] else 0.0,
+            peak_allocated_gib=torch.cuda.max_memory_allocated() / 2**30,
+            load_models_s=job.metrics.get("reload_s", loaded - start)
+            if job.metrics["cold"]
+            else 0.0,
             pipeline_s=perf_counter() - loaded,
             execution=plan.execution_stats(getattr(self.runner, "execution_stats", {})),
             adaln_enabled=bool(getattr(self.runner, "adaln_stats", {}).get("enabled")),
         )
+        if media is not None:
+            job.metrics["execution"]["vae_tiles"] = dict(media.stats)
+        if not hit and self.execution.get("pipeline_cache_entries", 1) > 1:
+            job.metrics["text_cache"] = self.runner.input_cache.text_stats()
         # Tracing belongs to the request loop. The reference runner has no
         # optimized execution hooks and therefore no runner-level trace flag.
         if self.execution.get("trace_latents"):
@@ -609,8 +832,6 @@ class FaceSwapEngine:
         return metrics
 
     def post(self, job):
-        import torch
-
         start = perf_counter()
         if (
             job.request.preserve_audio is not None
@@ -627,23 +848,39 @@ class FaceSwapEngine:
             post_s=end - start,
             total_s=end - job.start,
             total_excluding_load_s=end - job.start - job.metrics["load_models_s"],
-            peak_allocated_gib=torch.cuda.max_memory_allocated() / 2**30,
         )
         write_json(job.out / "metrics.json", job.metrics)
         return job.metrics
 
-    def run(self, request, job_id, report):
+    def run_to_post(self, request, job_id, report):
+        """Return an isolated job after all access to the GPU worker has ended."""
         job = self.prepare(request, job_id)
-        report(5)
-        self.infer(job, report)
-        return self.post(job)
+        try:
+            report(5)
+            self.infer(job, report)
+            return job
+        finally:
+            if getattr(self.runner, "ahead", None) is not None:
+                self.runner.ahead.close()
+
+    def run(self, request, job_id, report):
+        return self.post(self.run_to_post(request, job_id, report))
 
     def close(self):
+        self._results = None
+        self._replica = None
         self.describer = None
         self.video_cache = None
         self._face = None
+        if getattr(self, "_descriptions", None) is not None:
+            self._descriptions.clear()
         self.launch = None
-        if self.runner is not None:
-            self.runner.close()
-            self.runner = None
-            gc.collect()
+        # A CUDA error can surface again when closing the VAE graphs. Retire
+        # the runner first so a subsequent request always loads fresh state.
+        runner, self.runner = self.runner, None
+        if runner is not None:
+            try:
+                runner.close()
+            finally:
+                del runner
+                gc.collect()

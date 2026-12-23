@@ -1,6 +1,6 @@
 # FaceSwap 服务启动参数取值表
 
-本表是[测试矩阵](cli_requirement.md)的参数约定，覆盖当前 [FaceSwap 服务解析器](../../../../python/sglang/multimodal_gen/runtime/faceswap/cli.py) 的 56 个逻辑参数（不含帮助，正反开关合计一项）。一个配置由公共参数、矩阵行和对应列组成。A0 直接读取独立原版产物，不启动服务。
+本表是[测试矩阵](cli_requirement.md)的参数约定，覆盖当前 [FaceSwap 服务解析器](../../../../python/sglang/multimodal_gen/runtime/faceswap/cli.py) 的 90 个逻辑参数（不含帮助，正反开关合计一项）。一个配置由公共参数、矩阵行和对应列组成。A0 直接读取独立原版产物，不启动服务。
 
 | 表头 | 对应矩阵行 |
 |---|---|
@@ -33,6 +33,10 @@
 | `--dit-sp` | `1` | A、B 系列为 1，C 系列与 F1 为 2，D 系列为 4，E 系列为 8 |
 | `--dit-sp-algorithm` | `ulysses` | 按矩阵逐个展开。SP1 显式给 `ulysses` 并标记未启用 SP。`usp` 仅用于 TP1 × SP4 |
 | `--dit-sp-transport` | `torch` | `torch`，E1、E2 增加 `p2p` 对照。SP1 标记传输不适用 |
+| `--dit-sp-tuned` | 关 | 脚本设 `SP_TUNED=1`。仅支持 TP1 Ulysses，P2 使用 torch，P4 和 P8 使用 P2P。按实际序列长度选择稠密注意力、头分组、四卡和八卡本地打包、双卡长片 FFN。见[部署与回退](DEPLOY.md#l40s-按形状调优) |
+| `--exact-only` | 关 | [P 系列](PIPELINE.md)开启，拒绝 fast、faster 请求和 FP8、SageAttention 配置 |
+| `--vae-parallel-size` | 1 | P2、P4 默认分别使用 2、4 卡。P8 默认 `auto`，按每个请求的帧数和画布选 2、4 或 8 卡。`VAE_GPUS=N` 可选组内前 N 卡，支持从 1 到组宽的整数。见[实测与选择规则](PIPELINE_NEXT.md) |
+| `--pin-conditioner` | 关 | P2、P4、P8 可用 `VL_PIN=1` 开启，替代 `--stage-conditioner`，将 H3 VL 的 50 层权重保存在主机锁页内存 |
 | `--denoise-profile` | `exact` | 按矩阵指定 `exact`、`fast` 或 `faster`。请求可单独覆盖 |
 | `--faster-steps` | 无 | F2 固定 `9`，其他组无。禁止给 exact、fast 传整数步数 |
 
@@ -70,6 +74,23 @@
 
 这些开关要求 BF16 且非 reference。严格一致候选优先使用原生解码。若轨迹一致而成片不同，先核对解码和封装环节。
 
+### 可选的流水线与缓存
+
+以下选项在测试矩阵和 P 系列中均使用表中默认值。P2、P4、P8 可通过 [serve.sh](serve.sh) 的环境变量覆盖。启用预取、分阶段 VAE、双窗口或流式输出需至少两张 VAE 卡。预取还需要 `--preload --parallel-prepare`。实测及推荐组合见[端到端流水线](PIPELINE_FLOW.md)。
+
+| 服务参数 | 脚本环境变量 | 默认 | 说明 |
+|---|---|---:|---|
+| `--early-guide` | `EARLY_GUIDE` | 0 | 引导文件就绪后在副卡提前编码。需要 `--gpu-guide --cache-guide` |
+| `--prefetch-vl` | `PREFETCH_VL` | 0 | 在 4B 生成描述时运行 H3 视觉塔，预取语言层 |
+| `--vl-prefetch-layers` | `VL_PREFETCH_LAYERS` | 8 | 0 到 50，受空闲显存限制。0 只做视觉塔 |
+| `--split-vae` | `SPLIT_VAE` | 0 | 编码和解码阶段只保留各自需要的副本 |
+| `--vae-decode-size` | `VAE_DECODE_GPUS` | 0 | 0 跟随编码卡数。2 到组内总卡数表示固定解码宽度，自动启用分阶段加载 |
+| `--vae-windows` | `VAE_WINDOWS` | 1 | 1 或 2，连续窗口共用任务分配，顺序合并 |
+| `--stream-media` | `STREAM_MEDIA` | 0 | 异步回传已定稿的帧，按序编码并封装音频 |
+| `--pipeline-cache-entries` | `CACHE_ENTRIES` | 1 | P1、P2、P4、P8 支持每类保留 1 至 32 项。压缩媒体总上限 128 MiB。多条文本张量每个 worker 的 CPU 上限 1 GiB。多条模式与 `--no-cache`、`--reference` 互斥，P1 支持与 `--reuse-conditions` 和预热同用 |
+
+服务调度环境变量 `FACESWAP_PIPELINE` 默认关闭，独立于以上模型参数。运行时 `FACESWAP_RUNTIME` 默认为 `sglang`，设为 `direct` 可将后处理并入交付阶段。详见[服务说明](../SERVICE.md)。
+
 ## 4. 单卡 DiT 与精度
 
 本节“跟随”表示单卡默认跟随 `--optimize`，还须满足依赖条件。多卡列关闭单卡专用开关。多卡并行实现内部的归一化、末层查询和权重放置另据运行记录说明。
@@ -88,15 +109,44 @@
 | `--exact-swiglu` | 跟随 | 关 | 开 | 开 | 关 | 关 | 关 | 融合 BF16 SwiGLU |
 | `--fused-norm` | 关 | 关 | 关 | 开 | 关 | 关 | 关 | 融合 RMSNorm，依赖调制和块归一化 |
 | `--target-only-last-block` | 关 | 关 | 关 | 开 | 关 | 关 | 关 | 末层仅计算目标查询，要求调制及不变量复用或禁缓存 |
+| `--target-output` | 关 | 关 | 关 | 关 | 关 | 关 | 关 | P1 的 `TARGET_OUTPUT=1` 将末层 Q 投影、最终归一化和输出投影限制到目标行，依赖末层裁剪和不变量复用 |
 | `--operator-fusion` | 关 | 关 | 关 | 开 | 关 | 关 | 关 | 跨层融合，依赖事件卸载和不变量复用，连带开启融合归一化 |
 | `--gpu-ffn` | 关 | 关 | 关 | 关 | 关 | 关 | 关 | FFN 权重常驻 GPU |
 | `--gpu-adaln` | 关 | 关 | 关 | 关 | 关 | 关 | 关 | AdaLN 权重常驻 GPU |
 | `--adaptive-ffn` | 关 | 关 | 关 | 关 | 关 | 关 | 关 | 按序列长度选择 FFN 放置或分块，与上两项互斥 |
+| `--sm89-attention` | 关 | 关 | 关 | 关 | 关 | 关 | 关 | P1 可设 `SM89_ATTENTION=1`。要求单卡 BF16、不变量复用和[独立内核](../SINGLE_GPU_KERNELS.md) |
+| `--sm89-static` | 关 | 关 | 关 | 关 | 关 | 关 | 关 | P1 的 `SM89_STATIC=1` 使用固定 H3 连续布局的 CUDA 内核，需启用 SM89 Attention 并构建新版库 |
+| `--sm89-wide-kv` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | `SM89_WIDE_KV=auto` 在 K/V 至少 98304 行时用 256×32。`tuned` 在 K/V 至少 24576 行且 Q 至少 20480 行时用 256×64。两者其余形状用 128×32。32 或 64 固定使用 256 行查询，0 保留 128×32。非零要求启用 SM89 Attention |
+| `--ffn-epilogue` | 关 | 关 | 关 | 关 | 关 | 关 | 关 | P1 可设 `FFN_EPILOGUE=1`。使用 SiLU 表并融合长序列上投影与 SwiGLU，要求开启缓存 |
+| `--ffn-epilogue-tuned` | 关 | 关 | 关 | 关 | 关 | 关 | 关 | P1 的 `FFN_EPILOGUE_TUNED=1` 在 32000 至 131072 行时调整融合 FFN 线程块遍历顺序，需要 `--ffn-epilogue` |
+| `--ffn-epilogue-min-rows` | 98304 | 98304 | 98304 | 98304 | 98304 | 98304 | 98304 | P1 的 `FFN_EPILOGUE_MIN_ROWS` 控制融合 FFN 最少行数，范围 16384 至 98304 |
+| `--ffn-epilogue-tile-rows` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | P1 的 `FFN_EPILOGUE_TILE_ROWS` 对至少 98304 行的融合 FFN 分块，取 4096 至 65536 的 256 倍数，0 关闭 |
+| `--ffn-tile-rows` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | P1 可设 `FFN_TILE_ROWS=32000`。长序列每片行数上限为 4096 到 65536 的 256 倍数，0 表示关闭。与融合上投影互斥 |
 | `--bf16-gemm` | 无 | 无 | 无 | 无 | 无 | 无 | 无 | 可选 cuBLASLt 配置。仅写开关会选择内置配置 |
 | `--verify-bf16-gemm` | 关 | 关 | 关 | 关 | 关 | 关 | 关 | 逐次验证已选择的 GEMM |
 | `--split-prefetch` | 关 | 关 | 关 | 关 | 关 | 关 | 关 | 分阶段预取权重，要求禁缓存、事件卸载和精确调制 |
 | `--fp8-projections` | 无 | 无 | 无 | 无 | 无 | 无 | 无 | 改变精度。仅写开关会选择 `all` |
 | `--sage-attention` | 无 | 无 | 无 | 无 | 无 | 无 | 无 | 改变精度。仅写开关会选择 `mixed` |
+
+### 4.1 P1 扩展选项
+
+仅限单卡 BF16，默认全关。布尔开关设为 0 或 1，对应服务端的 `--no-…` 与 `--…`。详见[单卡验证和完整关闭命令](../DIT_EXTENDED.md)。
+
+| 服务参数 | 脚本环境变量 | 默认 | 作用与依赖 |
+|---|---|---|---|
+| `--sm89-variant` | `SM89_VARIANT` | base | `no_lse`、`prefetch`、`head_major`、`grouped` 需要静态 SM89 内核和新版库。预取仅用于 256×32，其余形状使用 `no_lse` |
+| `--inplace-qk` | `INPLACE_QK` | 0 | 只在 Q/K 投影独占存储时原地写入，依赖 QK-RoPE 和不变量复用 |
+| `--qkv-bmm` | `QKV_BMM` | 0 | 单卡 32768 至 131072 行时对中间 48 层做批量投影。依赖事件预取和原地 Q/K，不能与 `--contiguous-blocks` 同开。脚本会默认开启 `INPLACE_QK` |
+| `--dynamic-prefix` | `DYNAMIC_PREFIX` | 0 | 根据请求长度和显存决定前缀及第一层固定 QKV 缓存上限，依赖条件复用 |
+| `--ffn-epilogue-mid` | `FFN_EPILOGUE_MID` | 0 | 24576 至 32767 行额外启用中等长度融合配置，需要 `--ffn-epilogue` |
+| `--relaxed-norm` | `RELAXED_NORM` | 0 | 允许归约次序变化，依赖融合归一化 |
+| `--static-attention` | `STATIC_ATTENTION` | 0 | 第一层验证后复用固定媒体间注意力，依赖条件复用 |
+| `--fused-residual-gemm` | `FUSED_RESIDUAL_GEMM` | 0 | 输出投影及下投影融合门控残差，依赖融合归一化、不变量复用和融合 FFN |
+| `--retain-describer` | `RETAIN_DESCRIBER` | 0 | 显存允许时保留 Qwen 描述器 GPU 副本，依赖预加载 |
+| `--early-description` | `EARLY_DESCRIPTION` | 0 | 并行预处理时根据首帧提前生成描述 |
+| `--content-cache` | `CONTENT_CACHE` | 0 | 按已下载内容匹配临时视频，依赖引导缓存 |
+| `--result-cache-entries` | `RESULT_CACHE_ENTRIES` | 0 | 0 至 32。进程内最多 256 MiB，命中时复用 H3 视频。与 `TRACE=1` 互斥 |
+| `--startup-cache` | `STARTUP_CACHE` | off | `adaln`、`lora` 或 `all`。依赖预加载和相应的 AdaLN 或合并前锁页选项 |
 
 ## 5. 启动脚本环境
 
@@ -104,6 +154,8 @@
 
 | 环境变量 | 脚本默认或要求 | 本次指定规则 |
 |---|---|---|
+| `DIT_OPT` | 未设置 | 仅限 P1。`extended` 在 [tuned](../DIT_TUNED.md) 基础上启用 `no_lse`、原地 Q/K、动态前缀和中等长度融合 FFN。1 启用[上一版组合](../DIT_OPT.md)。均允许单项覆盖。0 忽略 P1 内核选项。素材、描述、结果和启动缓存独立控制 |
+| `FACESWAP_STARTUP_DIR` | `$XDG_CACHE_HOME/sglang/faceswap-h3` | 只在启动缓存启用时挂载。未设置 XDG 时使用 `$HOME/.cache`。使用所属用户独占的目录，权限 0700 |
 | `GPU` | 后台必填，前台默认 `0` | 单、双、四、八卡分别选 1、2、4、8 张互异空闲卡，记录物理编号及到进程内设备的映射，数量须等于 TP × SP |
 | `PORT` | `30000` | 单实例顺序测试使用 `30000`，并行实例使用独立空闲端口 |
 | `SERVER_CONTAINER`、`OUT_ROOT` | 后台均必填 | 实例名及目录包含配置编号、帧长、算法、传输和批次。使用 `outputs/faceswap/` 下独立目录 |

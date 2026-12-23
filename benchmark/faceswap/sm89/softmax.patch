@@ -1,0 +1,47 @@
+--- softmax.h
++++ softmax.h
+@@ -144,20 +144,34 @@
+         } else {
+             Tensor scores_max_prev = make_fragment_like(row_max);
+             cute::copy(row_max, scores_max_prev);
+-            flash::template reduce_max</*zero_init=*/false>(scores, row_max);
+-            // Reshape acc_o from (MMA=4, MMA_M, MMA_K) to (nrow=(2, MMA_M), ncol=(2, MMA_K))
+-            Tensor acc_o_rowcol = make_tensor(acc_o.data(), flash::convert_layout_acc_rowcol(acc_o.layout()));
+-            static_assert(decltype(size<0>(acc_o_rowcol))::value == kNRows);
++            // A warp owns entire rows (four lanes per row). All lanes start
++            // with the same previous maximum for a given row. If no lane
++            // increased it, the quad reduction is an identity and rescaling
++            // the entire FP32 output fragment would only multiply it by one.
++            MaxOp<float> op;
++            thread_reduce_<false>(scores, row_max, op);
++            TensorT scales;
++            cute::fill(scales, 1.0f);
++            bool changed = false;
+             #pragma unroll
+             for (int mi = 0; mi < size(row_max); ++mi) {
+-                float scores_max_cur = !Check_inf
+-                    ? row_max(mi)
+-                    : (row_max(mi) == -INFINITY ? 0.0f : row_max(mi));
+-                float scores_scale = exp2f((scores_max_prev(mi) - scores_max_cur) * softmax_scale_log2);
+-                row_sum(mi) *= scores_scale;
++                changed |= scores_max_prev(mi) != row_max(mi);
++            }
++            if (__any_sync(0xffffffffu, changed)) {
++                quad_allreduce_(row_max, row_max, op);
++                Tensor out = make_tensor(acc_o.data(), flash::convert_layout_acc_rowcol(acc_o.layout()));
++                static_assert(decltype(size<0>(out))::value == kNRows);
+                 #pragma unroll
+-                for (int ni = 0; ni < size<1>(acc_o_rowcol); ++ni) { acc_o_rowcol(mi, ni) *= scores_scale; }
++                for (int mi = 0; mi < size(row_max); ++mi) {
++                    float cur = Check_inf && row_max(mi) == -INFINITY ? 0.f : row_max(mi);
++                    scales(mi) = exp2f((scores_max_prev(mi) - cur) * softmax_scale_log2);
++                    #pragma unroll
++                    for (int ni = 0; ni < size<1>(out); ++ni) { out(mi, ni) *= scales(mi); }
++                }
+             }
++            // Preserve FA2's denominator update and its multiply-add rounding.
++            #pragma unroll
++            for (int mi = 0; mi < size(row_max); ++mi) { row_sum(mi) *= scales(mi); }
+             flash::scale_apply_exp2(scores, row_max, softmax_scale_log2);
+             // We don't do the reduce across threads here since we don't need to use the row_sum.
+             // We do that reduce at the end when we need to normalize the softmax.

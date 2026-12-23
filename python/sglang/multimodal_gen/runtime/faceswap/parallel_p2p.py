@@ -2,6 +2,7 @@
 """Batched peer copies for single-process H3 sequence parallelism on CUDA 12."""
 
 import ctypes
+from itertools import accumulate
 
 import torch
 
@@ -54,6 +55,14 @@ class P2PExchange(Exchange):
                     target.copy_(source, non_blocking=True)
 
     def _group_heads(self, rows, query_start):
+        # L40S SP8: 3+3+1 overlaps full-query FA2 with peer copies at
+        # 33,739 rows. At 127,711 rows a single head already hides the
+        # transfer and keeps peak staging memory lower on every device.
+        if self.sp == 8:
+            if 32768 <= rows < 65536 and not query_start:
+                return 3
+            if rows >= 114688:
+                return 1
         if 32768 <= rows < 65536 and self.sp >= 4:
             return 4
         return super()._group_heads(rows, query_start)
@@ -123,3 +132,33 @@ class P2PExchange(Exchange):
         ]
         self._copy([x.unbind(0) for x in sends], [x.split(lengths) for x in full])
         return [x.unbind(1) for x in full]
+
+    def _gather_packed(self, sources, offsets, group, heads):
+        lengths = [x[0].size(1) for x in sources]
+        full = [x[0].new_empty((offsets[-1], 3, heads, 128)) for x in sources]
+        sends = [x[group].unbind(0) for x in sources]
+        self._copy(sends, [x.split(lengths) for x in full])
+        return [x.unbind(1) for x in full]
+
+    def attend_packed(self, sources, plan):
+        """Each source supplies one view per transfer in global head order."""
+        groups = plan.groups
+        if (
+            len(sources) != self.sp
+            or not groups
+            or sum(groups) != self._heads
+            or any(len(parts) != len(groups) for parts in sources)
+            or any(
+                x.ndim != 5
+                or x.shape != (self.sp, parts[0].size(1), 3, heads, 128)
+                or x.device.index != rank
+                or not x.is_cuda
+                or x.dtype != torch.bfloat16
+                or not x[0].is_contiguous()
+                for rank, parts in enumerate(sources)
+                for x, heads in zip(parts, groups, strict=True)
+            )
+        ):
+            raise ValueError("Expected contiguous BF16 packed Ulysses groups")
+        offsets = list(accumulate((x[0].size(1) for x in sources), initial=0))
+        return self._pipelined(sources, offsets, 0, offsets, groups, plan, packed=True)

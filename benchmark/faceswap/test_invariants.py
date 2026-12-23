@@ -83,6 +83,35 @@ class TestInvariants(unittest.TestCase):
             audio_proj_in=identity,
         )
 
+    def test_sm89_dispatch_and_per_call_fallback(self):
+        import torch
+        from runtime.faceswap.invariants import install_invariants, reuse_invariants
+
+        tr = self.model.transformer_infer
+        prompt = torch.randn(3, 64, device="cuda", dtype=torch.bfloat16)
+        x, rotary = self.model.pre_infer.prepare_inputs(self.weights, prompt)
+        args = (self.attn, x, NS(rotary_emb=rotary, sequence_parallel_state=None))
+        expected = tr._attention(*args)
+        self.assertTrue(install_invariants(self.model))
+
+        def selected(q, k, v):
+            return torch.zeros_like(q)
+
+        selected.wide_kv = 32
+        self.model._faceswap_sm89 = NS(
+            for_rows=lambda n: selected if n == 303 else None
+        )
+        with reuse_invariants(self.model) as stats:
+            self.assertTrue(
+                torch.equal(tr._attention(*args), torch.zeros_like(expected))
+            )
+            self.assertEqual((stats["sm89_calls"], stats["sm89_fallbacks"]), (1, 0))
+            self.assertEqual(stats["sm89_wide_kv"], 32)
+        self.model._faceswap_sm89 = lambda q, k, v: None
+        with reuse_invariants(self.model) as stats:
+            self.assertTrue(torch.equal(tr._attention(*args), expected))
+            self.assertEqual((stats["sm89_calls"], stats["sm89_fallbacks"]), (0, 1))
+
     def test_dynamic_latents_and_immutable_prompt(self):
         import torch
         from runtime.faceswap.invariants import install_invariants, reuse_invariants
@@ -142,6 +171,104 @@ class TestInvariants(unittest.TestCase):
         self.assertEqual(stats["seqlens_builds"], 2)
         self.assertEqual(stats["seqlens_hits"], 3)
 
+    def test_only_last_q_is_shortened_and_post_hook_is_request_local(self):
+        from types import MethodType
+
+        import torch
+        from lightx2v.models.networks.minimax_h3.infer.post_infer import (
+            MiniMaxH3PostInfer,
+        )
+        from runtime.faceswap.invariants import install_invariants, reuse_invariants
+        from runtime.faceswap.modulation import _infer_block
+
+        model, state = self.model, self.state
+        tr = model.transformer_infer
+        tr._faceswap_norm = False
+        tr.infer_block = MethodType(_infer_block, tr)
+        model.transformer_weights = NS(blocks=[None, None])
+        model._faceswap_last_block = True
+        model.post_infer = MiniMaxH3PostInfer(model.config)
+        layout = state.layout
+        layout.num_condition_audio_rows = 2
+        layout.num_condition_video_rows = 0
+        state.layout_cpu = NS(
+            **{
+                k: v.cpu() if isinstance(v, torch.Tensor) else v
+                for k, v in vars(layout).items()
+            }
+        )
+        pre = NS(
+            sequence_parallel_state=None,
+            rotary_emb=model.pre_infer._rotary_embedding(layout.position_ids),
+            video_indices=layout.video_indices,
+            audio_indices=layout.audio_indices,
+        )
+        x = torch.randn(303, 64, dtype=torch.bfloat16, device="cuda")
+        self.assertTrue(install_invariants(model))
+        tr.block_idx = 1
+        with reuse_invariants(model) as stats:
+            expected = tr._attention(self.attn, x, pre)
+            self.assertEqual(expected.shape, (298, 64))
+            self.assertNotIn("infer", vars(model.post_infer))
+        calls = []
+
+        def record(name):
+            def apply(t):
+                calls.append((name, len(t)))
+                return t
+
+            return NS(apply=apply)
+
+        self.attn.to_q, self.attn.to_k, self.attn.to_v = map(record, "qkv")
+        model._faceswap_target_output = True
+        with (
+            self.assertRaisesRegex(RuntimeError, "cancelled"),
+            reuse_invariants(model) as stats,
+        ):
+            self.assertIn("infer", vars(model.post_infer))
+            tr.block_idx = 0
+            self.assertEqual(tr._attention(self.attn, x, pre).shape, x.shape)
+            self.assertEqual(calls, [("q", 303), ("k", 303), ("v", 303)])
+            calls.clear()
+            tr.block_idx = 1
+            self.assertTrue(torch.equal(expected, tr._attention(self.attn, x, pre)))
+            self.assertEqual(calls, [("q", 298), ("k", 303), ("v", 303)])
+            pre.rotary_emb = None  # Unsupported RoPE uses the original QKV path.
+            tr._attention(self.attn, x, pre)
+            self.assertEqual(calls[-3:], [("q", 303), ("k", 303), ("v", 303)])
+            self.assertEqual(stats["target_q_hits"], 1)
+            self.assertEqual(stats["last_block_hits"], 2)
+            raise RuntimeError("cancelled")
+        self.assertNotIn("infer", vars(model.post_infer))
+        self.assertNotIn("_attention", vars(tr))
+        # The final layer and all regular layers should select their shape
+        # at request entry, preserving the original full K/V for both.
+        selected = []
+
+        def choose(rows, queries=None):
+            def run(q, k, v):
+                selected.append((rows, queries, len(q), len(k), len(v)))
+                return torch.zeros_like(q)
+
+            run.wide_kv = 64 if queries is None else 0
+            return run
+
+        model._faceswap_sm89 = NS(for_rows=choose)
+        with reuse_invariants(model) as stats:
+            for tr.block_idx in (0, 1):
+                tr._attention(self.attn, x, pre)
+            self.assertEqual(
+                selected, [(303, None, 303, 303, 303), (303, 298, 298, 303, 303)]
+            )
+            self.assertEqual(stats["sm89_wide_kv"], 64)
+            self.assertEqual(stats["sm89_last_wide_kv"], 0)
+        del model._faceswap_sm89
+        state.layout_cpu.audio_indices[-1] = 1
+        with reuse_invariants(model) as stats:
+            self.assertEqual(tr._attention(self.attn, x, pre).shape, x.shape)
+            self.assertEqual(stats["target_q_hits"], 0)
+            self.assertNotIn("infer", vars(model.post_infer))
+
     def test_invalidation_and_cancellation(self):
         import torch
         from runtime.faceswap.invariants import install_invariants, reuse_invariants
@@ -198,6 +325,44 @@ class TestInvariants(unittest.TestCase):
             "faceswap_refined": tables.refine(model, prompt),
         }
         tables.rope(pre, layout.position_ids.clone())
+        tables.dynamic_prefix = True
+        with (
+            patch("runtime.faceswap.invariants.prefix_budget", return_value=0),
+            reuse_invariants(model, tables, output) as stats,
+        ):
+            for _ in range(2):
+                pre.prepare_inputs(self.weights, prompt)
+            self.assertEqual(stats["prefix_hits"], 0)
+            self.assertEqual(stats["prefix_bytes"], 0)
+        # A real FA2 length can be incompatible even if the short probe passed.
+        # Check full-query reconstruction, and priority for QKV over partials.
+        model._faceswap_partial_attention = object()
+        budget = 1 << 30
+        for reason in ("ValueError", "budget"):
+            with (
+                patch("runtime.faceswap.invariants.prefix_budget", return_value=budget),
+                patch(
+                    "runtime.faceswap.static_attention.StaticMedia.apply",
+                    side_effect=ValueError("unsupported layout"),
+                ) as partial,
+                reuse_invariants(model, tables, output) as stats,
+            ):
+                for _ in range(3):
+                    x, rotary = pre.prepare_inputs(self.weights, prompt)
+                    args = (
+                        self.attn,
+                        x,
+                        NS(rotary_emb=rotary, sequence_parallel_state=None),
+                    )
+                    self.assertTrue(
+                        torch.equal(tr._attention(*args), original_attention(*args))
+                    )
+                self.assertEqual(stats["qkv_hits"], 2)
+                self.assertEqual(stats["static_attention_fallback"], reason)
+                self.assertEqual(partial.call_count, int(reason == "ValueError"))
+                budget = stats["prefix_bytes"] + stats["qkv_bytes"]
+        del model._faceswap_partial_attention
+        tables.dynamic_prefix = False
         for _ in range(2):
             state.video_latents.add_(0.5)
             with reuse_invariants(model, tables, output) as stats:

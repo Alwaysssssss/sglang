@@ -82,22 +82,29 @@ class TestSwiGLU(unittest.TestCase):
                 runner.denoise_stats["adaptive_ffn"]["fallback"], "swiglu_unavailable"
             )
 
-    def test_adaptive_real_projections_with_short_tail(self):
+    @staticmethod
+    def _h3_weights():
         import torch
         from lightx2v.common.ops.mm.mm_weight import MMWeight
-        from runtime.faceswap import swiglu
 
         weights = SimpleNamespace(
             in_proj=MMWeight("up.weight"), out_proj=MMWeight("down.weight")
         )
+        for layer, shape in (
+            (weights.in_proj, (28672, 5376)),
+            (weights.out_proj, (5376, 14336)),
+        ):
+            layer.weight = torch.full(
+                shape, 2**-12, dtype=torch.bfloat16, device="cuda"
+            ).t()
+        return weights
+
+    def test_adaptive_real_projections_with_short_tail(self):
+        import torch
+        from runtime.faceswap import swiglu
+
         with torch.no_grad():
-            for layer, shape in (
-                (weights.in_proj, (28672, 5376)),
-                (weights.out_proj, (5376, 14336)),
-            ):
-                layer.weight = torch.full(
-                    shape, 2**-12, dtype=torch.bfloat16, device="cuda"
-                ).t()
+            weights = self._h3_weights()
             x = (
                 torch.arange(1, 14, dtype=torch.bfloat16, device="cuda")[:, None]
                 .expand(13, 5376)
@@ -114,6 +121,87 @@ class TestSwiGLU(unittest.TestCase):
                 actual = swiglu.tiled_ff(None, stats, weights, x)
             self.assertEqual(stats["tiled_calls"], 1)
             torch.testing.assert_close(actual, expected)
+
+    def test_cached_ffn_tile_limits_and_request_scope(self):
+        import torch
+        from runtime.faceswap import swiglu
+
+        for limit in (4096, 16384, 32000, 65536):
+            for rows in (98304, 98305, 127711, 224031):
+                tile = swiglu._tile_rows(rows, limit)
+                self.assertLessEqual(tile, limit)
+                self.assertEqual(tile % 256, 0)
+                self.assertEqual((rows + tile - 1) // tile, (rows + limit - 1) // limit)
+        self.assertEqual(swiglu._tile_rows(127711, 32000), 32000)
+        self.assertTrue(swiglu.install_swiglu(self.model))
+        tr = self.model.transformer_infer
+        original = tr._ff
+        runner = SimpleNamespace(model=self.model, denoise_stats={"rows": 98303})
+        for invalid in (0, 2048, 32000.0, 32001, 65792):
+            with self.assertRaises(ValueError), swiglu.tiled_ffn_scope(runner, invalid):
+                self.fail("invalid tile size was accepted")
+        with swiglu.tiled_ffn_scope(runner, 32000):
+            self.assertIs(tr._ff, original)
+        runner.denoise_stats["rows"] = 98304
+        short = torch.zeros((7, 5376), device="cuda", dtype=torch.bfloat16)
+        with (
+            self.assertRaisesRegex(RuntimeError, "stop"),
+            torch.no_grad(),
+            swiglu.tiled_ffn_scope(runner, 32000),
+        ):
+            self.assertIsNot(tr._ff, original)
+            # Even on a long sequence, a short target-only suffix uses
+            # the original FFN, including any custom projection handling.
+            weights = SimpleNamespace(
+                in_proj=SimpleNamespace(apply=lambda x: x),
+                out_proj=SimpleNamespace(apply=lambda x: x),
+            )
+            torch.testing.assert_close(tr._ff(weights, short), original(weights, short))
+            raise RuntimeError("stop")
+        self.assertIs(tr._ff, original)
+        self.assertEqual(runner.denoise_stats["ffn_tiling"]["tiled_calls"], 0)
+        tr._ff = lambda w, x: x
+        custom = tr._ff
+        with swiglu.tiled_ffn_scope(runner, 32000):
+            self.assertIs(tr._ff, custom)
+        self.assertEqual(
+            runner.denoise_stats["ffn_tiling"]["fallback"], "swiglu_unavailable"
+        )
+
+    def test_cached_ffn_preserves_table_and_real_projections(self):
+        import torch
+        from runtime.faceswap import swiglu
+
+        self.assertTrue(swiglu.install_swiglu(self.model))
+        tr = self.model.transformer_infer
+        original = tr._ff
+        table = original.args[0]
+        self.assertIsNotNone(table)
+        runner = SimpleNamespace(model=self.model, denoise_stats={"rows": 127711})
+        with torch.no_grad():
+            weights = self._h3_weights()
+            x = torch.linspace(0, 1, 257, device="cuda", dtype=torch.bfloat16)
+            x = x[:, None].expand(-1, 5376).contiguous()
+            expected = original(weights, x)
+            with (
+                patch(
+                    "runtime.faceswap.offload.ffn_policy", return_value="stream_tiled"
+                ),
+                patch.object(swiglu, "_tile_rows", return_value=256) as tile,
+                patch.object(swiglu, "_activate", wraps=swiglu._activate) as activate,
+                swiglu.tiled_ffn_scope(runner, 32000),
+            ):
+                actual = tr._ff(weights, x)
+                tile.assert_called_once_with(257, 32000)
+                self.assertEqual(activate.call_count, 2)
+                for call in activate.call_args_list:
+                    self.assertIs(call.args[1], table)
+        stats = runner.denoise_stats["ffn_tiling"]
+        self.assertEqual(stats["tiled_calls"], 1)
+        self.assertEqual(stats["max_tile_rows"], 256)
+        self.assertTrue(stats["lookup_table"])
+        self.assertIs(tr._ff, original)
+        torch.testing.assert_close(actual, expected)
 
     def test_every_bf16_pair(self):
         import torch

@@ -3,6 +3,7 @@
 
 import json
 import logging
+import shutil
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -113,8 +114,35 @@ def _build(config):
     }
 
 
+def _persistent(config):
+    from lightx2v.models.networks.minimax_h3 import adaln_cache as cache
+
+    from .startup_cache import StartupCache
+
+    spec = cache._build_spec(config)
+    store = StartupCache.open(config, "adaln", spec)
+    if store is None:
+        return _build(config)
+    meta = store.read()
+    target = cache._cache_path(config)
+    if isinstance(meta, dict) and cache._validate_cache(store.path, spec):
+        # Reuse through a private per-worker directory. The image still
+        # validates its own manifest and loads exactly the normal table.
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.symlink_to(store.path, target_is_directory=True)
+        return {**meta, "persistent_hit": True}
+    stats = _build(config)
+
+    def write(directory):
+        for name in ("manifest.json", "adaln_cache.safetensors"):
+            shutil.copyfile(target / name, directory / name)
+
+    saved = store.publish(write, stats, stats["bytes"])
+    return {**stats, "persistent_hit": False, "persistent_saved": saved}
+
+
 @contextmanager
-def precompute_adaln(config):
+def precompute_adaln(config, *, persistent=False):
     """Enable the native loader only if all projections are safe and validated.
 
     init_modules locks config and materializes the tables on the GPU. The
@@ -127,7 +155,8 @@ def precompute_adaln(config):
             _check_recipe(config)
             root = stack.enter_context(TemporaryDirectory(prefix="faceswap-adaln-"))
             options = {"use_adaln_cache": True, "adaln_cache_dir": root}
-            stats.update(_build({**config, **options}))
+            builder = _persistent if persistent else _build
+            stats.update(builder({**config, **options}))
         except Exception as exc:  # noqa: BLE001 - optional optimization only
             stats["reason"] = f"{type(exc).__name__}: {exc}"
             logger.warning("Using online H3 AdaLN: %s", stats["reason"])

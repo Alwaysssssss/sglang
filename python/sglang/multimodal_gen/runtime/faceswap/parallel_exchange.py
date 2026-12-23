@@ -42,6 +42,12 @@ class Exchange:
             return 1
         return 2
 
+    def _head_groups(self, rows, query_start):
+        """Widths in head order, including any partial final group."""
+        width = self._group_heads(rows, query_start)
+        count, tail = divmod(self._heads, width)
+        return (width,) * count + ((tail,) if tail else ())
+
     def reduce(self, xs):
         """Sum row-parallel projection results in place within each TP group."""
         if len(xs) != self.world:
@@ -183,14 +189,17 @@ class Exchange:
             x.flatten(1, 2).contiguous() for x in self._scatter_rows(outputs, targets)
         ]
 
-    def _pipelined(self, qkvs, offsets, start, targets, chunk):
+    def _pipelined(
+        self, sources, offsets, start, targets, groups, plan=None, *, packed=False
+    ):
         # Transfer group i+1 and return group i-1 while FlashAttention runs
         # group i. Only two groups need to be live on any stream.
         streams = [torch.cuda.current_stream(i) for i in range(self.world)]
         result = []
-        for rank, (q, _, _) in enumerate(qkvs):
+        for rank, source in enumerate(sources):
             u = rank // self.tp
             rows = targets[u + 1] - targets[u]
+            q = source[0]
             result.append(q.new_empty((rows, self.sp, self._heads, 128)))
 
         def finish(group):
@@ -207,26 +216,33 @@ class Exchange:
                 compute.wait_stream(stream)
 
         previous = None
-        for first in range(0, self._heads, chunk):
-            heads = min(chunk, self._heads - first)
-            inputs = self._gather_heads(qkvs, offsets, first, heads)
+        first = 0
+        for group, heads in enumerate(groups):
+            if packed:
+                inputs = self._gather_packed(sources, offsets, group, heads)
+            else:
+                inputs = self._gather_heads(sources, offsets, first, heads)
             outputs, done = [], []
             for stream, compute, (q, k, v) in zip(streams, self._compute, inputs):
                 compute.wait_stream(stream)
                 with torch.cuda.stream(compute):
-                    out = flash_attn_func(
-                        q[None, start:], k[None], v[None], causal=False
-                    )
-                    outputs.append(out[0])
+                    if plan is not None:
+                        outputs.append(plan(q, k, v))
+                    else:
+                        out = flash_attn_func(
+                            q[None, start:], k[None], v[None], causal=False
+                        )
+                        outputs.append(out[0])
                 done.append(compute.record_event())
             if previous is not None:
                 finish(previous)
             # Keep the input storage alive until the FA completion event.
             previous = first, inputs, outputs, done
+            first += heads
         finish(previous)
         return [x.flatten(1, 2) for x in result]
 
-    def attend(self, qkvs, query_start=0, *, algorithm="ulysses"):
+    def attend(self, qkvs, query_start=0, *, algorithm="ulysses", plan=None):
         """Attend a global query suffix to all KV rows, returning local row shards.
 
         Each rank supplies three [rows, 56 / tp, 128] BF16 tensors. Sequence
@@ -281,9 +297,12 @@ class Exchange:
                     )
             return outputs
         targets = [max(0, i - query_start) for i in offsets]
-        chunk = self._group_heads(offsets[-1], query_start)
-        if self.sp > 1 and chunk < self._heads:
-            return self._pipelined(qkvs, offsets, query_start, targets, chunk)
+        if self.sp > 1:
+            if plan is not None and plan.groups and not query_start:
+                return self._pipelined(qkvs, offsets, 0, targets, plan.groups, plan)
+            groups = self._head_groups(offsets[-1], query_start)
+            if len(groups) > 1:
+                return self._pipelined(qkvs, offsets, query_start, targets, groups)
         inputs = (
             self._gather_heads(qkvs, offsets, 0, self._heads) if self.sp > 1 else qkvs
         )

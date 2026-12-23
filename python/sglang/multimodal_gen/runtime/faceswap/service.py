@@ -11,6 +11,7 @@ import tempfile
 import time
 import uuid
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from pathlib import Path
 from typing import Literal
@@ -158,6 +159,7 @@ class Control:
 
     def __init__(self, job_id, timeout):
         self.job_id = job_id
+        self.stage = "input"
         self.started = time.monotonic()
         self.deadline = self.started + timeout if timeout > 0 else None
         self.reason = None
@@ -173,6 +175,22 @@ class Control:
     def check(self):
         if self.reason or (self.deadline and time.monotonic() >= self.deadline):
             raise InterruptedError(self.reason or "Request timed out.")
+
+    async def join_work(self, work):
+        """Turn a server shutdown into cooperative cancellation of blocking work.
+
+        Cancelling asyncio.to_thread cannot stop its thread. Keep temporary
+        files, transfer clients and stage locks alive until the worker returns.
+        Callers check cancellation after applying any committed DB transition.
+        """
+        task = asyncio.ensure_future(work)
+        while not task.done():
+            try:
+                await asyncio.shield(task)
+            except asyncio.CancelledError:
+                # Repeated shutdown signals must not detach a live thread.
+                self.cancel("Request cancelled.")
+        return task.result()
 
 
 async def _notify(jobs, control, url):
@@ -222,10 +240,14 @@ class Jobs:
         self.reference = reference
         Denoising.resolve(self.execution, reference=reference)
         self.backend_url = f"http://127.0.0.1:{port}"
-        self.queue = QueueStore(self.output_root / "queue.sqlite3")
+        self.pipelined = os.environ.get("FACESWAP_PIPELINE") == "1"
+        self.queue = QueueStore(
+            self.output_root / "queue.sqlite3", pipelined=self.pipelined
+        )
         self.history = deque(maxlen=history_size)
-        self.admission = asyncio.Lock()
-        self.control = None
+        self.slots = {stage: asyncio.Lock() for stage in ("input", "model", "delivery")}
+        self.admission = self.slots["input"]
+        self.controls = {}
         self.active = None
         self.closing = False
         self.callbacks = set()
@@ -274,9 +296,9 @@ class Jobs:
         job_id = req.task_id or uuid.uuid4().hex
         if self.closing:
             return {"code": 1, "message": "Server draining", "id": job_id}
+        if job_id in self.controls:
+            return {"code": 1, "message": "taskId already exists", "id": job_id}
         if self.admission.locked():
-            if self.control and self.control.job_id == job_id:
-                return {"code": 1, "message": "taskId already exists", "id": job_id}
             return {"code": 2, "message": "A task is running.", "id": job_id}
         await self.admission.acquire()
         submitted = False
@@ -320,23 +342,26 @@ class Jobs:
             try:
                 await asyncio.shield(reservation)
                 await self.store.upsert(job_id, job)
-                self.control = control
-                self.active = self.start(
+                self.controls[job_id] = control
+                # Keep the task referenced until it releases its own slot.
+                control.task = self.active = self.start(
                     job_id, self._dispatch(control, req, config, inputs, remote, pair)
                 )
             except BaseException:
                 # Cancelling the client cannot stop a database write in a thread.
                 # Only release the slot if this submission actually acquired it.
-                await reservation
-                self.control = None
-                await asyncio.to_thread(
-                    self.queue.finish,
-                    {
-                        **job,
-                        "status": "failed",
-                        "error": {"message": "Submission failed"},
-                        "completed_at": int(time.time()),
-                    },
+                await control.join_work(reservation)
+                self.controls.pop(job_id, None)
+                await control.join_work(
+                    asyncio.to_thread(
+                        self.queue.finish,
+                        {
+                            **job,
+                            "status": "failed",
+                            "error": {"message": "Submission failed"},
+                            "completed_at": int(time.time()),
+                        },
+                    )
                 )
                 await self.store.pop(job_id)
                 raise
@@ -356,7 +381,7 @@ class Jobs:
                 self.admission.release()
 
     async def lookup(self, job_id):
-        if (self.control and self.control.job_id == job_id) or job_id in self.history:
+        if job_id in self.controls or job_id in self.history:
             job = await self.store.get(job_id)
             if job:
                 return job.copy()
@@ -365,35 +390,40 @@ class Jobs:
     async def list_page(self, **options):
         page = await asyncio.to_thread(self.queue.list_page, **options)
         for i, job in enumerate(page["data"]):
-            if self.control and self.control.job_id == job["id"]:
+            if job["id"] in self.controls:
                 page["data"][i] = await self.lookup(job["id"])
         return page
 
     async def admin_queue(self, status=None, limit=100):
         snapshot = await asyncio.to_thread(self.queue.snapshot, status, limit)
         for row in snapshot["tasks"]:
-            if self.control and self.control.job_id == row["task_id"]:
+            if row["task_id"] in self.controls:
                 row["backend_response"] = await self.lookup(row["task_id"])
         return snapshot
 
     async def health(self):
-        return {
+        health = {
             "status": "ok",
             "backends": {"faceswap": True},
             "queue": await asyncio.to_thread(self.queue.counts),
         }
+        if self.pipelined:
+            health["pipeline"] = {
+                "accepting": not self.closing and not self.admission.locked(),
+                **{name: lock.locked() for name, lock in self.slots.items()},
+            }
+        return health
 
     async def record_callback(self, job_id, status):
         await asyncio.to_thread(self.queue.callback, job_id, status)
         await self.store.update_fields(job_id, {"callback_status": status})
 
     async def cancel(self, job_id):
-        if (
-            await asyncio.to_thread(self.queue.cancel, job_id)
-            and self.control
-            and self.control.job_id == job_id
-        ):
-            self.control.cancel("Request cancelled.")
+        if not await asyncio.to_thread(self.queue.cancel, job_id):
+            # A terminal commit can precede the in-memory update by one turn.
+            return await asyncio.to_thread(self.queue.get, job_id)
+        if control := self.controls.get(job_id):
+            control.cancel("Request cancelled.")
             await self.store.update_fields(job_id, {"cancel_requested": True})
         return await self.lookup(job_id)
 
@@ -424,7 +454,8 @@ class Jobs:
 
     def _stage(self, transfers, directory, inputs, remote):
         staged = {**inputs, "staged_dir": directory.name}
-        for name in ("video", "head_image"):
+
+        def fetch(name):
             if name in remote:
                 transfers.download(remote[name], directory / inputs[name])
             else:
@@ -433,7 +464,58 @@ class Jobs:
                     raise ValueError("Local input changed")
                 staged[name] = name + src.suffix.lower()
                 shutil.copyfile(src, directory / staged[name])
+
+        if self.pipelined and len(remote) == 2:
+            # Construct the lazy object-store client before sharing it.
+            if any(bucket for bucket, _ in remote.values()):
+                transfers.sdk()
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                head = pool.submit(fetch, "head_image")
+                fetch("video")
+                head.result()
+        else:
+            fetch("video")
+            fetch("head_image")
         return self._pair(staged)
+
+    async def _handoff(self, control, stage):
+        """Hold the old slot until the next one and its DB reservation are ready."""
+        if control.stage == stage or (stage == "delivery" and not self.pipelined):
+            return
+        slot = self.slots[stage]
+        if self.pipelined:
+            while True:
+                control.check()
+                try:
+                    # A queued cancellation must not wait for a long video.
+                    await asyncio.wait_for(slot.acquire(), timeout=0.25)
+                    break
+                except TimeoutError:
+                    pass
+        try:
+            control.check()
+            job_id = control.job_id
+            if stage == "model":
+                started = await control.join_work(
+                    asyncio.to_thread(
+                        self.queue.running, job_id, await self.lookup(job_id)
+                    )
+                )
+            else:
+                started = await control.join_work(
+                    asyncio.to_thread(self.queue.delivering, job_id)
+                )
+            if not started:
+                control.cancel("Request cancelled.")
+                control.check()
+        except BaseException:
+            if self.pipelined:
+                slot.release()
+            raise
+        if self.pipelined:
+            self.slots[control.stage].release()
+            control.stage = stage
+        control.check()
 
     async def _dispatch(self, control, req, config, inputs, remote, pair):
         job_id = control.job_id
@@ -463,21 +545,21 @@ class Jobs:
                             prefix=".faceswap-input-", dir=self.output_root
                         )
                     )
-                    pair = await asyncio.to_thread(
-                        self._stage, transfers, Path(directory), inputs, remote
+                    pair = await control.join_work(
+                        asyncio.to_thread(
+                            self._stage, transfers, Path(directory), inputs, remote
+                        )
                     )
                 control.check()
-                await asyncio.to_thread(validate_source, pair, control.check)
+                await control.join_work(
+                    asyncio.to_thread(validate_source, pair, control.check)
+                )
                 control.check()
                 failure = "Video generation failed"
                 result = self.output_root / job_id / pair.result_name
-                started = await asyncio.to_thread(
-                    self.queue.running, job_id, await self.lookup(job_id)
-                )
-                if not started:
-                    control.cancel("Request cancelled.")
-                control.check()
+                await self._handoff(control, "model")
                 fields = await self.generate(job_id, pair, control)
+                await self._handoff(control, "delivery")
                 control.check()
                 path = str(result)
                 url = None
@@ -487,7 +569,9 @@ class Jobs:
                         config, req.output_object_key, job_id, result.suffix
                     )
                     bucket = req.output_bucket or config.bucket_name
-                    url = await asyncio.to_thread(transfers.upload, result, bucket, key)
+                    url = await control.join_work(
+                        asyncio.to_thread(transfers.upload, result, bucket, key)
+                    )
                     control.check()
                     fields.update(object_key=key, output_bucket=bucket)
                     path = None
@@ -520,38 +604,58 @@ class Jobs:
             logger.error(
                 "FaceSwap job %s failed (%s, %s)", job_id, failure, type(exc).__name__
             )
+            if failure == "Video upload failed":
+                # Keep the only copy available for upload recovery.
+                result = None
+            update = {"status": "failed", "error": {"message": failure}}
+        finally:
+            if timer:
+                timer.cancel()
+            # Cancellation during persistence must not orphan a process lock.
+            await control.join_work(self._finish(control, update, sync, result))
+
+    async def _finish(self, control, update, sync, result):
+        job_id = control.job_id
+        try:
+            update.setdefault("completed_at", int(time.time()))
+            job = await self.lookup(job_id)
+            try:
+                settled = await asyncio.to_thread(
+                    self.queue.finish,
+                    {**job, **update},
+                    previous=job,
+                    deadline=control.deadline,
+                )
+            except sqlite3.Error:
+                logger.exception("Could not save FaceSwap task %s", job_id)
+                settled = {
+                    "status": "failed",
+                    "error": {"message": "Task persistence failed"},
+                }
             if (
-                result
-                and failure != "Video upload failed"
+                settled["status"] == "failed"
+                and result
                 and not result.parent.is_symlink()
             ):
                 try:
                     result.unlink(missing_ok=True)
                 except OSError:
                     logger.warning("Could not discard result for %s", job_id)
-            update = {"status": "failed", "error": {"message": failure}}
+            await self.store.update_fields(job_id, settled)
+            if self.history.maxlen:
+                expired = (
+                    self.history[0]
+                    if len(self.history) == self.history.maxlen
+                    else None
+                )
+                self.history.append(job_id)
+                if expired:
+                    await self.store.pop(expired)
         finally:
-            if timer:
-                timer.cancel()
+            control.elapsed = time.monotonic() - control.started
+            control.done.set()
             try:
-                update.setdefault("completed_at", int(time.time()))
-                job = await self.lookup(job_id)
-                try:
-                    await asyncio.to_thread(self.queue.finish, {**job, **update})
-                except sqlite3.Error:
-                    logger.exception("Could not save FaceSwap task %s", job_id)
-                    update = {
-                        "status": "failed",
-                        "error": {"message": "Task persistence failed"},
-                    }
-                await self.store.update_fields(job_id, update)
-                if self.history.maxlen:
-                    if len(self.history) == self.history.maxlen:
-                        await self.store.pop(self.history.popleft())
-                    self.history.append(job_id)
-            finally:
-                control.elapsed = time.monotonic() - control.started
-                control.done.set()
-                self.control = None
-                self.admission.release()
                 await sync
+            finally:
+                self.controls.pop(job_id, None)
+                self.slots[control.stage].release()

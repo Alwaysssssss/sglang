@@ -13,6 +13,44 @@ from unittest.mock import patch
 
 
 @unittest.skipUnless(importlib.util.find_spec("flash_attn"), "requires FlashAttention")
+class TestHeadGroups(unittest.TestCase):
+    def test_plans(self):
+        root = Path(__file__).resolve().parent
+        with patch.object(sys, "path", [str(root), *sys.path]), patch.dict(os.environ):
+            from bench_sp_exchange import parse_plan, variants
+            from runtime.faceswap.parallel_p2p import P2PExchange
+
+        for invalid in ("2++5", "-1+8", "0+7", "2+3", "8", "x"):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                parse_plan(invalid, 7)
+        plans = [parse_plan(value, 7) for value in ("2+3+2", "1+2+3+1")]
+        exchange = P2PExchange.__new__(P2PExchange)
+        exchange.tp, exchange.sp, exchange._heads = 1, 8, 7
+        with patch("runtime.faceswap.parallel_p2p.P2PExchange", return_value=exchange):
+            cases = variants(
+                SimpleNamespace(
+                    sp=8,
+                    candidate="runtime.faceswap.parallel_p2p:P2PExchange",
+                    plans=plans,
+                )
+            )
+        self.assertEqual(
+            list(cases), ["candidate/auto", "candidate/2+3+2", "candidate/1+2+3+1"]
+        )
+        for n, full, suffix in (
+            (10248, (7,), (7,)),
+            (33739, (3, 3, 1), (4, 3)),
+            (65536, (2, 2, 2, 1), (2, 2, 2, 1)),
+            (127711, (1,) * 7, (1,) * 7),
+        ):
+            for start, auto in ((0, full), (n // 2, suffix)):
+                self.assertEqual(
+                    [ex._head_groups(n, start) for ex in cases.values()],
+                    [auto, (2, 3, 2), (1, 2, 3, 1)],
+                )
+
+
+@unittest.skipUnless(importlib.util.find_spec("flash_attn"), "requires FlashAttention")
 class TestExchange(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -95,8 +133,13 @@ class TestExchange(unittest.TestCase):
                     expected.append(ref[rows, heads].contiguous().to(rank))
                 # Exercise both the bulk and pipelined paths, including a
                 # partial final head group, even for this small synthetic case.
-                for chunk in (56 // world, 5):
-                    with patch.object(exchange, "_group_heads", return_value=chunk):
+                plans = [("_group_heads", 56 // world), ("_group_heads", 5)]
+                if world == 8:
+                    plans.extend(
+                        [("_head_groups", (2, 3, 2)), ("_head_groups", (1, 2, 3, 1))]
+                    )
+                for method, plan in plans:
+                    with patch.object(exchange, method, return_value=plan):
                         actual = exchange.attend(shards, query_start=start)
                     self.assertEqual(len(actual), world)
                     for x, y in zip(actual, expected):
@@ -251,6 +294,7 @@ class TestExchange(unittest.TestCase):
 
         dit = ParallelDiT.__new__(ParallelDiT)
         dit.tp, dit.sp, dit.ranks = 1, 2, range(2)
+        dit.sp_tuned = False
         dit.cached, dit.transport, dit.algorithm = True, "torch", "ulysses"
         layer = Block(*(torch.zeros(1) for _ in Block._fields))
         dit.host = [[layer] * 50]

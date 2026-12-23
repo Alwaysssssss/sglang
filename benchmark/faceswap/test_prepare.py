@@ -69,6 +69,7 @@ class VideoPreparationTest(unittest.TestCase):
         parallel=False,
         cached_parallel=False,
         strategy="pad_reflect",
+        early_description=False,
     ):
         req = Request(self.video, self.root / f"{head}.png", seed, frames, strategy)
         pair = {
@@ -91,9 +92,20 @@ class VideoPreparationTest(unittest.TestCase):
             pair["num_frames"] = req.frame_count()
             return prep.prepare_pair(pair, args, describe or self._describe)
         if parallel:
-            return prepare_parallel(req, pair, args, describe or self._describe)
+            return prepare_parallel(
+                req,
+                pair,
+                args,
+                describe or self._describe,
+                early_description=early_description,
+            )
         return self.cache.prepare(
-            req, pair, args, describe or self._describe, parallel=cached_parallel
+            req,
+            pair,
+            args,
+            describe or self._describe,
+            parallel=cached_parallel,
+            early_description=early_description,
         )
 
     @staticmethod
@@ -120,6 +132,192 @@ class VideoPreparationTest(unittest.TestCase):
                 ):
                     row = self._prepare(name, frames=frames, box=box, parallel=True)
                 self.assertEqual(row, expected)
+                self.assertEqual(self._files(folder), files)
+
+    def test_staged_content_and_model_reuse_only_share_media_bytes(self):
+        import batch_headswap_prepare as prep
+        from runtime.faceswap.pipeline import FaceSwapEngine
+
+        engine = object.__new__(FaceSwapEngine)
+        engine.output_root = engine.model = engine.qwen = self.root
+        engine.reference = engine._face_hit = False
+        engine.launch = None
+        engine.execution = {
+            "result_cache_entries": 2,
+            "parallel_prepare": True,
+            "early_description": True,
+            "parallel_post": True,
+        }
+        engine.config = {}
+        engine._describe = self._describe
+        engine.video_cache = VideoPreparationCache(content_cache=True)
+        calls = []
+
+        def run_request(inputs):
+            calls.append(inputs["num_frames"])
+            shutil.copyfile(inputs["guide_video_path"], inputs["save_result_path"])
+
+        engine.runner = Namespace(
+            conditioner_hit=True,
+            prepare_request=lambda x: x,
+            set_progress_callback=lambda fn: None,
+            run_request=run_request,
+            close=lambda: None,
+        )
+
+        def run(name, **options):
+            folder = self.root / (".faceswap-input-" + name)
+            folder.mkdir()
+            video = Path(shutil.copy(self.video, folder / "input.mp4"))
+            head = Path(shutil.copy(self.root / "blue.png", folder / "head.png"))
+            request = Request(video, head, 42, 36, staged_dir=folder.name, **options)
+            with (
+                patch.object(prep, "fit_canvas", return_value=(96, 64)),
+                patch("torch.cuda.reset_peak_memory_stats"),
+                patch("torch.cuda.synchronize"),
+                patch("torch.cuda.max_memory_allocated", return_value=0),
+            ):
+                return engine.run_to_post(request, name, lambda p: None)
+
+        first = run("first")
+        self.assertTrue(first.metrics["result_cache_stored"])
+        # The second job can start before the first has entered post.
+        Path(first.row["save_result_path"]).write_bytes(b"overwritten")
+        shutil.rmtree(self.root / ".faceswap-input-first")
+        second = run("second")
+        self.assertTrue(second.metrics["result_cache_hit"])
+        self.assertTrue(second.metrics["video_prepare_hit"])
+        self.assertFalse(second.metrics["conditioner_hit"])
+        self.assertEqual(second.metrics["denoise"]["model_evaluations"], 0)
+        self.assertEqual(calls, [39])
+        self.assertEqual(second.row["source"]["video"], str(second.request.video))
+        self.assertEqual(second.row["head_image"], str(second.request.head))
+        engine.post(second)
+        for name in ("meta.json", "pair.json", "manifest.jsonl", "inputs/inputs.json"):
+            text = (second.out / name).read_text()
+            self.assertNotIn("first", text)
+            self.assertIn("second", text)
+        self.assertTrue((second.out / "result.mp4").stat().st_size)
+
+        changed = run("third", denoise_profile="faster", faster_steps=7)
+        self.assertTrue(changed.metrics["video_prepare_hit"])
+        self.assertFalse(changed.metrics["result_cache_hit"])
+        self.assertEqual(calls, [39, 39])
+        engine.video_cache = VideoPreparationCache()
+        for name in ("uncached_a", "uncached_b"):
+            isolated = run(name)
+            self.assertFalse(isolated.metrics["video_prepare_hit"])
+        self._make_video(38)
+        other = run("fourth")
+        self.assertFalse(other.metrics["video_prepare_hit"])
+        self.assertFalse(other.metrics["result_cache_hit"])
+        self.assertEqual(calls, [39, 39, 39])
+        engine.close()
+        self.assertIsNone(engine._results)
+
+    def test_early_description_overlaps_decode_on_cache_miss(self):
+        from threading import Barrier, current_thread
+
+        import batch_headswap_prepare as prep
+
+        caller = current_thread()
+        probe = Request.probe_source
+        decode = prep.decode_first_frames
+        preview_and_probe = Barrier(2, timeout=10)
+        decode_and_describe = Barrier(2, timeout=10)
+
+        def probe_source(request):
+            preview_and_probe.wait()
+            return probe(request)
+
+        def decode_frames(path, n):
+            self.assertIsNot(current_thread(), caller)
+            if n == 1:
+                preview_and_probe.wait()
+            else:
+                decode_and_describe.wait()
+            return decode(path, n)
+
+        def describe(image, seed):
+            self.assertIs(current_thread(), caller)
+            decode_and_describe.wait()
+            return self._describe(image, seed)
+
+        with (
+            patch.object(Request, "probe_source", probe_source),
+            patch.object(prep, "decode_first_frames", decode_frames),
+        ):
+            self._prepare(
+                "early", cached_parallel=True, early_description=True, describe=describe
+            )
+        self.assertFalse(self.cache.hit)
+        with patch.object(prep, "decode_first_frames", side_effect=AssertionError):
+            self._prepare("cached", cached_parallel=True, early_description=True)
+        self.assertTrue(self.cache.hit)
+        self.assertTrue(self.cache.head_hit)
+
+    def test_early_description_uses_final_display_canvas(self):
+        from runtime.faceswap import prepare
+
+        sizes = []
+
+        def describe(image, seed):
+            sizes.append(image.size)
+            return str(image.size)
+
+        options = {"frames": 38, "describe": describe, "parallel": True}
+        folder = self.root / "display"
+        expected = self._prepare("display", **options)
+        files = self._files(folder)
+        for preview, calls in (
+            ((96, 64), [(64, 96), (96, 64)]),
+            (RuntimeError("preview unavailable"), [(96, 64)]),
+        ):
+            sizes.clear()
+            shutil.rmtree(folder)
+            with patch.object(prepare, "_first_canvas", side_effect=[preview]):
+                actual = self._prepare("display", early_description=True, **options)
+            self.assertEqual(sizes, calls)
+            self.assertEqual(actual, expected)
+            self.assertEqual(self._files(folder), files)
+
+    def test_early_description_validates_before_publication(self):
+        from runtime.faceswap import prepare
+
+        with self.assertRaisesRegex(ValueError, "Cannot use 40 H3 frames from 39"):
+            self._prepare(
+                "short",
+                frames=40,
+                parallel=True,
+                early_description=True,
+                describe=lambda *_: self.fail("described an invalid request"),
+            )
+        with (
+            patch.object(
+                prepare, "_write_video", side_effect=RuntimeError("bad guide")
+            ),
+            self.assertRaisesRegex(RuntimeError, "bad guide"),
+        ):
+            self._prepare("failed", cached_parallel=True, early_description=True)
+        for name in ("short", "failed"):
+            for path in ("pair.json", "inputs/inputs.json"):
+                self.assertFalse((self.root / name / path).exists())
+        with patch.object(prepare, "_first_canvas", side_effect=AssertionError) as hint:
+            self._prepare("serial", early_description=True)
+            hint.assert_not_called()
+        self.assertFalse(self.cache.hit)
+
+    def test_early_description_keeps_chunk_and_truncate_outputs(self):
+        self._make_video(363)
+        for strategy in ("chunk_pad_reflect", "truncate"):
+            with self.subTest(strategy=strategy):
+                options = {"strategy": strategy, "parallel": True}
+                folder = self.root / strategy
+                expected = self._prepare(strategy, **options)
+                files = self._files(folder)
+                shutil.rmtree(folder)
+                actual = self._prepare(strategy, early_description=True, **options)
+                self.assertEqual(actual, expected)
                 self.assertEqual(self._files(folder), files)
 
     def test_cached_padding_keeps_the_real_input_and_isolates_truncate(self):
@@ -394,6 +592,38 @@ class VideoPreparationTest(unittest.TestCase):
         self.assertTrue(self.cache.hit)
         self.assertFalse(self.cache.head_hit)
 
+    def test_multi_entry_retains_immutable_bytes_and_evicts_by_recency(self):
+        self.cache = VideoPreparationCache(capacity=2)
+        a = self._prepare("a", cached_parallel=True, early_description=True)
+        original = (self.root / "a" / "guide.mp4").read_bytes()
+        (self.root / "a" / "guide.mp4").write_bytes(b"changed job file")
+        self._prepare("b", head="red", frames=22)
+        self.assertFalse(self.cache.hit or self.cache.head_hit)
+        with patch.object(
+            Request, "probe_source", side_effect=AssertionError("reprobe")
+        ):
+            again = self._prepare("a2", cached_parallel=True, early_description=True)
+        self.assertTrue(self.cache.hit and self.cache.head_hit)
+        self.assertEqual(a["source"], again["source"])
+        self.assertEqual((self.root / "a2" / "guide.mp4").read_bytes(), original)
+        self._prepare("c", box=(64, 64))
+        self.assertFalse(self.cache.hit or self.cache.head_hit)
+        self._prepare("a3")
+        self.assertTrue(self.cache.hit and self.cache.head_hit)
+        self._prepare("b2", head="red", frames=22)
+        self.assertFalse(self.cache.hit or self.cache.head_hit)
+
+    def test_multi_entry_uses_one_compressed_byte_budget(self):
+        self._prepare("measure")
+        limit = self.cache.retained_bytes
+        self.cache = VideoPreparationCache(max_bytes=limit, capacity=4)
+        for name, frames in (("full", "auto"), ("short", 22), ("full2", "auto")):
+            self._prepare(name, frames=frames)
+            self.assertLessEqual(self.cache.retained_bytes, limit)
+            self.assertFalse(self.cache.hit)
+        self._prepare("full3")
+        self.assertTrue(self.cache.hit and self.cache.head_hit)
+
     def test_zero_budget_retains_neither_entry(self):
         self.cache = VideoPreparationCache(max_bytes=0)
         self.cache.precompute_head(self.root / "blue.png", 96, 64)
@@ -495,7 +725,7 @@ class VideoPreparationTest(unittest.TestCase):
             check=True,
         )
         rotated.replace(self.video)
-        row = self._prepare("rotated")
+        row = self._prepare("rotated", cached_parallel=True, early_description=True)
         self.assertFalse(self.cache.hit)
         self.assertFalse(self.cache.head_hit)
         self.assertFalse(row["gt_passthrough"])

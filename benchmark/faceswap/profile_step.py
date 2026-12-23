@@ -35,6 +35,11 @@ def profile_step(model, inputs, *, group_ffn=False):
         slots = getattr(weights, "offload_block_cuda_buffers", None) or ()
         for block in (*weights.blocks, *slots):
             for key in ("to_q", "to_k", "to_v", "to_out"):
+                if key == "to_out" and getattr(
+                    model.transformer_infer, "_faceswap_residual_gemm", None
+                ):
+                    # Replacing apply would disable the GEMM epilogue guard.
+                    continue
                 track(getattr(block.attn, key), "apply", "attention_projections")
             for key in ("norm_q", "norm_k"):
                 track(getattr(block.attn, key), "apply", "qk_norm")
@@ -51,7 +56,15 @@ def profile_step(model, inputs, *, group_ffn=False):
             track(tr.offload_manager, "wait_ready", "wait_block")
         if tr.use_fused_qkv_norm_rope:
             track(tr.qkv_norm_rope, "apply", "qk_rope")
+            if getattr(model, "_faceswap_target_output", False):
+                from runtime.faceswap import target_output
+
+                track(target_output, "_norm_rope", "qk_rope")
+        if hasattr(model, "post_infer"):
+            track(model.post_infer, "infer", "output_heads")
         track(invariants, "flash_attn_varlen_func_v2", "flash_attention")
+        if sm89 := getattr(model, "_faceswap_sm89", None):
+            track(type(sm89), "__call__", "flash_attention")
         track(modulation, "modulate", "modulation")
         if group_ffn:
             # Wrapping MMWeight.apply would disable the tiled FFN fast path.

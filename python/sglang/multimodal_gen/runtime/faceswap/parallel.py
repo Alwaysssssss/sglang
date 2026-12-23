@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Single-request BF16 parallelism for the packed H3 ref2av transformer.
 
-Only the transformer stack spans devices. GPU 0 owns the original pre-infer,
-noise generator, scheduler, velocity history and media pipeline. All SP ranks
+GPU 0 owns pre-infer, noise, the scheduler and velocity history. The optional
+video VAE uses the same devices before and after denoising. All SP ranks
 share the same host weights, including any repacked TP shards.
 """
 
@@ -26,6 +26,7 @@ from .parallel_weights import (
     workspace_bytes,
 )
 from .qk_rope import _run as norm_rope
+from .qk_rope import pack_qkv
 from .swiglu import _swiglu
 
 _GIB = 1 << 30
@@ -48,6 +49,36 @@ def _tiles(x, block, tile):
         torch.mm(activation, block.down, out=y[start : start + tile])
         del activation
     return y
+
+
+def _long_sp2_ffn(x, block, tile, tables, stats):
+    """Fuse only long local rows, never the reduction axis or a TP slice."""
+    from .swiglu import _checked_table
+    from .swiglu_epilogue import GROUP_48, _check, fused_up
+
+    if not (
+        49152 <= len(x) <= 65536
+        and x.is_contiguous()
+        and x.dtype == torch.bfloat16
+        and block.up.shape == (5376, 28672)
+        and block.up.T.is_contiguous()
+        and not torch.is_autocast_enabled()
+    ):
+        return _tiles(x, block, tile)
+    key = x.device.index, len(x) % 16 == 0
+    if key not in tables:
+        try:
+            table = _checked_table()
+            _check(block.up, table, len(x), GROUP_48)
+        except Exception as exc:  # noqa: BLE001 - optional self-check
+            logging.getLogger(__name__).warning("Keeping tiled SP2 FFN. %s", exc)
+            stats["sp_ffn_fallback"] = "self_check"
+            table = None
+        tables[key] = table
+    if tables[key] is None:
+        return _tiles(x, block, tile)
+    stats["sp_ffn_calls"] += 1
+    return fused_up(x, block.up.T, tables[key], GROUP_48) @ block.down
 
 
 def _qkv(x, block, rotary, *, columns=None, start=0):
@@ -106,7 +137,9 @@ def _project(x, post, indices, table):
 
 
 class ParallelDiT:
-    def __init__(self, model, tp, sp, *, transport="torch", algorithm="ulysses"):
+    def __init__(
+        self, model, tp, sp, *, transport="torch", algorithm="ulysses", sp_tuned=False
+    ):
         if algorithm not in ("ulysses", "hidden", "kv", "ring", "usp"):
             raise ValueError(f"Unknown H3 SP algorithm: {algorithm}")
         if algorithm == "usp" and (tp, sp) != (1, 4):
@@ -125,6 +158,13 @@ class ParallelDiT:
         else:
             raise ValueError(f"Unknown H3 SP transport: {transport}")
         self.transport = transport
+        self.sp_tuned = sp_tuned
+        if sp_tuned:
+            from .parallel_attention import load_kernels
+
+            if tp != 1 or sp not in (2, 4, 8) or algorithm != "ulysses":
+                raise ValueError("Tuned H3 SP requires pure Ulysses SP2, SP4 or SP8")
+            self.sp_kernels = load_kernels(sp)
         self.model = model
         tr = model.transformer_infer
         blocks = model.transformer_weights.blocks
@@ -148,6 +188,46 @@ class ParallelDiT:
         self.ada = []
         self.resident = [{} for _ in self.ranks]
 
+    def release_native_buffers(self) -> int:
+        """Retire the unused single-GPU slots on a dedicated parallel worker."""
+        model = self.model
+        tr = model.transformer_infer
+        release = getattr(model, "release_block_offload_buffers", None)
+        manager = getattr(tr, "offload_manager", None)
+        slots = getattr(model.transformer_weights, "offload_block_cuda_buffers", None)
+        if (
+            self.tp * self.sp <= 1
+            or getattr(model, "training", False)
+            or not model.block_offload
+            or not callable(release)
+            or getattr(tr, "resident_blocks", None) is not None
+            or not getattr(manager, "need_init_first_buffer", False)
+            or slots is None
+            or len(slots) != 2
+            or any(
+                model.config.get(key)
+                for key in (
+                    "dit_release_block_offload_buffers",
+                    "dit_disk_streaming",
+                    "cpu_offload_block_contiguous",
+                    "lazy_load",
+                    "lora_dynamic_apply",
+                    "use_compile",
+                )
+            )
+        ):
+            return 0
+        # The merged host tensors are owned by self.host. Placement uses its
+        # own slots, and the native block loop will never run on this worker.
+        del manager, slots
+        before = torch.cuda.memory_allocated(0)
+        release()
+        # LightX2V sets the manager to None. Its to_cpu() teardown tests
+        # hasattr and would then write need_init_first_buffer on None.
+        if getattr(tr, "offload_manager", False) is None:
+            del tr.offload_manager
+        return max(0, before - torch.cuda.memory_allocated(0))
+
     def preload(self):
         # Keep the primary device available for Qwen, VAE and changing canvases.
         # Only immutable checkpoint weights survive the request.
@@ -168,6 +248,17 @@ class ParallelDiT:
         if local * 7168 >= 2**31:
             raise ValueError("H3 shard exceeds supported rotary index range")
         self.slices = row_slices(rows, self.tp, self.sp)
+        self.attention_plan = None
+        self.ffn_tables = None
+        if self.sp_tuned:
+            from .parallel_attention import AttentionPlan
+
+            self.attention_plan = AttentionPlan(
+                self.sp, self.transport, rows, self.sp_kernels, stats
+            )
+            if self.sp == 2 and self.attention_plan.kernel and local >= 49152:
+                self.ffn_tables = {}
+                stats["sp_ffn_calls"] = 0
         self.tile = min(32768, local)
         if not self.model.prepost_resident:
             self.model.pre_weight.to_cuda()
@@ -297,6 +388,8 @@ class ParallelDiT:
     def _block(self, i, hidden, indices, rotary, tables, start):
         blocks = [place.take(i) for place in self.places]
         mods, shards = [], []
+        plan = self.attention_plan if i != 49 else None
+        packed = plan is not None and plan.pack_heads and not start
         for rank, x in enumerate(hidden):
             with torch.cuda.device(rank):
                 shift, gate, mlp, gate_ff = tables[rank][i].split(
@@ -306,14 +399,26 @@ class ParallelDiT:
                 norm = fused_norm(x, blocks[rank].n1, shift, indices[rank])[1]
                 if self.algorithm == "hidden":
                     shards.append(norm)
+                elif packed:
+                    shards.append(
+                        pack_qkv(
+                            norm, blocks[rank], rotary[rank], self.sp, plan.pack_heads
+                        )
+                    )
                 else:
                     shards.append(_qkv(norm, blocks[rank], rotary[rank]))
                 del norm
         if self.algorithm == "hidden":
             heads = _hidden_attention(self.exchange, shards, blocks, rotary, start)
+        elif packed:
+            heads = self.exchange.attend_packed(shards, plan)
+            self.stats["sp_packed_blocks"] += 1
         else:
             heads = self.exchange.attend(
-                shards, query_start=start, algorithm=self.algorithm
+                shards,
+                query_start=start,
+                algorithm=self.algorithm,
+                plan=plan,
             )
         del shards
         updates = [h.flatten(1) @ block.out for h, block in zip(heads, blocks)]
@@ -332,7 +437,12 @@ class ParallelDiT:
                 hidden[rank], x = fused_norm(
                     update, block.n2, mlp, rows, hidden[rank][-len(update) :], gate
                 )
-                ff.append(_tiles(x, block, self.tile))
+                if self.ffn_tables is None:
+                    ff.append(_tiles(x, block, self.tile))
+                else:
+                    ff.append(
+                        _long_sp2_ffn(x, block, self.tile, self.ffn_tables, self.stats)
+                    )
                 del x
         del updates, update
         self.exchange.reduce(ff)
@@ -445,6 +555,7 @@ class ParallelDiT:
             raise
         finally:
             self.places.clear()
+            self.ffn_tables = self.attention_plan = None
             self.ada.clear()
             self.post = {}
             self.events.clear()

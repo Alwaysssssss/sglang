@@ -11,6 +11,13 @@ from lightx2v.common.ops.attn.flash_attn import (
 from lightx2v.utils.envs import GET_DTYPE
 
 
+def prefix_budget(free, rows):
+    # After staging blocks, reserve the rest of the request's activations,
+    # allocator headroom and output workspace. Do not consume arbitrary spare VRAM.
+    reserve = (4 << 30) + rows * (152 << 10)
+    return max(0, min(6 << 30, free - reserve))
+
+
 def _supported(model):
     config = model.config
     return (
@@ -112,8 +119,38 @@ class _RequestState:
         self.sage = getattr(model, "_faceswap_sage", None)
         self.pv_accum = getattr(model, "_faceswap_pv_accum", "fp16+fp32")
         self.stats = stats
+        self.bmm = None
+        if getattr(model, "_faceswap_qkv_bmm", False):
+            from .qkv_bmm import project, supports_rows
+
+            if supports_rows(self.pre.scheduler.layout.sequence_length):
+                self.bmm = project
+            stats.update(qkv_bmm_calls=0, qkv_bmm_fallbacks=0)
         self.prompt = self.positions = self.length_key = None
         self.target_start = _target_start(model)
+        # Resolve both shapes once, including the short suffix when the
+        # layout permits target-only queries. Fixed tiles ignore query_rows.
+        policy = getattr(model, "_faceswap_sm89", None)
+        self.sm89 = self.sm89_last = policy
+        if policy is not None:
+            stats.update(sm89_calls=0, sm89_fallbacks=0)
+            if hasattr(policy, "for_rows"):
+                rows = self.pre.scheduler.layout.sequence_length
+                self.sm89 = self.sm89_last = policy.for_rows(rows)
+                if self.target_start is not None:
+                    self.sm89_last = policy.for_rows(rows, rows - self.target_start)
+                stats["sm89_wide_kv"] = self.sm89.wide_kv
+                stats["sm89_static"] = getattr(self.sm89, "static", False)
+                stats["sm89_variant"] = getattr(self.sm89, "variant", "base")
+        self.target_output = None
+        if not online and getattr(model, "_faceswap_target_output", False):
+            stats.update(target_output_hits=0, target_q_hits=0)
+            if self.target_start is not None:
+                from .target_output import TargetOutput
+
+                self.target_output = TargetOutput.create(
+                    model, self.target_start, stats
+                )
         if self.target_start is not None:
             # All H3 offload modes set block_idx from the logical loop index.
             # Device slots can be reused for several distinct layers.
@@ -123,6 +160,9 @@ class _RequestState:
 
         self.tables = tables
         self.prefix = self.qkv = self.start = None
+        self.media = self.dynamic = None
+        self.qkv_limit = 1 << 30
+        self.media_reserve = 0
         if tables is not None:
             stats.update(
                 worker_text_hits=0,
@@ -145,11 +185,33 @@ class _RequestState:
                 self.layout = self.pre.scheduler.layout
                 self.lo = self.layout.text_indices.numel()
                 cpu = self.pre.scheduler.layout_cpu
+                size = self.start * self.pre.hidden_size * 2
+                limit = 256 << 20
+                static = getattr(model, "_faceswap_partial_attention", None)
+                if getattr(tables, "dynamic_prefix", False):
+                    free = torch.cuda.mem_get_info()[0]
+                    # In a warm worker the allocator already owns some of the
+                    # workspace. Count idle, releasable blocks only once.
+                    idle = torch.cuda.memory_reserved() - torch.cuda.memory_allocated()
+                    limit = prefix_budget(free + idle, self.layout.sequence_length)
+                    stats["prefix_budget_bytes"] = limit
+                    self.qkv_limit = max(0, limit - size)
+                    if static is not None:
+                        self.media_reserve = (self.start - self.lo) * 56 * (128 * 2 + 4)
+                if static is not None:
+                    from .static_attention import StaticMedia
+
+                    self.media = StaticMedia(static)
+                    stats.update(
+                        static_attention_hits=0,
+                        static_attention_bytes=0,
+                        static_attention_builds=0,
+                    )
                 if (
                     not torch.equal(
                         cpu.text_indices, torch.arange(self.lo, device="cpu")
                     )
-                    or self.start * self.pre.hidden_size * 2 > 256 << 20
+                    or size > limit
                 ):
                     self.start = None
 
@@ -222,8 +284,12 @@ class _RequestState:
                     layout.num_condition_audio_rows,
                     audio,
                 )
-                self.prefix = hidden[: self.start].clone()
-                self.stats["prefix_bytes"] = self.prefix.nbytes
+                try:
+                    self.prefix = hidden[: self.start].clone()
+                    self.stats["prefix_bytes"] = self.prefix.nbytes
+                except torch.cuda.OutOfMemoryError:
+                    self.start = self.prefix = None
+                    self.stats["prefix_fallback"] = "oom"
 
         positions = layout.position_ids
         version = _version(positions)
@@ -247,12 +313,22 @@ class _RequestState:
         # Compare after AdaLN to handle any timestep or modulation change.
         prepare = self.transformer._prepare_qkv
         lo, hi = self.lo, self.start
+        self.dynamic = None
         if self.qkv is not None:
             if self.qkv_rope is rotary and torch.equal(self.condition, x[lo:hi]):
                 dynamic = prepare(
                     weights, torch.cat((x[:lo], x[hi:])), self.dynamic_rope
                 )
                 self.stats["qkv_hits"] += 1
+                if self.media is not None:
+                    self.dynamic = dynamic
+                    return (
+                        dynamic[0],
+                        *(
+                            torch.cat((t[:lo], fixed, t[lo:]))
+                            for t, fixed in zip(dynamic[1:], self.qkv[1:], strict=True)
+                        ),
+                    )
                 return tuple(
                     torch.cat((t[:lo], fixed, t[lo:]))
                     for t, fixed in zip(dynamic, self.qkv, strict=True)
@@ -262,12 +338,22 @@ class _RequestState:
         qkv = prepare(weights, x, rotary)
         size = sum(t[lo:hi].nbytes for t in (x, *qkv))
         size += sum(t[:lo].nbytes + t[hi:].nbytes for t in rotary)
-        if size <= 1 << 30:
-            self.qkv_rope = rotary
-            self.dynamic_rope = tuple(torch.cat((t[:lo], t[hi:])) for t in rotary)
-            self.condition = x[lo:hi].clone()
-            self.qkv = tuple(t[lo:hi].clone() for t in qkv)
-            self.stats["qkv_bytes"] = size
+        if self.media is not None and size + self.media_reserve > self.qkv_limit:
+            self.media = None
+            self.stats["static_attention_fallback"] = "budget"
+        if size <= self.qkv_limit:
+            try:
+                self.qkv_rope = rotary
+                self.dynamic_rope = tuple(torch.cat((t[:lo], t[hi:])) for t in rotary)
+                self.condition = x[lo:hi].clone()
+                self.qkv = tuple(
+                    t[lo:hi].clone(memory_format=torch.contiguous_format) for t in qkv
+                )
+                self.stats["qkv_bytes"] = size
+            except torch.cuda.OutOfMemoryError:
+                self.qkv_rope = self.dynamic_rope = self.condition = self.media = None
+                self.qkv_limit = 0
+                self.stats["qkv_fallback"] = "oom"
         return qkv
 
     def attention(self, weights, hidden_states, pre_infer_out):
@@ -283,7 +369,30 @@ class _RequestState:
             return self.original_attention(weights, hidden_states, pre_infer_out)
         tr = self.transformer
         rotary = pre_infer_out.rotary_emb
-        if (
+        last = (
+            self.target_start is not None
+            and tr.block_idx == self.last_index
+            and length == self.layout.sequence_length
+            and pre_infer_out.video_indices is self.layout.video_indices
+            and pre_infer_out.audio_indices is self.layout.audio_indices
+        )
+        compact = None
+        if last and self.target_output is not None:
+            compact = self.target_output.prepare_qkv(weights, hidden_states, rotary)
+        elif self.bmm is not None and 0 < tr.block_idx < 49 and not last:
+            try:
+                compact = self.bmm(tr.qkv_norm_rope, weights, hidden_states, rotary)
+            except torch.cuda.OutOfMemoryError:
+                # A single large output allocation can fail even when three
+                # independent planes fit. Use ordinary projections until exit.
+                self.bmm = None
+            if compact is None:
+                self.stats["qkv_bmm_fallbacks"] += 1
+            else:
+                self.stats["qkv_bmm_calls"] += 1
+        if compact is not None:
+            q, k, v = compact
+        elif (
             self.start is not None
             and self.tables.cache_qkv
             and tr.block_idx == 0
@@ -295,6 +404,20 @@ class _RequestState:
             and self.layout is self.pre.scheduler.layout
         ):
             q, k, v = self._first_qkv(weights, hidden_states, rotary)
+            if self.dynamic is not None:
+                dynamic, self.dynamic = self.dynamic, None
+                try:
+                    out = self.media.apply(self.qkv, dynamic, k, v, self.lo, self.stats)
+                except (torch.cuda.OutOfMemoryError, ValueError) as exc:
+                    self.media = None
+                    self.stats["static_attention_fallback"] = type(exc).__name__
+                    self.stats["static_attention_bytes"] = 0
+                else:
+                    return weights.to_out.apply(out.view(length, -1).to(tr.infer_dtype))
+                # K and V already contain all rows. Recover the full query in
+                # original order after releasing the partial-attention buffers.
+                del dynamic
+                q = torch.cat((q[: self.lo], self.qkv[0], q[self.lo :]))
         else:
             q, k, v = tr._prepare_qkv(weights, hidden_states, rotary)
         key = (length, q.device)
@@ -310,15 +433,10 @@ class _RequestState:
                 self.length_key = key
             self.stats["seqlens_builds"] += 1
         query_lengths = lengths
-        if (
-            self.target_start is not None
-            and tr.block_idx == self.last_index
-            and length == self.layout.sequence_length
-            and pre_infer_out.video_indices is self.layout.video_indices
-            and pre_infer_out.audio_indices is self.layout.audio_indices
-        ):
+        if last:
             # Every target query still sees the full set of keys and values.
-            q = q[self.target_start :]
+            if compact is None:
+                q = q[self.target_start :]
             query_lengths = self.query_lengths
             if query_lengths is None:
                 query_lengths = lengths.clone()
@@ -336,6 +454,15 @@ class _RequestState:
 
             self.stats["sage_hits"] = self.stats.get("sage_hits", 0) + 1
             return _sage_on_default_stream(self.sage, q, k, v, self.pv_accum, project)
+        if self.sm89 is not None:
+            kernel = self.sm89_last if last else self.sm89
+            if last:
+                self.stats["sm89_last_wide_kv"] = getattr(kernel, "wide_kv", 0)
+            out = kernel(q, k, v)
+            if out is not None:
+                self.stats["sm89_calls"] += 1
+                return weights.to_out.apply(out.view(q.shape[0], -1).to(tr.infer_dtype))
+            self.stats["sm89_fallbacks"] += 1
         out = flash_attn_varlen_func_v2(
             q,
             k,
@@ -374,7 +501,7 @@ def online_attention(model):
 
 @contextmanager
 def reuse_invariants(model, tables=None, output=None):
-    """Bind only the current worker's two instance methods for this request."""
+    """Bind preprocessing, attention and optional output hooks for one request."""
     stats = {
         "enabled": getattr(model, "_faceswap_invariants", False),
         "text_builds": 0,
@@ -401,9 +528,14 @@ def reuse_invariants(model, tables=None, output=None):
         tr._faceswap_chain = (len(model.transformer_weights.blocks) - 1, stats)
     pre.prepare_inputs = cache.prepare_inputs
     tr._attention = cache.attention
+    target = cache.target_output
     try:
+        if target is not None:
+            target.post.infer = target.infer
         yield stats
     finally:
+        if target is not None:
+            del target.post.infer
         if chain:
             del tr._faceswap_chain
         del tr._attention

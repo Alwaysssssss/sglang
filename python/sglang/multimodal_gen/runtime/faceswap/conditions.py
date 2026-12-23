@@ -44,6 +44,7 @@ class ConditionTables:
         self.dit = _RotaryCache(128 << 20)
         # FP8 projection scales can depend on the entire activation matrix.
         self.cache_qkv = execution.get("fp8_projections") != "all"
+        self.dynamic_prefix = execution.get("dynamic_prefix", False)
 
     def refine(self, model, prompt):
         # The runner replaces this entry together with the prompt + RGB cache.

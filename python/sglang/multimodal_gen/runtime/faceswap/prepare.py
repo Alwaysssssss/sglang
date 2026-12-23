@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import shutil
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from dataclasses import dataclass
@@ -35,7 +36,6 @@ def _check_version(path, expected, label):
 
 @dataclass(frozen=True)
 class _Video:
-    key: tuple
     metadata: str
     source: bytes
     guide: bytes
@@ -106,9 +106,10 @@ def _prepare_head(path, digest, size, prep, cached=None):
 
     # Copies of a head can live in different source-video directories.
     size = tuple(size)
-    if cached is not None and cached.digest == digest and cached.size == size:
-        with Image.open(BytesIO(cached.padded)) as image:
-            return cached, image.convert("RGB"), True
+    entry = cached.get((digest, size)) if cached is not None else None
+    if entry is not None:
+        with Image.open(BytesIO(entry.padded)) as image:
+            return entry, image.convert("RGB"), True
     with Image.open(path) as image:
         source = ImageOps.exif_transpose(image).convert("RGB")
     height, width = size
@@ -233,6 +234,8 @@ def _prepare_long_video(folder, pair, args, prep, stream):
                 bucket = chunk["num_frames"]
                 encode_frames(reflect_frames(buffer[:n], bucket), path, prep.FPS)
                 _check_video(prep, path, bucket, prep.FPS, video["size"])
+                if not chunk["start"] and getattr(args, "guide_ready", None):
+                    args.guide_ready(path, video["size"], bucket)
     _check_video(prep, source, video["num_frames"], rate, video["size"])
     return video
 
@@ -272,34 +275,90 @@ def _publish(folder, pair, args, prep, video, head, details):
     return row
 
 
-def _prepare_new(
-    request, pair, args, folder, prep, describer, *, parallel, digest=None, cached=None
-):
-    pair["num_frames"], stream = request.probe_source()
-    n = pair["num_frames"]
-    if n > MAX_FRAMES:
-        video = _prepare_long_video(folder, pair, args, prep, stream)
-        head, padded, hit = _prepare_head(
-            request.head, digest, video["size"], prep, cached
-        )
-        return video, head, hit, describer(padded, args.seed)
+def _first_canvas(prep, path, box):
+    # Match the image's PyAV display rotation. Only the complete decode can
+    # confirm the canvas because rotation metadata may change between frames.
+    frames, _ = prep.decode_first_frames(path, 1)
+    h, w = frames.shape[1:3]
+    width, height = prep.fit_canvas(w, h, *box)
+    return height, width
 
-    frames, rate = prep.decode_first_frames(pair["video"], n)
-    video = _video_metadata(pair, args, prep, stream, rate, *frames.shape[1:3])
-    head_args = (request.head, digest, video["size"], prep, cached)
+
+def _prepare_new(
+    request,
+    pair,
+    args,
+    folder,
+    prep,
+    describer,
+    *,
+    parallel,
+    early_description=False,
+    digest=None,
+    cached=None,
+):
+    def describe(size):
+        head, padded, hit = _prepare_head(request.head, digest, size, prep, cached)
+        return head, hit, describer(padded, args.seed)
+
     # One coordinator and at most eight resize workers. Keep the GPU on the
     # caller and join all writers before publishing either metadata file.
     with ThreadPoolExecutor(max_workers=9) as pool:
+        preview = None
+        if parallel and early_description:
+            preview = pool.submit(_first_canvas, prep, pair["video"], args.box)
+        # Reject invalid frame requests before invoking the describer.
+        pair["num_frames"], stream = request.probe_source()
+        n = pair["num_frames"]
+
+        def decode():
+            frames, rate = prep.decode_first_frames(pair["video"], n)
+            video = _video_metadata(pair, args, prep, stream, rate, *frames.shape[1:3])
+            return video, frames, rate
+
+        if preview is not None:
+
+            def prepare_video():
+                if n > MAX_FRAMES:
+                    return _prepare_long_video(folder, pair, args, prep, stream)
+                video, frames, rate = decode()
+                _write_video(pool, prep, folder, video, frames, rate, shared=True)
+                if getattr(args, "guide_ready", None):
+                    args.guide_ready(
+                        folder / "guide.mp4", video["size"], frame_buckets(n)[0]
+                    )
+                return video
+
+            writer = pool.submit(prepare_video)
+            try:
+                size = preview.result()
+            except Exception:  # noqa: BLE001 - full decode validates the preview
+                # The optional probe can fail independently. Let the full
+                # decode validate the source and determine its display size.
+                video = writer.result()
+                return video, *describe(video["size"])
+            early = describe(size)
+            video = writer.result()
+            if size != tuple(video["size"]):
+                early = describe(video["size"])
+            return video, *early
+
+        if n > MAX_FRAMES:
+            video = _prepare_long_video(folder, pair, args, prep, stream)
+            return video, *describe(video["size"])
+
+        video, frames, rate = decode()
         if parallel:
             writer = pool.submit(
                 _write_video, pool, prep, folder, video, frames, rate, shared=True
             )
             del frames  # Only the writer needs to keep the decoded video alive.
-            head, padded, hit = _prepare_head(*head_args)
-            details = describer(padded, args.seed)
+            head, hit, details = describe(video["size"])
             writer.result()
         else:
-            image = pool.submit(_prepare_head, *head_args)
+            image = pool.submit(
+                _prepare_head, request.head, digest, video["size"], prep, cached
+            )
             _write_video(pool, prep, folder, video, frames, rate)
             del frames
             head, padded, hit = image.result()
@@ -307,14 +366,23 @@ def _prepare_new(
     return video, head, hit, details
 
 
-def prepare_parallel(request, pair, args, describer, *, parallel=True):
+def prepare_parallel(
+    request, pair, args, describer, *, parallel=True, early_description=False
+):
     """Optionally overlap CPU video work with the caller's face description."""
     import batch_headswap_prepare as prep
 
     folder = _job_folder(request, pair, args)
     video_version, head_version = _version(request.video), _version(request.head)
     video, head, _, details = _prepare_new(
-        request, pair, args, folder, prep, describer, parallel=parallel
+        request,
+        pair,
+        args,
+        folder,
+        prep,
+        describer,
+        parallel=parallel,
+        early_description=early_description,
     )
     _check_version(request.video, video_version, "Source video")
     _check_version(request.head, head_version, "Reference image")
@@ -324,30 +392,59 @@ def prepare_parallel(request, pair, args, describer, *, parallel=True):
 class VideoPreparationCache:
     """Keep immutable compressed bytes. Every job receives its own writable files."""
 
-    def __init__(self, max_bytes=128 << 20):
+    def __init__(self, max_bytes=128 << 20, *, capacity=1, content_cache=False):
+        if not 1 <= capacity <= 32:
+            raise ValueError("Expected 1 to 32 prepared inputs")
+        if max_bytes < 0:
+            raise ValueError("Prepared input byte budget must be nonnegative")
         self.max_bytes = max_bytes
-        self._entry = self._head = None
+        self.capacity = capacity
+        self.content_cache = content_cache
+        self._videos = OrderedDict()
+        self._heads = OrderedDict()
         self.hit = self.head_hit = False
 
+    @property
+    def retained_bytes(self):
+        videos = sum(len(v.source) + len(v.guide) for v in self._videos.values())
+        return videos + sum(len(h.source) + len(h.padded) for h in self._heads.values())
+
     def _remember_head(self, head):
-        remaining = self.max_bytes
-        if self._entry is not None:
-            remaining -= len(self._entry.source) + len(self._entry.guide)
-        self._head = None
-        if head.digest is not None and len(head.source) + len(head.padded) <= remaining:
-            self._head = head
+        # Keep a single compressed byte budget across both stores regardless
+        # of capacity. The newest video has priority over a large head image.
+        if (
+            head.digest is not None
+            and len(head.source) + len(head.padded) <= self.max_bytes
+        ):
+            key = head.digest, head.size
+            self._heads[key] = head
+            self._heads.move_to_end(key)
+        elif self.capacity == 1:
+            self._heads.clear()
+        for store in (self._heads, self._videos):
+            while len(store) > self.capacity:
+                store.popitem(last=False)
+        while self.retained_bytes > self.max_bytes:
+            if self._heads and (len(self._heads) > 1 or len(self._videos) <= 1):
+                self._heads.popitem(last=False)
+            else:
+                self._videos.popitem(last=False)
 
     def precompute_head(self, path, width, height):
         import batch_headswap_prepare as prep
 
         version = _version(path)
         digest = _digest(path, version, self.max_bytes)
-        head, padded, _ = _prepare_head(path, digest, (height, width), prep, self._head)
+        head, padded, _ = _prepare_head(
+            path, digest, (height, width), prep, self._heads
+        )
         _check_version(path, version, "Reference image")
         self._remember_head(head)
         return padded
 
-    def prepare(self, request, pair, args, describer, *, parallel=False):
+    def prepare(
+        self, request, pair, args, describer, *, parallel=False, early_description=False
+    ):
         import batch_headswap_prepare as prep
 
         self.hit = self.head_hit = False
@@ -356,9 +453,13 @@ class VideoPreparationCache:
         head_version = _version(request.head)
         source = _digest(request.video, video_version, self.max_bytes)
         digest = _digest(request.head, head_version, self.max_bytes)
+        # Only staged copies in this deployment may cross temporary paths.
+        # Local files retain the stricter inode and timestamp checks.
+        identity = (request.video, video_version)
+        if self.content_cache and request.staged_dir and source is not None:
+            identity = ("staged", request.video.suffix.lower())
         key = (
-            request.video,
-            video_version,
+            identity,
             source,
             request.num_frames,
             request.frame_strategy,
@@ -368,22 +469,31 @@ class VideoPreparationCache:
         )
         _check_version(request.video, video_version, "Source video")
         _check_version(request.head, head_version, "Reference image")
-        hit = self._entry is not None and key == self._entry.key
+        entry = self._videos.get(key)
+        hit = entry is not None
         if hit:
-            video = json.loads(self._entry.metadata)
+            video = json.loads(entry.metadata)
+            video["source"]["video"] = pair["video"]
             pair["num_frames"] = video["num_frames"]
             for name, data in (
-                ("input.mp4", self._entry.source),
-                ("guide.mp4", self._entry.guide),
+                ("input.mp4", entry.source),
+                ("guide.mp4", entry.guide),
             ):
                 with (folder / name).open("xb") as stream:
                     stream.write(data)
             head, padded, head_hit = _prepare_head(
-                request.head, digest, video["size"], prep, self._head
+                request.head, digest, video["size"], prep, self._heads
             )
+            if getattr(args, "guide_ready", None):
+                args.guide_ready(
+                    folder / "guide.mp4",
+                    video["size"],
+                    frame_buckets(video["num_frames"])[0],
+                )
             details = describer(padded, args.seed)
         else:
-            self._entry = None
+            if self.capacity == 1:
+                self._videos.clear()
             video, head, head_hit, details = _prepare_new(
                 request,
                 pair,
@@ -392,18 +502,23 @@ class VideoPreparationCache:
                 prep,
                 describer,
                 parallel=parallel,
+                early_description=early_description,
                 digest=digest,
-                cached=self._head,
+                cached=self._heads,
             )
         _check_version(request.video, video_version, "Source video")
         _check_version(request.head, head_version, "Reference image")
         row = _publish(folder, pair, args, prep, video, head, details)
 
-        if not hit and source is not None and video["num_frames"] <= MAX_FRAMES:
+        if hit:
+            self._videos.move_to_end(key)
+        elif source is not None and video["num_frames"] <= MAX_FRAMES:
             original, guide = folder / "input.mp4", folder / "guide.mp4"
             if original.stat().st_size + guide.stat().st_size <= self.max_bytes:
-                self._entry = _Video(
-                    key, json.dumps(video), original.read_bytes(), guide.read_bytes()
+                metadata = {**video, "source": dict(video["source"])}
+                metadata["source"]["video"] = None
+                self._videos[key] = _Video(
+                    json.dumps(metadata), original.read_bytes(), guide.read_bytes()
                 )
         self._remember_head(head)
         self.hit, self.head_hit = hit, head_hit

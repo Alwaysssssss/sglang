@@ -1,0 +1,1428 @@
+{
+  "environment": "2026-12-19, L40S PCIe PHB, ref2av + LoRA, BF16 FA2, 1024x576, seed 42, 29/29. Engine wall excludes model load, quality verification, external transfer and admission wait. HTTP delivery handoff can add time inside this wall.",
+  "configuration": {
+    "profile": "exact",
+    "tp": 1,
+    "algorithm": "ulysses",
+    "early_guide": true,
+    "prefetch_vl": true,
+    "vl_prefetch_layers": 8,
+    "split_vae": true,
+    "vae_windows": 2,
+    "stream_media": true,
+    "stage_conditioner": true,
+    "pipeline_cache_entries": {
+      "p2_90": 4,
+      "p4_http": 4,
+      "p4_final": 4,
+      "p8": 1,
+      "pair": 4
+    }
+  },
+  "notes": [
+    "p2_90 used the first implementation. A same-request prefetched guide was marked as a hit in the raw metrics. Hit fields below are corrected using guide_used.",
+    "p4_http predates multi-entry caching of prepared media. p4_final and pair run simultaneously on disjoint GPUs and share host and PCIe resources.",
+    "The P4 HTTP trials and isolated batch runs use different frontends. P4 22f uses an older same-width 29-step run for hash verification only.",
+    "same_sp_sha256 lists the identical hashes for both sides. quality_vs_original uses benchmark/faceswap/quality.py against A0.",
+    "Prefetch times overlap preparation and each other. The streamed save tail is already in pipeline_s."
+  ],
+  "jobs": [
+    {
+      "run": "p2_90",
+      "case": "case2_090f",
+      "sp": 2,
+      "source": "outputs/faceswap/flow-20261219/p2_90/0f9e270392514ff59cb5cfee3a0a403d/metrics.json",
+      "compared_to": "outputs/faceswap/parallel-20261219/sp2_iso/bench-v0txawwy/case2_090f-1.json",
+      "transport": "torch",
+      "profile": "exact",
+      "steps": 29,
+      "evaluations": 29,
+      "index_range_verified": [
+        0,
+        28
+      ],
+      "wall_s": 263.701096,
+      "timing_s": {
+        "prepare_s": 24.357476,
+        "vae_resize_s": 0.005808,
+        "pipeline_s": 237.637315,
+        "post_s": 1.706211,
+        "save_media_s": 0.676782
+      },
+      "dit_s": 230.012822,
+      "vae_release_s": 0.10461,
+      "vae_restore_s": 0.789754,
+      "prefetch": {
+        "guide_start_s": 3.622379,
+        "guide_bytes": 159252480,
+        "guide_s": 10.816205,
+        "vl": {
+          "vision_hit": true,
+          "layer_bytes": 1950393344,
+          "layers_by_device": [
+            0,
+            2
+          ],
+          "vision_cache_hit": false,
+          "vision_device": 1,
+          "vision_s": 0.816327,
+          "prefetch_s": 1.405595
+        },
+        "prepare_done_s": 24.322306,
+        "guide_wait_s": 1.6e-05,
+        "guide_used": true
+      },
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 2.869986,
+        "guide_decode_vae_s": 0.009365,
+        "parallel_wall_s": 2.871215,
+        "reference_and_cleanup_s": 0.074842
+      },
+      "vae": {
+        "devices": 2,
+        "encode_tiles": 105,
+        "decode_tiles": 75,
+        "decode_devices": 2,
+        "windows": 2,
+        "streamed_frames": 90
+      },
+      "hit": [
+        "silence_hit"
+      ],
+      "same_files": 7,
+      "same_sp_sha256": {
+        "inputs/face_details.txt": "e7ab44fd374d40f00da7596a7458a8d94bf5e4bc43f13ef53eaed8889faa8518",
+        "inputs/prompt.txt": "5fb0b61203bd6020c85dcfa58f083d67e3c5f491ee61a62fafe7e6249dc907b8",
+        "inputs/head_ref_padded.png": "bd59db752b371e72943b6f9caced283a30d4a92d9badadd17ce02820f881ce9c",
+        "input.mp4": "7779fc6d8ae0e5a5185214c76dc7f121d8de1bcd5fde831dfb76c1b785ed3c8a",
+        "guide.mp4": "a293e1b946988ba7013058d92512a8b839fbd395d5e54e3e562e1b52eec0dab4",
+        "headswap_24fps.mp4": "90a16006e7d1c0785a8d41b40a6602459f9a504add0b6c8961064993405a3735",
+        "result.mp4": "fdf5430f0c3e60d8ed0c674577182640260d6e4e05ada596b086d43c5bac1544"
+      },
+      "previous_batch_wall_s": 262.300088,
+      "previous_dit_s": 230.527894,
+      "quality_vs_original": {
+        "passed": true,
+        "strict_passed": false,
+        "summary": {
+          "y_psnr_db": 48.503449,
+          "y_ssim": 0.99115,
+          "y_mae": 0.589075,
+          "uv_mae": 0.373756,
+          "temporal_y_mae": 0.744197,
+          "worst_frame_y_psnr_db": 47.949143,
+          "worst_frame_y_ssim": 0.990014,
+          "worst_patch_y_rmse": 2.446248,
+          "worst_psnr_frame": 89,
+          "worst_ssim_frame": 89,
+          "worst_patch_frame": 17,
+          "worst_patch_xywh": [
+            79,
+            467,
+            64,
+            64
+          ]
+        }
+      }
+    },
+    {
+      "run": "p4_http_0",
+      "case": "case2_090f",
+      "sp": 4,
+      "source": "outputs/faceswap/flow-20261219/p4_http/flow_0/metrics.json",
+      "compared_to": "outputs/faceswap/parallel-20261219/sp4_iso/bench-zuu86sxw/case2_090f-1.json",
+      "transport": "torch",
+      "profile": "exact",
+      "steps": 29,
+      "evaluations": 29,
+      "index_range_verified": [
+        0,
+        28
+      ],
+      "wall_s": 168.947877,
+      "timing_s": {
+        "prepare_s": 17.683764,
+        "vae_resize_s": 0.013555,
+        "pipeline_s": 144.496741,
+        "post_s": 1.795495,
+        "save_media_s": 0.906724
+      },
+      "dit_s": 135.792004,
+      "vae_release_s": 0.235611,
+      "vae_restore_s": 2.653061,
+      "prefetch": {
+        "guide_start_s": 3.22104,
+        "guide_bytes": 159252480,
+        "guide_s": 4.917437,
+        "vl": {
+          "vision_hit": true,
+          "layer_bytes": 5851180032,
+          "layers_by_device": [
+            0,
+            2,
+            2,
+            2
+          ],
+          "vision_cache_hit": false,
+          "vision_device": 2,
+          "vision_s": 0.768508,
+          "prefetch_s": 2.854186
+        },
+        "prepare_done_s": 17.663235,
+        "guide_wait_s": 1.9e-05,
+        "guide_used": true
+      },
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 2.8611,
+        "guide_decode_vae_s": 0.009093,
+        "parallel_wall_s": 2.862367,
+        "reference_and_cleanup_s": 0.044582
+      },
+      "vae": {
+        "devices": 4,
+        "encode_tiles": 105,
+        "decode_tiles": 75,
+        "decode_devices": 4,
+        "windows": 2,
+        "streamed_frames": 90
+      },
+      "hit": [
+        "silence_hit"
+      ],
+      "same_files": 7,
+      "same_sp_sha256": {
+        "inputs/face_details.txt": "e7ab44fd374d40f00da7596a7458a8d94bf5e4bc43f13ef53eaed8889faa8518",
+        "inputs/prompt.txt": "5fb0b61203bd6020c85dcfa58f083d67e3c5f491ee61a62fafe7e6249dc907b8",
+        "inputs/head_ref_padded.png": "bd59db752b371e72943b6f9caced283a30d4a92d9badadd17ce02820f881ce9c",
+        "input.mp4": "7779fc6d8ae0e5a5185214c76dc7f121d8de1bcd5fde831dfb76c1b785ed3c8a",
+        "guide.mp4": "a293e1b946988ba7013058d92512a8b839fbd395d5e54e3e562e1b52eec0dab4",
+        "headswap_24fps.mp4": "bf1bdb698c38c2b6c35bc58fc788207eb89dd8c4151d05cbf1c1447fdbc0ea7f",
+        "result.mp4": "3aed3945477542fa4f657df1a22d34dcb29347e38cc59078718cf961136f6147"
+      },
+      "previous_batch_wall_s": 166.280267,
+      "previous_dit_s": 136.551703,
+      "quality_vs_original": {
+        "passed": true,
+        "strict_passed": false,
+        "summary": {
+          "y_psnr_db": 48.456427,
+          "y_ssim": 0.991129,
+          "y_mae": 0.591502,
+          "uv_mae": 0.373064,
+          "temporal_y_mae": 0.746773,
+          "worst_frame_y_psnr_db": 47.685127,
+          "worst_frame_y_ssim": 0.989934,
+          "worst_patch_y_rmse": 2.342656,
+          "worst_psnr_frame": 89,
+          "worst_ssim_frame": 89,
+          "worst_patch_frame": 17,
+          "worst_patch_xywh": [
+            82,
+            462,
+            64,
+            64
+          ]
+        }
+      }
+    },
+    {
+      "run": "p4_http_1",
+      "case": "case1_022f",
+      "sp": 4,
+      "source": "outputs/faceswap/flow-20261219/p4_http/flow_1/metrics.json",
+      "compared_to": "outputs/faceswap/parallel-20261215T032649-VSDx/sp4full/bench-rxpn1yyt/case1_022f-1.json",
+      "transport": "torch",
+      "profile": "exact",
+      "steps": 29,
+      "evaluations": 29,
+      "index_range_verified": [
+        0,
+        28
+      ],
+      "wall_s": 60.538909,
+      "timing_s": {
+        "prepare_s": 16.406909,
+        "vae_resize_s": 0.735722,
+        "pipeline_s": 43.097576,
+        "post_s": 0.9581,
+        "save_media_s": 0.342711
+      },
+      "dit_s": 36.38777,
+      "vae_release_s": 0.204363,
+      "vae_restore_s": 1.542862,
+      "prefetch": {
+        "guide_start_s": 4.254376,
+        "guide_bytes": 38928384,
+        "guide_s": 1.54471,
+        "prepare_done_s": 16.390316,
+        "guide_wait_s": 1.8e-05,
+        "guide_used": true
+      },
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 3.587705,
+        "guide_decode_vae_s": 0.004608,
+        "parallel_wall_s": 3.58782,
+        "reference_and_cleanup_s": 0.086703
+      },
+      "vae": {
+        "devices": 4,
+        "encode_tiles": 45,
+        "decode_tiles": 15,
+        "decode_devices": 4,
+        "windows": 2,
+        "streamed_frames": 22
+      },
+      "hit": [
+        "silence_hit"
+      ],
+      "same_files": 7,
+      "same_sp_sha256": {
+        "inputs/face_details.txt": "bb7824e62e801c1fea47f27a5aa4269ba03ac975b0462175dd63fd7f7221b9a5",
+        "inputs/prompt.txt": "6546987964a1c4c7f27e39e5b77d5a2a575b31e97cc97b10894cc868f3d07a11",
+        "inputs/head_ref_padded.png": "1982c365f8d14351de2bf78565fb177272e16e6f1be1fc6e0149805f3afa5c6a",
+        "input.mp4": "49c241e1348af509c0038662d5a12a029d9d647e8b19a5562cb84dce032a448b",
+        "guide.mp4": "ea4a340555a04d80b44595ac60a5b00f6d257afcc3ee6cae667a9e73361d1a68",
+        "headswap_24fps.mp4": "13a9e552392ab46e4cefea79798ddb11f477bd4f66dd9b933c3fcecd4431ed04",
+        "result.mp4": "8bec2551424f9a013021a1acd6b5eeb911749bcc18afd67eb358f4d6a0a89005"
+      },
+      "quality_vs_original": {
+        "passed": true,
+        "strict_passed": false,
+        "summary": {
+          "y_psnr_db": 48.125071,
+          "y_ssim": 0.991339,
+          "y_mae": 0.605868,
+          "uv_mae": 0.32828,
+          "temporal_y_mae": 0.493795,
+          "worst_frame_y_psnr_db": 47.378946,
+          "worst_frame_y_ssim": 0.989822,
+          "worst_patch_y_rmse": 2.816187,
+          "worst_psnr_frame": 21,
+          "worst_ssim_frame": 20,
+          "worst_patch_frame": 4,
+          "worst_patch_xywh": [
+            524,
+            504,
+            64,
+            64
+          ]
+        }
+      }
+    },
+    {
+      "run": "p4_http_2",
+      "case": "case2_090f",
+      "sp": 4,
+      "source": "outputs/faceswap/flow-20261219/p4_http/flow_2/metrics.json",
+      "compared_to": "outputs/faceswap/parallel-20261219/sp4_iso/bench-zuu86sxw/case2_090f-1.json",
+      "transport": "torch",
+      "profile": "exact",
+      "steps": 29,
+      "evaluations": 29,
+      "index_range_verified": [
+        0,
+        28
+      ],
+      "wall_s": 146.317614,
+      "timing_s": {
+        "prepare_s": 3.402015,
+        "vae_resize_s": 0.678839,
+        "pipeline_s": 141.119247,
+        "post_s": 1.724509,
+        "save_media_s": 0.9745
+      },
+      "dit_s": 135.085324,
+      "vae_release_s": 0.627176,
+      "vae_restore_s": 2.443395,
+      "prefetch": {
+        "prepare_done_s": 3.388979
+      },
+      "encoder_overlap": {
+        "enabled": false,
+        "conditioner_hit": true
+      },
+      "vae": {
+        "devices": 4,
+        "encode_tiles": 0,
+        "decode_tiles": 75,
+        "decode_devices": 4,
+        "windows": 2,
+        "streamed_frames": 90
+      },
+      "hit": [
+        "description_hit",
+        "conditioner_hit",
+        "silence_hit",
+        "reference_vae_hit",
+        "guide_vae_hit",
+        "guide_decode_hit"
+      ],
+      "same_files": 7,
+      "same_sp_sha256": {
+        "inputs/face_details.txt": "e7ab44fd374d40f00da7596a7458a8d94bf5e4bc43f13ef53eaed8889faa8518",
+        "inputs/prompt.txt": "5fb0b61203bd6020c85dcfa58f083d67e3c5f491ee61a62fafe7e6249dc907b8",
+        "inputs/head_ref_padded.png": "bd59db752b371e72943b6f9caced283a30d4a92d9badadd17ce02820f881ce9c",
+        "input.mp4": "7779fc6d8ae0e5a5185214c76dc7f121d8de1bcd5fde831dfb76c1b785ed3c8a",
+        "guide.mp4": "a293e1b946988ba7013058d92512a8b839fbd395d5e54e3e562e1b52eec0dab4",
+        "headswap_24fps.mp4": "bf1bdb698c38c2b6c35bc58fc788207eb89dd8c4151d05cbf1c1447fdbc0ea7f",
+        "result.mp4": "3aed3945477542fa4f657df1a22d34dcb29347e38cc59078718cf961136f6147"
+      },
+      "previous_batch_wall_s": 166.280267,
+      "previous_dit_s": 136.551703,
+      "quality_vs_original": {
+        "passed": true,
+        "strict_passed": false,
+        "summary": {
+          "y_psnr_db": 48.456427,
+          "y_ssim": 0.991129,
+          "y_mae": 0.591502,
+          "uv_mae": 0.373064,
+          "temporal_y_mae": 0.746773,
+          "worst_frame_y_psnr_db": 47.685127,
+          "worst_frame_y_ssim": 0.989934,
+          "worst_patch_y_rmse": 2.342656,
+          "worst_psnr_frame": 89,
+          "worst_ssim_frame": 89,
+          "worst_patch_frame": 17,
+          "worst_patch_xywh": [
+            82,
+            462,
+            64,
+            64
+          ]
+        }
+      }
+    },
+    {
+      "run": "p8",
+      "case": "case1_022f",
+      "sp": 8,
+      "source": "outputs/faceswap/flow-20261219/p8/00fc2d7da78b49faabe2c1f303271903/metrics.json",
+      "compared_to": "outputs/faceswap/parallel-20261219/auto8/bench-l4tj0vwn/case1_022f-1.json",
+      "transport": "p2p",
+      "profile": "exact",
+      "steps": 29,
+      "evaluations": 29,
+      "index_range_verified": [
+        0,
+        28
+      ],
+      "wall_s": 64.410306,
+      "timing_s": {
+        "prepare_s": 23.156448,
+        "vae_resize_s": 0.360037,
+        "pipeline_s": 40.300888,
+        "post_s": 0.952899,
+        "save_media_s": 0.266017
+      },
+      "dit_s": 32.358715,
+      "vae_release_s": 0.229728,
+      "vae_restore_s": 3.468889,
+      "prefetch": {
+        "guide_start_s": 3.858476,
+        "guide_bytes": 38928384,
+        "guide_s": 3.888345,
+        "vl": {
+          "vision_hit": true,
+          "layer_bytes": 7801573376,
+          "layers_by_device": [
+            0,
+            0,
+            0,
+            0,
+            2,
+            2,
+            2,
+            2
+          ],
+          "vision_cache_hit": false,
+          "vision_device": 4,
+          "vision_s": 0.561822,
+          "prefetch_s": 5.256935
+        },
+        "prepare_done_s": 23.109564,
+        "guide_wait_s": 1.6e-05,
+        "guide_used": true
+      },
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 2.243306,
+        "guide_decode_vae_s": 0.004944,
+        "parallel_wall_s": 2.243413,
+        "reference_and_cleanup_s": 0.081862
+      },
+      "vae": {
+        "devices": 2,
+        "encode_tiles": 45,
+        "decode_tiles": 15,
+        "decode_devices": 2,
+        "windows": 2,
+        "streamed_frames": 22
+      },
+      "hit": [
+        "silence_hit"
+      ],
+      "same_files": 7,
+      "same_sp_sha256": {
+        "inputs/face_details.txt": "bb7824e62e801c1fea47f27a5aa4269ba03ac975b0462175dd63fd7f7221b9a5",
+        "inputs/prompt.txt": "6546987964a1c4c7f27e39e5b77d5a2a575b31e97cc97b10894cc868f3d07a11",
+        "inputs/head_ref_padded.png": "1982c365f8d14351de2bf78565fb177272e16e6f1be1fc6e0149805f3afa5c6a",
+        "input.mp4": "49c241e1348af509c0038662d5a12a029d9d647e8b19a5562cb84dce032a448b",
+        "guide.mp4": "ea4a340555a04d80b44595ac60a5b00f6d257afcc3ee6cae667a9e73361d1a68",
+        "headswap_24fps.mp4": "d73ff3e0417ce8607f4a081805d394c85a7a93080782e28fab2607dd639b5bef",
+        "result.mp4": "8f6b0777635d8a9174f2c9db19e7d095a59c49102df4ceb76454d3c932665d72"
+      },
+      "previous_batch_wall_s": 60.664977,
+      "previous_dit_s": 35.10055,
+      "quality_vs_original": {
+        "passed": true,
+        "strict_passed": false,
+        "summary": {
+          "y_psnr_db": 48.092019,
+          "y_ssim": 0.991321,
+          "y_mae": 0.608683,
+          "uv_mae": 0.327416,
+          "temporal_y_mae": 0.492742,
+          "worst_frame_y_psnr_db": 47.333312,
+          "worst_frame_y_ssim": 0.989787,
+          "worst_patch_y_rmse": 2.674797,
+          "worst_psnr_frame": 21,
+          "worst_ssim_frame": 20,
+          "worst_patch_frame": 1,
+          "worst_patch_xywh": [
+            448,
+            479,
+            64,
+            64
+          ]
+        }
+      }
+    },
+    {
+      "run": "p8",
+      "case": "case2_090f",
+      "sp": 8,
+      "source": "outputs/faceswap/flow-20261219/p8/981bd5f9013e43f8afec560894256275/metrics.json",
+      "compared_to": "outputs/faceswap/parallel-20261219/auto8/bench-l4tj0vwn/case2_090f-1.json",
+      "transport": "p2p",
+      "profile": "exact",
+      "steps": 29,
+      "evaluations": 29,
+      "index_range_verified": [
+        0,
+        28
+      ],
+      "wall_s": 118.355759,
+      "timing_s": {
+        "prepare_s": 19.315154,
+        "vae_resize_s": 0.008152,
+        "pipeline_s": 97.364163,
+        "post_s": 1.676364,
+        "save_media_s": 0.978724
+      },
+      "dit_s": 88.688542,
+      "vae_release_s": 0.342932,
+      "vae_restore_s": 2.567225,
+      "prefetch": {
+        "guide_start_s": 3.212256,
+        "guide_bytes": 159252480,
+        "guide_s": 5.569886,
+        "vl": {
+          "vision_hit": true,
+          "layer_bytes": 7801573376,
+          "layers_by_device": [
+            0,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "vision_cache_hit": false,
+          "vision_device": 1,
+          "vision_s": 1.400953,
+          "prefetch_s": 7.395862
+        },
+        "prepare_done_s": 19.293988,
+        "guide_wait_s": 1.4e-05,
+        "guide_used": true
+      },
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 2.726389,
+        "guide_decode_vae_s": 0.009558,
+        "parallel_wall_s": 2.72761,
+        "reference_and_cleanup_s": 0.046211
+      },
+      "vae": {
+        "devices": 4,
+        "encode_tiles": 105,
+        "decode_tiles": 75,
+        "decode_devices": 4,
+        "windows": 2,
+        "streamed_frames": 90
+      },
+      "hit": [
+        "silence_hit"
+      ],
+      "same_files": 7,
+      "same_sp_sha256": {
+        "inputs/face_details.txt": "e7ab44fd374d40f00da7596a7458a8d94bf5e4bc43f13ef53eaed8889faa8518",
+        "inputs/prompt.txt": "5fb0b61203bd6020c85dcfa58f083d67e3c5f491ee61a62fafe7e6249dc907b8",
+        "inputs/head_ref_padded.png": "bd59db752b371e72943b6f9caced283a30d4a92d9badadd17ce02820f881ce9c",
+        "input.mp4": "7779fc6d8ae0e5a5185214c76dc7f121d8de1bcd5fde831dfb76c1b785ed3c8a",
+        "guide.mp4": "a293e1b946988ba7013058d92512a8b839fbd395d5e54e3e562e1b52eec0dab4",
+        "headswap_24fps.mp4": "8ad157e5aa7c0269d88ab30b5553f36755c65771d10b3223fa7d9fe79a5c1ae6",
+        "result.mp4": "870fc887b892fea638de648e51c0d4c7683173e72065a8d32bc304ea3f2a1066"
+      },
+      "previous_batch_wall_s": 119.318429,
+      "previous_dit_s": 87.996251,
+      "quality_vs_original": {
+        "passed": true,
+        "strict_passed": false,
+        "summary": {
+          "y_psnr_db": 48.482264,
+          "y_ssim": 0.991152,
+          "y_mae": 0.589661,
+          "uv_mae": 0.373043,
+          "temporal_y_mae": 0.745154,
+          "worst_frame_y_psnr_db": 47.903107,
+          "worst_frame_y_ssim": 0.990052,
+          "worst_patch_y_rmse": 2.415516,
+          "worst_psnr_frame": 17,
+          "worst_ssim_frame": 89,
+          "worst_patch_frame": 17,
+          "worst_patch_xywh": [
+            85,
+            459,
+            64,
+            64
+          ]
+        }
+      }
+    },
+    {
+      "run": "p8",
+      "case": "case2_362f",
+      "sp": 8,
+      "source": "outputs/faceswap/flow-20261219/p8/a139bc9c509d4dc79abb06be90933400/metrics.json",
+      "compared_to": "outputs/faceswap/parallel-20261219/auto8/bench-l4tj0vwn/case2_362f-1.json",
+      "transport": "p2p",
+      "profile": "exact",
+      "steps": 29,
+      "evaluations": 29,
+      "index_range_verified": [
+        0,
+        28
+      ],
+      "wall_s": 602.480255,
+      "timing_s": {
+        "prepare_s": 27.268531,
+        "vae_resize_s": 3.060031,
+        "pipeline_s": 569.927352,
+        "post_s": 5.284286,
+        "save_media_s": 1.169128
+      },
+      "dit_s": 553.264104,
+      "vae_release_s": 0.532304,
+      "vae_restore_s": 6.69715,
+      "prefetch": {
+        "guide_start_s": 10.68251,
+        "guide_bytes": 640548864,
+        "guide_s": 9.57924,
+        "vl": {
+          "vision_hit": true,
+          "layer_bytes": 7801573376,
+          "layers_by_device": [
+            0,
+            0,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1
+          ],
+          "vision_cache_hit": false,
+          "vision_device": 2,
+          "vision_s": 0.651022,
+          "prefetch_s": 2.151779
+        },
+        "prepare_done_s": 27.223106,
+        "guide_wait_s": 3.3e-05,
+        "guide_used": true
+      },
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 2.547655,
+        "guide_decode_vae_s": 0.027087,
+        "parallel_wall_s": 2.547817,
+        "reference_and_cleanup_s": 0.036209
+      },
+      "vae": {
+        "devices": 8,
+        "encode_tiles": 345,
+        "decode_tiles": 315,
+        "decode_devices": 8,
+        "windows": 2,
+        "streamed_frames": 362
+      },
+      "hit": [
+        "silence_hit"
+      ],
+      "same_files": 7,
+      "same_sp_sha256": {
+        "inputs/face_details.txt": "e7ab44fd374d40f00da7596a7458a8d94bf5e4bc43f13ef53eaed8889faa8518",
+        "inputs/prompt.txt": "5fb0b61203bd6020c85dcfa58f083d67e3c5f491ee61a62fafe7e6249dc907b8",
+        "inputs/head_ref_padded.png": "bd59db752b371e72943b6f9caced283a30d4a92d9badadd17ce02820f881ce9c",
+        "input.mp4": "a1a17d3fe3546c3a9be1d2a04b58150379883e104f28b333133ef71a75fdc4f5",
+        "guide.mp4": "00316495e6d5b4a8032b6e1513f22e6ac18be33a13914a78614a9626548f5b86",
+        "headswap_24fps.mp4": "3db3277e3656bd6b337ffc11482780bb37d3a34041198dd793f7adfcbd60015d",
+        "result.mp4": "c3955e17483692ad329471e54690f93f97aade8f2c252cfe84435e501dcdb2a0"
+      },
+      "previous_batch_wall_s": 603.265236,
+      "previous_dit_s": 554.088621,
+      "quality_vs_original": {
+        "passed": true,
+        "strict_passed": false,
+        "summary": {
+          "y_psnr_db": 48.599583,
+          "y_ssim": 0.991209,
+          "y_mae": 0.583447,
+          "uv_mae": 0.372684,
+          "temporal_y_mae": 0.718585,
+          "worst_frame_y_psnr_db": 47.850258,
+          "worst_frame_y_ssim": 0.990264,
+          "worst_patch_y_rmse": 2.520376,
+          "worst_psnr_frame": 298,
+          "worst_ssim_frame": 289,
+          "worst_patch_frame": 187,
+          "worst_patch_xywh": [
+            416,
+            43,
+            64,
+            64
+          ]
+        }
+      }
+    },
+    {
+      "run": "p4_final_0",
+      "case": "case2_090f",
+      "sp": 4,
+      "source": "outputs/faceswap/flow-20261219/p4_final/flow_0/metrics.json",
+      "compared_to": "outputs/faceswap/parallel-20261219/sp4_iso/bench-zuu86sxw/case2_090f-1.json",
+      "transport": "torch",
+      "profile": "exact",
+      "steps": 29,
+      "evaluations": 29,
+      "index_range_verified": [
+        0,
+        28
+      ],
+      "wall_s": 170.802773,
+      "timing_s": {
+        "prepare_s": 19.142314,
+        "vae_resize_s": 0.000163,
+        "pipeline_s": 144.604425,
+        "post_s": 1.726279,
+        "save_media_s": 0.832493
+      },
+      "dit_s": 137.105723,
+      "vae_release_s": 0.245032,
+      "vae_restore_s": 1.558736,
+      "prefetch": {
+        "guide_start_s": 3.424966,
+        "guide_bytes": 159252480,
+        "guide_s": 6.788502,
+        "vl": {
+          "vision_hit": true,
+          "layer_bytes": 5851180032,
+          "layers_by_device": [
+            0,
+            2,
+            2,
+            2
+          ],
+          "vision_cache_hit": false,
+          "vision_device": 2,
+          "vision_s": 0.953518,
+          "prefetch_s": 5.41158
+        },
+        "prepare_done_s": 19.119016,
+        "guide_wait_s": 1.9e-05,
+        "guide_used": true
+      },
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 2.739259,
+        "guide_decode_vae_s": 0.008582,
+        "parallel_wall_s": 2.740616,
+        "reference_and_cleanup_s": 0.043829
+      },
+      "vae": {
+        "devices": 4,
+        "encode_tiles": 105,
+        "decode_tiles": 75,
+        "decode_devices": 4,
+        "windows": 2,
+        "streamed_frames": 90
+      },
+      "hit": [
+        "silence_hit"
+      ],
+      "same_files": 7,
+      "same_sp_sha256": {
+        "inputs/face_details.txt": "e7ab44fd374d40f00da7596a7458a8d94bf5e4bc43f13ef53eaed8889faa8518",
+        "inputs/prompt.txt": "5fb0b61203bd6020c85dcfa58f083d67e3c5f491ee61a62fafe7e6249dc907b8",
+        "inputs/head_ref_padded.png": "bd59db752b371e72943b6f9caced283a30d4a92d9badadd17ce02820f881ce9c",
+        "input.mp4": "7779fc6d8ae0e5a5185214c76dc7f121d8de1bcd5fde831dfb76c1b785ed3c8a",
+        "guide.mp4": "a293e1b946988ba7013058d92512a8b839fbd395d5e54e3e562e1b52eec0dab4",
+        "headswap_24fps.mp4": "bf1bdb698c38c2b6c35bc58fc788207eb89dd8c4151d05cbf1c1447fdbc0ea7f",
+        "result.mp4": "3aed3945477542fa4f657df1a22d34dcb29347e38cc59078718cf961136f6147"
+      },
+      "previous_batch_wall_s": 166.280267,
+      "previous_dit_s": 136.551703,
+      "quality_vs_original": {
+        "passed": true,
+        "strict_passed": false,
+        "summary": {
+          "y_psnr_db": 48.456427,
+          "y_ssim": 0.991129,
+          "y_mae": 0.591502,
+          "uv_mae": 0.373064,
+          "temporal_y_mae": 0.746773,
+          "worst_frame_y_psnr_db": 47.685127,
+          "worst_frame_y_ssim": 0.989934,
+          "worst_patch_y_rmse": 2.342656,
+          "worst_psnr_frame": 89,
+          "worst_ssim_frame": 89,
+          "worst_patch_frame": 17,
+          "worst_patch_xywh": [
+            82,
+            462,
+            64,
+            64
+          ]
+        }
+      }
+    },
+    {
+      "run": "p4_final_1",
+      "case": "case1_022f",
+      "sp": 4,
+      "source": "outputs/faceswap/flow-20261219/p4_final/flow_1/metrics.json",
+      "compared_to": "outputs/faceswap/parallel-20261215T032649-VSDx/sp4full/bench-rxpn1yyt/case1_022f-1.json",
+      "transport": "torch",
+      "profile": "exact",
+      "steps": 29,
+      "evaluations": 29,
+      "index_range_verified": [
+        0,
+        28
+      ],
+      "wall_s": 63.29062,
+      "timing_s": {
+        "prepare_s": 19.249983,
+        "vae_resize_s": 0.744994,
+        "pipeline_s": 43.021092,
+        "post_s": 0.94746,
+        "save_media_s": 0.359678
+      },
+      "dit_s": 36.26099,
+      "vae_release_s": 0.192798,
+      "vae_restore_s": 1.552342,
+      "prefetch": {
+        "guide_start_s": 4.288037,
+        "guide_bytes": 38928384,
+        "guide_s": 3.091912,
+        "prepare_done_s": 19.233158,
+        "guide_wait_s": 1.7e-05,
+        "guide_used": true
+      },
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 3.640984,
+        "guide_decode_vae_s": 0.004836,
+        "parallel_wall_s": 3.641085,
+        "reference_and_cleanup_s": 0.047478
+      },
+      "vae": {
+        "devices": 4,
+        "encode_tiles": 45,
+        "decode_tiles": 15,
+        "decode_devices": 4,
+        "windows": 2,
+        "streamed_frames": 22
+      },
+      "hit": [
+        "silence_hit"
+      ],
+      "same_files": 7,
+      "same_sp_sha256": {
+        "inputs/face_details.txt": "bb7824e62e801c1fea47f27a5aa4269ba03ac975b0462175dd63fd7f7221b9a5",
+        "inputs/prompt.txt": "6546987964a1c4c7f27e39e5b77d5a2a575b31e97cc97b10894cc868f3d07a11",
+        "inputs/head_ref_padded.png": "1982c365f8d14351de2bf78565fb177272e16e6f1be1fc6e0149805f3afa5c6a",
+        "input.mp4": "49c241e1348af509c0038662d5a12a029d9d647e8b19a5562cb84dce032a448b",
+        "guide.mp4": "ea4a340555a04d80b44595ac60a5b00f6d257afcc3ee6cae667a9e73361d1a68",
+        "headswap_24fps.mp4": "13a9e552392ab46e4cefea79798ddb11f477bd4f66dd9b933c3fcecd4431ed04",
+        "result.mp4": "8bec2551424f9a013021a1acd6b5eeb911749bcc18afd67eb358f4d6a0a89005"
+      },
+      "quality_vs_original": {
+        "passed": true,
+        "strict_passed": false,
+        "summary": {
+          "y_psnr_db": 48.125071,
+          "y_ssim": 0.991339,
+          "y_mae": 0.605868,
+          "uv_mae": 0.32828,
+          "temporal_y_mae": 0.493795,
+          "worst_frame_y_psnr_db": 47.378946,
+          "worst_frame_y_ssim": 0.989822,
+          "worst_patch_y_rmse": 2.816187,
+          "worst_psnr_frame": 21,
+          "worst_ssim_frame": 20,
+          "worst_patch_frame": 4,
+          "worst_patch_xywh": [
+            524,
+            504,
+            64,
+            64
+          ]
+        }
+      }
+    },
+    {
+      "run": "p4_final_2",
+      "case": "case2_090f",
+      "sp": 4,
+      "source": "outputs/faceswap/flow-20261219/p4_final/flow_2/metrics.json",
+      "compared_to": "outputs/faceswap/parallel-20261219/sp4_iso/bench-zuu86sxw/case2_090f-1.json",
+      "transport": "torch",
+      "profile": "exact",
+      "steps": 29,
+      "evaluations": 29,
+      "index_range_verified": [
+        0,
+        28
+      ],
+      "wall_s": 148.31548,
+      "timing_s": {
+        "prepare_s": 1.267614,
+        "vae_resize_s": 0.684727,
+        "pipeline_s": 145.18995,
+        "post_s": 1.783407,
+        "save_media_s": 0.948861
+      },
+      "dit_s": 139.045256,
+      "vae_release_s": 0.94565,
+      "vae_restore_s": 2.248037,
+      "prefetch": {
+        "prepare_done_s": 1.252303
+      },
+      "encoder_overlap": {
+        "enabled": false,
+        "conditioner_hit": true
+      },
+      "vae": {
+        "devices": 4,
+        "encode_tiles": 0,
+        "decode_tiles": 75,
+        "decode_devices": 4,
+        "windows": 2,
+        "streamed_frames": 90
+      },
+      "hit": [
+        "description_hit",
+        "video_prepare_hit",
+        "head_prepare_hit",
+        "conditioner_hit",
+        "silence_hit",
+        "reference_vae_hit",
+        "guide_vae_hit",
+        "guide_decode_hit"
+      ],
+      "same_files": 7,
+      "same_sp_sha256": {
+        "inputs/face_details.txt": "e7ab44fd374d40f00da7596a7458a8d94bf5e4bc43f13ef53eaed8889faa8518",
+        "inputs/prompt.txt": "5fb0b61203bd6020c85dcfa58f083d67e3c5f491ee61a62fafe7e6249dc907b8",
+        "inputs/head_ref_padded.png": "bd59db752b371e72943b6f9caced283a30d4a92d9badadd17ce02820f881ce9c",
+        "input.mp4": "7779fc6d8ae0e5a5185214c76dc7f121d8de1bcd5fde831dfb76c1b785ed3c8a",
+        "guide.mp4": "a293e1b946988ba7013058d92512a8b839fbd395d5e54e3e562e1b52eec0dab4",
+        "headswap_24fps.mp4": "bf1bdb698c38c2b6c35bc58fc788207eb89dd8c4151d05cbf1c1447fdbc0ea7f",
+        "result.mp4": "3aed3945477542fa4f657df1a22d34dcb29347e38cc59078718cf961136f6147"
+      },
+      "previous_batch_wall_s": 166.280267,
+      "previous_dit_s": 136.551703,
+      "quality_vs_original": {
+        "passed": true,
+        "strict_passed": false,
+        "summary": {
+          "y_psnr_db": 48.456427,
+          "y_ssim": 0.991129,
+          "y_mae": 0.591502,
+          "uv_mae": 0.373064,
+          "temporal_y_mae": 0.746773,
+          "worst_frame_y_psnr_db": 47.685127,
+          "worst_frame_y_ssim": 0.989934,
+          "worst_patch_y_rmse": 2.342656,
+          "worst_psnr_frame": 89,
+          "worst_ssim_frame": 89,
+          "worst_patch_frame": 17,
+          "worst_patch_xywh": [
+            82,
+            462,
+            64,
+            64
+          ]
+        }
+      }
+    },
+    {
+      "run": "pair_direct",
+      "case": "case2_090f",
+      "sp": 2,
+      "source": "outputs/faceswap/flow-20261219/pair/direct/pair_0/metrics.json",
+      "compared_to": "outputs/faceswap/parallel-20261219/sp2_iso/bench-v0txawwy/case2_090f-1.json",
+      "transport": "torch",
+      "profile": "exact",
+      "steps": 29,
+      "evaluations": 29,
+      "index_range_verified": [
+        0,
+        28
+      ],
+      "wall_s": 274.720508,
+      "timing_s": {
+        "prepare_s": 30.4091,
+        "vae_resize_s": 0.000132,
+        "pipeline_s": 242.371671,
+        "post_s": 1.869872,
+        "save_media_s": 0.637769
+      },
+      "dit_s": 232.721548,
+      "vae_release_s": 0.120834,
+      "vae_restore_s": 0.783527,
+      "prefetch": {
+        "guide_start_s": 3.274388,
+        "guide_bytes": 159252480,
+        "guide_s": 10.997725,
+        "vl": {
+          "vision_hit": true,
+          "layer_bytes": 1950393344,
+          "layers_by_device": [
+            0,
+            2
+          ],
+          "vision_cache_hit": false,
+          "vision_device": 1,
+          "vision_s": 1.314241,
+          "prefetch_s": 2.125997
+        },
+        "prepare_done_s": 30.3884,
+        "guide_wait_s": 1.9e-05,
+        "guide_used": true
+      },
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 4.848495,
+        "guide_decode_vae_s": 0.008856,
+        "parallel_wall_s": 4.849847,
+        "reference_and_cleanup_s": 0.074589
+      },
+      "vae": {
+        "devices": 2,
+        "encode_tiles": 105,
+        "decode_tiles": 75,
+        "decode_devices": 2,
+        "windows": 2,
+        "streamed_frames": 90
+      },
+      "hit": [
+        "silence_hit"
+      ],
+      "same_files": 7,
+      "same_sp_sha256": {
+        "inputs/face_details.txt": "e7ab44fd374d40f00da7596a7458a8d94bf5e4bc43f13ef53eaed8889faa8518",
+        "inputs/prompt.txt": "5fb0b61203bd6020c85dcfa58f083d67e3c5f491ee61a62fafe7e6249dc907b8",
+        "inputs/head_ref_padded.png": "bd59db752b371e72943b6f9caced283a30d4a92d9badadd17ce02820f881ce9c",
+        "input.mp4": "7779fc6d8ae0e5a5185214c76dc7f121d8de1bcd5fde831dfb76c1b785ed3c8a",
+        "guide.mp4": "a293e1b946988ba7013058d92512a8b839fbd395d5e54e3e562e1b52eec0dab4",
+        "headswap_24fps.mp4": "90a16006e7d1c0785a8d41b40a6602459f9a504add0b6c8961064993405a3735",
+        "result.mp4": "fdf5430f0c3e60d8ed0c674577182640260d6e4e05ada596b086d43c5bac1544"
+      },
+      "previous_batch_wall_s": 262.300088,
+      "previous_dit_s": 230.527894,
+      "quality_vs_original": {
+        "passed": true,
+        "strict_passed": false,
+        "summary": {
+          "y_psnr_db": 48.503449,
+          "y_ssim": 0.99115,
+          "y_mae": 0.589075,
+          "uv_mae": 0.373756,
+          "temporal_y_mae": 0.744197,
+          "worst_frame_y_psnr_db": 47.949143,
+          "worst_frame_y_ssim": 0.990014,
+          "worst_patch_y_rmse": 2.446248,
+          "worst_psnr_frame": 89,
+          "worst_ssim_frame": 89,
+          "worst_patch_frame": 17,
+          "worst_patch_xywh": [
+            79,
+            467,
+            64,
+            64
+          ]
+        }
+      }
+    },
+    {
+      "run": "pair_sglang",
+      "case": "case2_090f",
+      "sp": 2,
+      "source": "outputs/faceswap/flow-20261219/pair/sglang/pair_1/metrics.json",
+      "compared_to": "outputs/faceswap/parallel-20261219/sp2_iso/bench-v0txawwy/case2_090f-1.json",
+      "transport": "torch",
+      "profile": "exact",
+      "steps": 29,
+      "evaluations": 29,
+      "index_range_verified": [
+        0,
+        28
+      ],
+      "wall_s": 270.966224,
+      "timing_s": {
+        "prepare_s": 28.1796,
+        "vae_resize_s": 9.9e-05,
+        "pipeline_s": 240.940096,
+        "post_s": 1.843848,
+        "save_media_s": 0.75929
+      },
+      "dit_s": 232.545538,
+      "vae_release_s": 0.424301,
+      "vae_restore_s": 0.814118,
+      "prefetch": {
+        "guide_start_s": 3.292167,
+        "guide_bytes": 159252480,
+        "guide_s": 10.714222,
+        "vl": {
+          "vision_hit": true,
+          "layer_bytes": 1950393344,
+          "layers_by_device": [
+            0,
+            2
+          ],
+          "vision_cache_hit": false,
+          "vision_device": 1,
+          "vision_s": 1.128072,
+          "prefetch_s": 1.973844
+        },
+        "prepare_done_s": 28.158298,
+        "guide_wait_s": 2e-05,
+        "guide_used": true
+      },
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 3.246448,
+        "guide_decode_vae_s": 0.009034,
+        "parallel_wall_s": 3.248437,
+        "reference_and_cleanup_s": 0.078063
+      },
+      "vae": {
+        "devices": 2,
+        "encode_tiles": 105,
+        "decode_tiles": 75,
+        "decode_devices": 2,
+        "windows": 2,
+        "streamed_frames": 90
+      },
+      "hit": [
+        "silence_hit"
+      ],
+      "same_files": 7,
+      "same_sp_sha256": {
+        "inputs/face_details.txt": "e7ab44fd374d40f00da7596a7458a8d94bf5e4bc43f13ef53eaed8889faa8518",
+        "inputs/prompt.txt": "5fb0b61203bd6020c85dcfa58f083d67e3c5f491ee61a62fafe7e6249dc907b8",
+        "inputs/head_ref_padded.png": "bd59db752b371e72943b6f9caced283a30d4a92d9badadd17ce02820f881ce9c",
+        "input.mp4": "7779fc6d8ae0e5a5185214c76dc7f121d8de1bcd5fde831dfb76c1b785ed3c8a",
+        "guide.mp4": "a293e1b946988ba7013058d92512a8b839fbd395d5e54e3e562e1b52eec0dab4",
+        "headswap_24fps.mp4": "90a16006e7d1c0785a8d41b40a6602459f9a504add0b6c8961064993405a3735",
+        "result.mp4": "fdf5430f0c3e60d8ed0c674577182640260d6e4e05ada596b086d43c5bac1544"
+      },
+      "previous_batch_wall_s": 262.300088,
+      "previous_dit_s": 230.527894,
+      "quality_vs_original": {
+        "passed": true,
+        "strict_passed": false,
+        "summary": {
+          "y_psnr_db": 48.503449,
+          "y_ssim": 0.99115,
+          "y_mae": 0.589075,
+          "uv_mae": 0.373756,
+          "temporal_y_mae": 0.744197,
+          "worst_frame_y_psnr_db": 47.949143,
+          "worst_frame_y_ssim": 0.990014,
+          "worst_patch_y_rmse": 2.446248,
+          "worst_psnr_frame": 89,
+          "worst_ssim_frame": 89,
+          "worst_patch_frame": 17,
+          "worst_patch_xywh": [
+            79,
+            467,
+            64,
+            64
+          ]
+        }
+      }
+    }
+  ],
+  "services": {
+    "p4_http": {
+      "cases": [
+        "case2_090f",
+        "case1_022f",
+        "case2_090f"
+      ],
+      "admitted": {
+        "flow_0": 0.316332,
+        "flow_1": 1.630081,
+        "flow_2": 168.811295
+      },
+      "observed_completion": {
+        "flow_0": 172.864812,
+        "flow_1": 228.569469,
+        "flow_2": 374.413336
+      }
+    },
+    "p4_final": {
+      "cases": [
+        "case2_090f",
+        "case1_022f",
+        "case2_090f"
+      ],
+      "admitted": {
+        "flow_0": 0.238019,
+        "flow_1": 1.523358,
+        "flow_2": 171.003099
+      },
+      "observed_completion": {
+        "flow_0": 172.024102,
+        "flow_1": 232.946774,
+        "flow_2": 381.047841
+      }
+    },
+    "pair": {
+      "submitted": {
+        "pair_0": {
+          "seconds": 0.273654,
+          "worker": "direct"
+        },
+        "pair_1": {
+          "seconds": 0.601757,
+          "worker": "sglang"
+        }
+      },
+      "observed_completion": {
+        "pair_1": 272.823088,
+        "pair_0": 275.840943
+      }
+    }
+  },
+  "vl": [
+    {
+      "source": "outputs/faceswap/vl-check-t6apBr/vl-1zn8fz_b/vl-2.json",
+      "transfer": "staged",
+      "devices": 2,
+      "frames": 90,
+      "same_bits": true,
+      "samples_per_variant": 1,
+      "median_encoder_s": {
+        "native": 12.049538,
+        "0": 10.702545,
+        "8": 10.103833
+      },
+      "median_prefetch_s": {
+        "native": 0,
+        "0": 0.417703,
+        "8": 1.556976
+      }
+    },
+    {
+      "source": "outputs/faceswap/vl-check-t6apBr/vl-1zn8fz_b/vl-4.json",
+      "transfer": "staged",
+      "devices": 4,
+      "frames": 90,
+      "same_bits": true,
+      "samples_per_variant": 1,
+      "median_encoder_s": {
+        "native": 8.672042,
+        "0": 7.448268,
+        "8": 6.788537
+      },
+      "median_prefetch_s": {
+        "native": 0,
+        "0": 0.486869,
+        "8": 1.759825
+      }
+    },
+    {
+      "source": "outputs/faceswap/vl-check-t6apBr/vl-ipyv1oxe/vl-4.json",
+      "transfer": "pinned",
+      "devices": 4,
+      "frames": 90,
+      "same_bits": true,
+      "samples_per_variant": 2,
+      "median_encoder_s": {
+        "native": 6.966478,
+        "0": 4.642933,
+        "8": 4.506806
+      },
+      "median_prefetch_s": {
+        "native": 0.0,
+        "0": 0.337213,
+        "8": 0.77121
+      }
+    }
+  ],
+  "vae": [
+    {
+      "source": "outputs/faceswap/media-1797665557/vae-b4d08um0/case-0.json",
+      "devices": 2,
+      "frames": 22,
+      "peer_only": true,
+      "windows": 2,
+      "tiles": {
+        "devices": 2,
+        "encode_tiles": 60,
+        "decode_tiles": 60,
+        "decode_devices": 2,
+        "windows": 2,
+        "streamed_frames": 22
+      },
+      "stream": {
+        "same_bits": true,
+        "sha256": "139962efd092f13904170ad5da78054845a965429a1b3148e89c8f9d9baecfd5",
+        "tail_s": 0.848893,
+        "full_s": 0.846835,
+        "stream_s": 0.898838
+      },
+      "after_handoffs": {
+        "same_bits": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "encoder_same_bits": true,
+      "decoder_same_bits": true
+    },
+    {
+      "source": "outputs/faceswap/media-1797665557/vae-jghyoqse/case-0.json",
+      "devices": 2,
+      "frames": 90,
+      "peer_only": false,
+      "windows": 2,
+      "tiles": {
+        "devices": 2,
+        "encode_tiles": 180,
+        "decode_tiles": 300,
+        "decode_devices": 2,
+        "windows": 2,
+        "streamed_frames": 90
+      },
+      "stream": {
+        "same_bits": true,
+        "sha256": "60941906d1ff1a1c6f2f54b809c734eea26b0ea0066bec418ff7683ddf56ffde",
+        "tail_s": 1.210338,
+        "full_s": 3.918292,
+        "stream_s": 3.349152
+      },
+      "after_handoffs": {
+        "same_bits": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "encoder_same_bits": true,
+      "decoder_same_bits": true
+    },
+    {
+      "source": "outputs/faceswap/flow-20261219/mixed/vae-6ef_2n52/case-0.json",
+      "devices": 2,
+      "frames": 22,
+      "peer_only": false,
+      "windows": 2,
+      "tiles": {
+        "devices": 2,
+        "encode_tiles": 60,
+        "decode_tiles": 60,
+        "decode_devices": 4,
+        "windows": 2,
+        "streamed_frames": 22
+      },
+      "stream": {
+        "same_bits": true,
+        "sha256": "139962efd092f13904170ad5da78054845a965429a1b3148e89c8f9d9baecfd5",
+        "tail_s": 0.52595,
+        "full_s": 0.678362,
+        "stream_s": 0.588874
+      },
+      "after_handoffs": {
+        "same_bits": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "encoder_same_bits": true,
+      "decoder_same_bits": true
+    },
+    {
+      "source": "outputs/faceswap/flow-20261219/mixed/vae-os68s0mk/case-0.json",
+      "devices": 4,
+      "frames": 22,
+      "peer_only": false,
+      "windows": 2,
+      "tiles": {
+        "devices": 4,
+        "encode_tiles": 60,
+        "decode_tiles": 60,
+        "decode_devices": 2,
+        "windows": 2,
+        "streamed_frames": 22
+      },
+      "stream": {
+        "same_bits": true,
+        "sha256": "139962efd092f13904170ad5da78054845a965429a1b3148e89c8f9d9baecfd5",
+        "tail_s": 0.764603,
+        "full_s": 0.940459,
+        "stream_s": 0.827707
+      },
+      "after_handoffs": {
+        "same_bits": true,
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "encoder_same_bits": true,
+      "decoder_same_bits": true
+    }
+  ],
+  "tests": {
+    "parallel": {
+      "tests": 67,
+      "seconds": 94.471,
+      "result": "OK"
+    },
+    "full": {
+      "tests": 272,
+      "seconds": 98.371,
+      "result": "OK (skipped=1)"
+    },
+    "native": {
+      "tests": 1,
+      "seconds": 5.595,
+      "result": "OK"
+    }
+  }
+}

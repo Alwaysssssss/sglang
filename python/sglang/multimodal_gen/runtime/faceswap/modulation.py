@@ -164,7 +164,21 @@ def _infer_block(self, weights, hidden_states, pre_infer_out, modulation=None):
     prefetch = getattr(self, "_faceswap_prefetch", None)
     if prefetch is not None:
         prefetch.wait_attention(weights)
-    update = self._attention(weights.attn, attn, pre_infer_out)
+    dispatch = getattr(self, "_faceswap_residual_gemm", None)
+    if dispatch is None:
+        update = self._attention(weights.attn, attn, pre_infer_out)
+        gated = False
+    else:
+        update, gated = dispatch.run(
+            "attn",
+            self._attention,
+            weights.attn,
+            hidden_states,
+            gate_a,
+            rows,
+            attn,
+            pre_infer_out,
+        )
     del attn
     # Only the final FaceSwap attention can omit the condition prefix. Keep
     # the FP32 output heads at their original, fully packed GEMM shapes.
@@ -174,24 +188,38 @@ def _infer_block(self, weights, hidden_states, pre_infer_out, modulation=None):
         hidden_states = hidden_states[start:]
         rows = rows[start:]
     fuse = getattr(self, "_faceswap_ff_norm", fuse)
-    second = (
-        fuse(update, weights.norm2, shift_b, rows, hidden_states, gate_a)
-        if fuse
-        else None
-    )
+    if gated:
+        # The projection already rounded and added the residual once.
+        hidden_states = update
+        second = fuse(update, weights.norm2, shift_b, rows) if fuse else None
+    else:
+        second = (
+            fuse(update, weights.norm2, shift_b, rows, hidden_states, gate_a)
+            if fuse
+            else None
+        )
     if second is None:
-        hidden_states = modulate(update, gate_a, rows, hidden_states)
+        if not gated:
+            hidden_states = modulate(update, gate_a, rows, hidden_states)
         del update
         mlp = _normalize(self, weights.norm2, hidden_states, shift_b, rows)
     else:
-        hidden_states, mlp = second
+        if not gated:
+            hidden_states = second[0]
+        mlp = second[1]
         del second, update
     if prefetch is not None:
         prefetch.wait_ffn(weights)
-    ff = self._ff(weights.ff, mlp)
-    if chain is not None and not start and self.block_idx < chain[0]:
+    if dispatch is None:
+        ff = self._ff(weights.ff, mlp)
+        gated = False
+    else:
+        ff, gated = dispatch.run(
+            "ffn", self._ff, weights.ff, hidden_states, gate_b, rows, mlp
+        )
+    if not gated and chain is not None and not start and self.block_idx < chain[0]:
         return _PendingFF(hidden_states, ff, gate_b)
-    result = modulate(ff, gate_b, rows, hidden_states)
+    result = ff if gated else modulate(ff, gate_b, rows, hidden_states)
     # sampling.Target.step discards the condition predictions for both heads.
     return torch.cat((prefix, result)) if start else result
 

@@ -18,6 +18,8 @@ class Denoising(NamedTuple):
         if profile not in DENOISE_PROFILES:
             raise ValueError("denoise_profile must be exact, fast or faster")
         if profile != "exact":
+            if defaults.get("exact_only"):
+                raise ValueError("This deployment requires denoise_profile=exact")
             if reference or defaults.get("no_optimize"):
                 raise ValueError("fast and faster require the optimized H3 sampler")
             if defaults.get("no_cache"):

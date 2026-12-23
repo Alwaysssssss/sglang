@@ -56,6 +56,7 @@ def _norm(
     N: tl.constexpr,
     STRIDE: tl.constexpr,
     BLOCK: tl.constexpr,
+    RELAXED: tl.constexpr,
 ):
     row = tl.program_id(0)
     col = tl.arange(0, BLOCK)
@@ -69,9 +70,10 @@ def _norm(
     # Only redo the reduction where FP32 summation order could affect the
     # BF16 rounding. A 256-ULP window is conservative for 42 positive terms
     # per accumulator, 3 additions, 5 shuffles and a tree of BF16 squares.
-    low = mean.to(tl.int32, bitcast=True) & 65535
-    if tl.abs(low - 32768) <= 256:
-        mean = _aten_mean(x, residual, gates, row * N, tl.load(rows + row) * STRIDE)
+    if not RELAXED:
+        low = mean.to(tl.int32, bitcast=True) & 65535
+        if tl.abs(low - 32768) <= 256:
+            mean = _aten_mean(x, residual, gates, row * N, tl.load(rows + row) * STRIDE)
     mean = _bf(mean)
     inv = _bf(tl.rsqrt(_bf(mean + 1.0013580322265625e-5)))
     weight = tl.load(weights + col, keep, 0.0).to(tl.float32)
@@ -86,7 +88,16 @@ def _norm(
 
 
 def fused_norm(
-    x, weight, shifts, rows, residual=None, gates=None, *, warps=8, quantize=None
+    x,
+    weight,
+    shifts,
+    rows,
+    residual=None,
+    gates=None,
+    *,
+    warps=8,
+    quantize=None,
+    relaxed=False,
 ):
     n, width = x.shape
     if width != 5376:
@@ -107,13 +118,16 @@ def fused_norm(
         width,
         shifts.stride(0),
         triton.next_power_of_2(width),
+        RELAXED=relaxed,
         num_warps=warps,
-        enable_fp_fusion=False,
+        enable_fp_fusion=relaxed,
     )
     return updated, quantize(out, peaks) if quantize else out
 
 
-def try_norm(x, norm, shifts, rows, residual=None, gates=None, *, quantize=None):
+def try_norm(
+    x, norm, shifts, rows, residual=None, gates=None, *, quantize=None, relaxed=False
+):
     """Use only the validated packed H3 layout and ATen reduction shape."""
     if x.ndim != 2 or not x.is_cuda or x.dtype != torch.bfloat16:
         return None
@@ -152,11 +166,13 @@ def try_norm(x, norm, shifts, rows, residual=None, gates=None, *, quantize=None)
         or not residual.is_contiguous()
     ):
         return None
-    return fused_norm(x, weight, shifts, rows, residual, gates, quantize=quantize)
+    return fused_norm(
+        x, weight, shifts, rows, residual, gates, quantize=quantize, relaxed=relaxed
+    )
 
 
 @torch.no_grad()
-def _check():
+def _check(*, relaxed=False):
     from types import SimpleNamespace
 
     from .modulation import modulate
@@ -175,8 +191,14 @@ def _check():
     for shift, res, gate in ((shifts, None, None), (other, r, gates)):
         y = x if res is None else modulate(x, gate, rows, res)
         expected = modulate(y, shift, rows, norm=norm)
-        updated, actual = try_norm(x, norm, shift, rows, res, gate)
-        if not torch.equal(expected.view(torch.int16), actual.view(torch.int16)) or (
+        updated, actual = try_norm(x, norm, shift, rows, res, gate, relaxed=relaxed)
+        matches = torch.equal(expected.view(torch.int16), actual.view(torch.int16))
+        if relaxed:
+            matches = bool(
+                (actual.float() - expected.float()).norm()
+                <= 0.001 * expected.float().norm()
+            )
+        if not matches or (
             res is not None
             and not torch.equal(y.view(torch.int16), updated.view(torch.int16))
         ):

@@ -168,6 +168,123 @@ class TestPaired(unittest.TestCase):
             self.assertTrue(step.call_args.kwargs["adaptive_only"])
             self.engine.close.assert_called_once()
 
+            with patch.object(
+                sys, "argv", [*argv, "--kernel-step", "--ffn-tile-rows", "16384"]
+            ):
+                self.assertEqual(tune.main(), 0)
+            options = build.call_args.args[0].execution
+            self.assertTrue(options["no_cache"])
+            self.assertEqual(options["ffn_tile_rows"], 16384)
+
+    def test_cached_kernel_step(self):
+        argv = [
+            self.argv[0],
+            *self.argv[3:-2],
+            "--cache",
+            "--exact-only",
+            "--reuse-invariants",
+            "--sm89-attention",
+            "--ffn-epilogue",
+        ]
+        with (
+            patch.object(tune, "build_pipeline", return_value=self.engine) as build,
+            patch.object(tune.bench, "inspect_case", return_value={}),
+            patch.object(tune, "ffn_step") as step,
+            redirect_stderr(io.StringIO()),
+        ):
+            for extra in (
+                ["--reference-root", "reference"],
+                ["--kernel-step", "--profile-step"],
+                ["--kernel-step", "--paired"],
+                ["--kernel-step", "--kernel-baseline", "sm89"],
+                ["--kernel-baseline", "sm89", "--sm89-wide-kv", "32"],
+                ["--kernel-step", "--kernel-baseline", "sm89", "--no-ffn-epilogue"],
+                ["--kernel-step", "--kernel-baseline", "dit-opt", "--sm89-static"],
+            ):
+                with (
+                    patch.object(sys, "argv", argv + extra),
+                    self.assertRaises(SystemExit),
+                ):
+                    tune.main()
+            build.assert_not_called()
+            self.engine.run.side_effect = lambda *_: self.engine.runner.run_segment()
+            with patch.object(sys, "argv", [*argv, "--kernel-step", "--samples", "4"]):
+                self.assertEqual(tune.main(), 0)
+            options = build.call_args.args[0].execution
+            for name in (
+                "sm89_attention",
+                "ffn_epilogue",
+                "exact_swiglu",
+                "reuse_invariants",
+            ):
+                self.assertTrue(options[name])
+            self.assertEqual(step.call_args.args[2], 4)
+            self.assertEqual(step.call_args.kwargs["baseline"], "p1")
+            self.engine.close.assert_called_once()
+            compare = [
+                "--kernel-step",
+                "--kernel-baseline",
+                "sm89",
+                "--sm89-wide-kv",
+                "32",
+                "--ffn-epilogue-min-rows",
+                "32768",
+                "--target-only-last-block",
+                "--target-output",
+            ]
+            with patch.object(sys, "argv", argv + compare):
+                self.assertEqual(tune.main(), 0)
+            self.assertEqual(step.call_args.kwargs["baseline"], "sm89")
+            options = build.call_args.args[0].execution
+            self.assertEqual(options["sm89_wide_kv"], 32)
+            self.assertTrue(options["target_output"])
+            self.assertEqual(options["ffn_epilogue_min_rows"], 32768)
+            compare[2] = "dit-opt"
+            compare[4] = "tuned"
+            with patch.object(
+                sys, "argv", argv + compare + ["--sm89-static", "--ffn-epilogue-tuned"]
+            ):
+                self.assertEqual(tune.main(), 0)
+            self.assertEqual(step.call_args.kwargs["baseline"], "dit-opt")
+            options = build.call_args.args[0].execution
+            self.assertEqual(options["sm89_wide_kv"], "tuned")
+            self.assertTrue(options["sm89_static"] and options["ffn_epilogue_tuned"])
+
+    def test_kernel_hits_ignore_inactive_requests(self):
+        hits = tune._kernel_hits(
+            {"sm89_calls": 0, "sm89_fallbacks": 50},
+            {
+                "ffn_tiling": {"tiled_calls": 0},
+                "ffn_epilogue": {"fallback": "self_check"},
+            },
+        )
+        self.assertFalse(any(hits.values()))
+        self.assertEqual(
+            tune._kernel_hits({"sm89_calls": 50}, {"ffn_epilogue": {"calls": 49}}),
+            {"sm89": True, "tiled": False, "epilogue": True},
+        )
+        self.assertTrue(
+            tune._kernel_hits({}, {"ffn_tiling": {"tiled_calls": 49}})["tiled"]
+        )
+
+    def test_kernel_step_fixes_residency_and_releases_on_error(self):
+        runner = self.engine.runner
+        with (
+            patch.object(
+                tune, "prepare_residency", return_value={"resident_blocks": 16}
+            ) as prepare,
+            patch.object(
+                tune, "_measure_kernels", side_effect=ValueError("failed")
+            ) as measure,
+            self.assertRaisesRegex(ValueError, "failed"),
+        ):
+            tune.ffn_step(runner, self.root, 4)
+        prepare.assert_called_once_with(runner)
+        measure.assert_called_once_with(
+            runner, self.root, 4, {"resident_blocks": 16}, False, "p1"
+        )
+        runner.model.transformer_infer.release_resident_blocks.assert_called_once()
+
     def test_parallel_step_layouts(self):
         select = tune.parallel_step.layouts
         self.assertEqual(select([], 2), [(2, 1), (1, 2)])

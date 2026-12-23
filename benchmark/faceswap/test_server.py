@@ -16,8 +16,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 # The lean image puts multimodal_gen directly on PYTHONPATH.
-_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(_ROOT / "python/sglang/multimodal_gen"))
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "python/sglang/multimodal_gen")
+)
 from runtime.faceswap.pipeline import Request
 from runtime.faceswap.server import _Handler, _Jobs
 
@@ -174,13 +175,17 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
             )
             try:
                 self.assertTrue(await asyncio.to_thread(admitted.wait, 5))
-                submission.cancel()
+                for _ in range(2):
+                    submission.cancel()
+                    await asyncio.sleep(0.05)
+                    self.assertFalse(submission.done())
             finally:
                 release.set()
             with self.assertRaises(asyncio.CancelledError):
                 await submission
         job = await self.jobs.lookup("disconnected")
         self.assertEqual(job["status"], "failed")
+        self.assertIsNone(self.jobs.queue._owner)
         self.pipeline.release.set()
         next_job = await self.submit("second")
         await self.wait_for(next_job, status="completed")
@@ -285,7 +290,7 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
         ):
             _, reply = await self.call(_SUBMIT, {**_FIRST, **fields})
             self.assertEqual(reply["code"], 1, fields)
-        for option in ("no_cache", "no_optimize", "reference"):
+        for option in ("no_cache", "no_optimize", "reference", "exact_only"):
             self.jobs.reference = option == "reference"
             self.jobs.execution = {option: True}
             _, reply = await self.call(_SUBMIT, {**_FIRST, "denoise_profile": "fast"})

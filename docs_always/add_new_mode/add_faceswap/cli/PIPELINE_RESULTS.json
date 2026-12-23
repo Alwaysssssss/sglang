@@ -1,0 +1,1448 @@
+{
+  "benchmark": "L40S, PCIe PHB, 1024x576, ref2av, seed 42, 29/29, BF16 FA2",
+  "vae_guide": [
+    {
+      "gpus": 1,
+      "install_s": 0.0,
+      "frames": 362,
+      "source": "outputs/faceswap/pipeline-20261218/vae-n3m_3e5s/case-0.json",
+      "input": "faceswap/datas/frame_lengths/case2_362f/output/guide.mp4",
+      "encoder": {
+        "same_bits": true,
+        "first_s": 36.898194048088044,
+        "samples_s": [
+          35.37438973109238
+        ],
+        "median_s": 35.37438973109238,
+        "speedup": 1.0
+      },
+      "decoder": {
+        "same_bits": true,
+        "first_s": 20.409523784881458,
+        "samples_s": [
+          20.073345108889043
+        ],
+        "median_s": 20.073345108889043,
+        "speedup": 1.0
+      }
+    },
+    {
+      "gpus": 4,
+      "install_s": 3.5679040749091655,
+      "frames": 362,
+      "source": "outputs/faceswap/pipeline-20261218/vae-n3m_3e5s/case-0.json",
+      "input": "faceswap/datas/frame_lengths/case2_362f/output/guide.mp4",
+      "encoder": {
+        "same_bits": true,
+        "first_s": 9.652411625022069,
+        "samples_s": [
+          9.664661882910877
+        ],
+        "median_s": 9.664661882910877,
+        "speedup": 3.660178717026989
+      },
+      "decoder": {
+        "same_bits": true,
+        "first_s": 5.5821874442044646,
+        "samples_s": [
+          5.414442921988666
+        ],
+        "median_s": 5.414442921988666,
+        "speedup": 3.7073703422689923
+      }
+    },
+    {
+      "gpus": 8,
+      "install_s": 4.4238305781036615,
+      "frames": 362,
+      "source": "outputs/faceswap/pipeline-20261218/vae-n3m_3e5s/case-0.json",
+      "input": "faceswap/datas/frame_lengths/case2_362f/output/guide.mp4",
+      "encoder": {
+        "same_bits": true,
+        "first_s": 4.956064086174592,
+        "samples_s": [
+          4.940479460870847
+        ],
+        "median_s": 4.940479460870847,
+        "speedup": 7.160112699842499
+      },
+      "decoder": {
+        "same_bits": true,
+        "first_s": 2.807928435970098,
+        "samples_s": [
+          2.765176126966253
+        ],
+        "median_s": 2.765176126966253,
+        "speedup": 7.259336905570653
+      }
+    },
+    {
+      "gpus": 1,
+      "install_s": 0.0,
+      "frames": 90,
+      "source": "outputs/faceswap/pipeline-20261218/vae-oxu2tly0/case-0.json",
+      "input": "faceswap/datas/frame_lengths/case2_090f/output/guide.mp4",
+      "encoder": {
+        "same_bits": true,
+        "first_s": 10.999942360911518,
+        "samples_s": [
+          9.558170479955152
+        ],
+        "median_s": 9.558170479955152,
+        "speedup": 1.0
+      },
+      "decoder": {
+        "same_bits": true,
+        "first_s": 4.551764570875093,
+        "samples_s": [
+          4.504444777034223
+        ],
+        "median_s": 4.504444777034223,
+        "speedup": 1.0
+      }
+    },
+    {
+      "gpus": 2,
+      "install_s": 2.1791448849253356,
+      "frames": 90,
+      "source": "outputs/faceswap/pipeline-20261218/vae-oxu2tly0/case-0.json",
+      "input": "faceswap/datas/frame_lengths/case2_090f/output/guide.mp4",
+      "encoder": {
+        "same_bits": true,
+        "first_s": 5.150818574940786,
+        "samples_s": [
+          5.159391871886328
+        ],
+        "median_s": 5.159391871886328,
+        "speedup": 1.8525769542798043
+      },
+      "decoder": {
+        "same_bits": true,
+        "first_s": 2.4607974078971893,
+        "samples_s": [
+          2.4660572670400143
+        ],
+        "median_s": 2.4660572670400143,
+        "speedup": 1.8265775240657192
+      }
+    },
+    {
+      "gpus": 4,
+      "install_s": 2.008241410832852,
+      "frames": 90,
+      "source": "outputs/faceswap/pipeline-20261218/vae-oxu2tly0/case-0.json",
+      "input": "faceswap/datas/frame_lengths/case2_090f/output/guide.mp4",
+      "encoder": {
+        "same_bits": true,
+        "first_s": 2.6103458900470287,
+        "samples_s": [
+          2.611580783035606
+        ],
+        "median_s": 2.611580783035606,
+        "speedup": 3.6599176031786707
+      },
+      "decoder": {
+        "same_bits": true,
+        "first_s": 1.2456891799811274,
+        "samples_s": [
+          1.2451267531141639
+        ],
+        "median_s": 1.2451267531141639,
+        "speedup": 3.617659620410724
+      }
+    },
+    {
+      "gpus": 8,
+      "install_s": 4.449060689890757,
+      "frames": 90,
+      "source": "outputs/faceswap/pipeline-20261218/vae-oxu2tly0/case-0.json",
+      "input": "faceswap/datas/frame_lengths/case2_090f/output/guide.mp4",
+      "encoder": {
+        "same_bits": true,
+        "first_s": 1.4194787337910384,
+        "samples_s": [
+          1.3396764299832284
+        ],
+        "median_s": 1.3396764299832284,
+        "speedup": 7.1346858584910775
+      },
+      "decoder": {
+        "same_bits": true,
+        "first_s": 0.6400847411714494,
+        "samples_s": [
+          0.6355582848191261
+        ],
+        "median_s": 0.6355582848191261,
+        "speedup": 7.08738267540033
+      }
+    },
+    {
+      "gpus": 1,
+      "install_s": 0.0,
+      "frames": 362,
+      "source": "outputs/faceswap/pipeline-20261218/vae-oxu2tly0/case-1.json",
+      "input": "faceswap/datas/frame_lengths/case2_362f/output/guide.mp4",
+      "encoder": {
+        "same_bits": true,
+        "first_s": 35.51585631305352,
+        "samples_s": [
+          35.78947848500684
+        ],
+        "median_s": 35.78947848500684,
+        "speedup": 1.0
+      },
+      "decoder": {
+        "same_bits": true,
+        "first_s": 20.42153151682578,
+        "samples_s": [
+          20.128873778972775
+        ],
+        "median_s": 20.128873778972775,
+        "speedup": 1.0
+      }
+    },
+    {
+      "gpus": 2,
+      "install_s": 0.7094607017934322,
+      "frames": 362,
+      "source": "outputs/faceswap/pipeline-20261218/vae-oxu2tly0/case-1.json",
+      "input": "faceswap/datas/frame_lengths/case2_362f/output/guide.mp4",
+      "encoder": {
+        "same_bits": true,
+        "first_s": 19.14265939895995,
+        "samples_s": [
+          19.178402825957164
+        ],
+        "median_s": 19.178402825957164,
+        "speedup": 1.8661344643656812
+      },
+      "decoder": {
+        "same_bits": true,
+        "first_s": 11.011726357974112,
+        "samples_s": [
+          10.934513879008591
+        ],
+        "median_s": 10.934513879008591,
+        "speedup": 1.8408567588555493
+      }
+    }
+  ],
+  "end_to_end": [
+    {
+      "name": "sp2_iso",
+      "source": "outputs/faceswap/pipeline-20261218/sp2_iso/bench-e5tqjyxc/case2_090f-1.json",
+      "historical": "outputs/faceswap/cli-20261217T072700-1lEm/cases/C3_090_ulysses_torch_main/C3_090_ulysses_torch_main",
+      "sha256_matches": {
+        "inputs/face_details.txt": true,
+        "inputs/prompt.txt": true,
+        "inputs/head_ref_padded.png": true,
+        "input.mp4": true,
+        "guide.mp4": true,
+        "headswap_24fps.mp4": true,
+        "result.mp4": true
+      },
+      "result_sha256": "fdf5430f0c3e60d8ed0c674577182640260d6e4e05ada596b086d43c5bac1544",
+      "quality_vs_original": {
+        "quality_passed": true,
+        "strict_passed": false,
+        "y_ssim": 0.9911503637760904,
+        "y_psnr_db": 48.50344876820789,
+        "y_mae": 0.5890754605516976
+      },
+      "preload_s": 92.8336215200834,
+      "input_encoder_s": 9.04001,
+      "decoder_s": 2.779573,
+      "baseline_s": 273.8551594428718,
+      "dit_s": 230.36847906908952,
+      "median_forward_s": 7.90036181640625,
+      "resident_blocks": [
+        29,
+        50
+      ],
+      "sp": 2,
+      "transport": "torch",
+      "tile_counts": {
+        "devices": 2,
+        "encode_tiles": 105,
+        "decode_tiles": 75
+      },
+      "VL_pinned_bytes": 1950393344,
+      "prepare_s": 14.07548601203598,
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 8.916942931013182,
+        "guide_decode_vae_s": 6.453170084860176,
+        "parallel_wall_s": 8.918680094880983,
+        "reference_and_cleanup_s": 0.10011756583116949
+      },
+      "post_s": 1.9265566288959235,
+      "total_excluding_load_s": 261.94112746906467,
+      "save_media_s": 1.707541124895215,
+      "num_frames": 90,
+      "vl_mode": "stage",
+      "variant": "phase_switch",
+      "tp": 1,
+      "gpu_ids": "6,7",
+      "forward_s": [
+        9.6524638671875,
+        7.45617724609375,
+        7.5072275390625,
+        7.655736328125,
+        7.65441015625,
+        7.69885986328125,
+        7.7039443359375,
+        7.6926669921875,
+        7.768849609375,
+        7.83478662109375,
+        7.8979306640625,
+        7.9370283203125,
+        7.95846142578125,
+        7.957751953125,
+        7.95619921875,
+        7.95795458984375,
+        7.9357939453125,
+        7.9325390625,
+        7.92291943359375,
+        7.9329189453125,
+        7.90036181640625,
+        7.91384375,
+        7.8847958984375,
+        7.89028369140625,
+        7.90620361328125,
+        7.91000146484375,
+        7.89954248046875,
+        7.90029541015625,
+        7.9265517578125
+      ],
+      "concurrency": "one active batch at a time, same physical GPUs as baseline",
+      "preloaded_blocks": [
+        0,
+        42
+      ],
+      "streamed_block_bytes_per_forward": [
+        16185232896,
+        0
+      ],
+      "dit_staging_s": 1.2116470411419868,
+      "vae_release_s": 0.6339243978727609,
+      "vae_restore_s": 1.042776052141562,
+      "forward_count": 29,
+      "steps": 29
+    },
+    {
+      "name": "sp4_iso",
+      "source": "outputs/faceswap/pipeline-20261218/sp4_iso/bench-_n62mjyx/case2_090f-1.json",
+      "historical": "outputs/faceswap/cli-20261217T072700-1lEm/cases/D1_090_ulysses_torch_main/D1_090_ulysses_torch_main",
+      "sha256_matches": {
+        "inputs/face_details.txt": true,
+        "inputs/prompt.txt": true,
+        "inputs/head_ref_padded.png": true,
+        "input.mp4": true,
+        "guide.mp4": true,
+        "headswap_24fps.mp4": true,
+        "result.mp4": true
+      },
+      "result_sha256": "3aed3945477542fa4f657df1a22d34dcb29347e38cc59078718cf961136f6147",
+      "quality_vs_original": {
+        "quality_passed": true,
+        "strict_passed": false,
+        "y_ssim": 0.9911291569020365,
+        "y_psnr_db": 48.456427439075426,
+        "y_mae": 0.5915024368851274
+      },
+      "preload_s": 109.09864006005228,
+      "input_encoder_s": 6.815409,
+      "decoder_s": 1.547736,
+      "baseline_s": 175.68818888999522,
+      "dit_s": 137.28938635089435,
+      "median_forward_s": 4.572166015625,
+      "resident_blocks": [
+        31,
+        50,
+        50,
+        50
+      ],
+      "sp": 4,
+      "transport": "torch",
+      "tile_counts": {
+        "devices": 4,
+        "encode_tiles": 105,
+        "decode_tiles": 75
+      },
+      "VL_pinned_bytes": 1950393344,
+      "prepare_s": 14.073737567989156,
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 6.747990550938994,
+        "guide_decode_vae_s": 5.005164182046428,
+        "parallel_wall_s": 6.749222761020064,
+        "reference_and_cleanup_s": 0.0451074680313468
+      },
+      "post_s": 1.6432009302079678,
+      "total_excluding_load_s": 166.42454947717488,
+      "save_media_s": 1.5982340439222753,
+      "num_frames": 90,
+      "vl_mode": "stage",
+      "variant": "phase_switch",
+      "tp": 1,
+      "gpu_ids": "0,1,2,3",
+      "forward_s": [
+        7.57334033203125,
+        4.4764794921875,
+        4.49032275390625,
+        4.49676171875,
+        4.50381103515625,
+        4.50458642578125,
+        4.514361328125,
+        4.52158154296875,
+        4.52345263671875,
+        4.53119091796875,
+        4.54467578125,
+        4.5365830078125,
+        4.5455625,
+        4.56024267578125,
+        4.56803515625,
+        4.572166015625,
+        4.57524951171875,
+        4.58439892578125,
+        4.58821923828125,
+        4.58806591796875,
+        4.593876953125,
+        4.5962158203125,
+        4.59713037109375,
+        4.59494189453125,
+        4.59626904296875,
+        4.59436328125,
+        4.59635595703125,
+        4.5952275390625,
+        4.60145947265625
+      ],
+      "concurrency": "one active batch at a time, same physical GPUs as baseline",
+      "preloaded_blocks": [
+        0,
+        42,
+        42,
+        42
+      ],
+      "streamed_block_bytes_per_forward": [
+        14643782144,
+        0,
+        0,
+        0
+      ],
+      "dit_staging_s": 2.115677751833573,
+      "vae_release_s": 0.8518246719613671,
+      "vae_restore_s": 2.1777607740368694,
+      "forward_count": 29,
+      "steps": 29
+    },
+    {
+      "name": "sp2_v2",
+      "source": "outputs/faceswap/pipeline-20261218/sp2_v2/bench-kpxruxja/case2_090f-1.json",
+      "historical": "outputs/faceswap/cli-20261217T072700-1lEm/cases/C3_090_ulysses_torch_main/C3_090_ulysses_torch_main",
+      "sha256_matches": {
+        "inputs/face_details.txt": true,
+        "inputs/prompt.txt": true,
+        "inputs/head_ref_padded.png": true,
+        "input.mp4": true,
+        "guide.mp4": true,
+        "headswap_24fps.mp4": true,
+        "result.mp4": true
+      },
+      "result_sha256": "fdf5430f0c3e60d8ed0c674577182640260d6e4e05ada596b086d43c5bac1544",
+      "quality_vs_original": {
+        "quality_passed": true,
+        "strict_passed": false,
+        "y_ssim": 0.9911503637760904,
+        "y_psnr_db": 48.50344876820789,
+        "y_mae": 0.5890754605516976
+      },
+      "preload_s": 187.0507316289004,
+      "input_encoder_s": 9.142288,
+      "decoder_s": 2.784208,
+      "baseline_s": 273.8551594428718,
+      "dit_s": 240.49674339592457,
+      "median_forward_s": 7.97848779296875,
+      "resident_blocks": [
+        29,
+        50
+      ],
+      "sp": 2,
+      "transport": "torch",
+      "tile_counts": {
+        "devices": 2,
+        "encode_tiles": 105,
+        "decode_tiles": 75
+      },
+      "VL_pinned_bytes": 1950393344,
+      "prepare_s": 19.988052011001855,
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 9.045726876938716,
+        "guide_decode_vae_s": 6.514562774915248,
+        "parallel_wall_s": 9.046937813051045,
+        "reference_and_cleanup_s": 0.07427490502595901
+      },
+      "post_s": 1.6992601780220866,
+      "total_excluding_load_s": 278.26488536712714,
+      "save_media_s": 2.1199004238005728,
+      "num_frames": 90,
+      "vl_mode": "stage",
+      "variant": "phase_switch",
+      "tp": 1,
+      "gpu_ids": "0,1",
+      "forward_s": [
+        9.7087041015625,
+        7.47236865234375,
+        7.5027109375,
+        7.5780087890625,
+        7.58255615234375,
+        7.6524287109375,
+        7.73832177734375,
+        7.81893212890625,
+        7.89835546875,
+        7.93864501953125,
+        7.9579697265625,
+        7.95793701171875,
+        8.04042138671875,
+        7.95874609375,
+        7.95937060546875,
+        7.97848779296875,
+        7.97456201171875,
+        8.600416015625,
+        8.7682919921875,
+        8.72546484375,
+        8.76342578125,
+        8.74541796875,
+        8.6776865234375,
+        8.7145830078125,
+        8.7459716796875,
+        8.7463525390625,
+        8.671021484375,
+        8.7602001953125,
+        8.6909248046875
+      ],
+      "concurrency": "shared host with mix4 on separate GPUs",
+      "preloaded_blocks": [
+        0,
+        42
+      ],
+      "streamed_block_bytes_per_forward": [
+        16185232896,
+        0
+      ],
+      "dit_staging_s": 1.1575030740350485,
+      "vae_release_s": 0.5160989270079881,
+      "vae_restore_s": 1.1545088379643857,
+      "forward_count": 29,
+      "steps": 29
+    },
+    {
+      "name": "sp4_v2",
+      "source": "outputs/faceswap/pipeline-20261218/sp4_v2/bench-zsuu8ant/case2_090f-1.json",
+      "historical": "outputs/faceswap/cli-20261217T072700-1lEm/cases/D1_090_ulysses_torch_main/D1_090_ulysses_torch_main",
+      "sha256_matches": {
+        "inputs/face_details.txt": true,
+        "inputs/prompt.txt": true,
+        "inputs/head_ref_padded.png": true,
+        "input.mp4": true,
+        "guide.mp4": true,
+        "headswap_24fps.mp4": true,
+        "result.mp4": true
+      },
+      "result_sha256": "3aed3945477542fa4f657df1a22d34dcb29347e38cc59078718cf961136f6147",
+      "quality_vs_original": {
+        "quality_passed": true,
+        "strict_passed": false,
+        "y_ssim": 0.9911291569020365,
+        "y_psnr_db": 48.456427439075426,
+        "y_mae": 0.5915024368851274
+      },
+      "preload_s": 109.06406227895059,
+      "input_encoder_s": 6.670421,
+      "decoder_s": 1.512891,
+      "baseline_s": 175.68818888999522,
+      "dit_s": 226.90644964715466,
+      "median_forward_s": 4.85102685546875,
+      "resident_blocks": [
+        31,
+        50,
+        50,
+        50
+      ],
+      "sp": 4,
+      "transport": "torch",
+      "tile_counts": {
+        "devices": 4,
+        "encode_tiles": 105,
+        "decode_tiles": 75
+      },
+      "VL_pinned_bytes": 1950393344,
+      "prepare_s": 14.198724071960896,
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 6.602107492042705,
+        "guide_decode_vae_s": 4.271138255018741,
+        "parallel_wall_s": 6.603480329038575,
+        "reference_and_cleanup_s": 0.04579013213515282
+      },
+      "post_s": 1.6495846679899842,
+      "total_excluding_load_s": 268.00276826298796,
+      "save_media_s": 1.764187796972692,
+      "num_frames": 90,
+      "vl_mode": "stage",
+      "variant": "phase_switch",
+      "tp": 1,
+      "gpu_ids": "2,3,4,5",
+      "forward_s": [
+        7.37849658203125,
+        4.76868017578125,
+        4.7395859375,
+        4.7918671875,
+        4.78075927734375,
+        4.76764892578125,
+        4.75411767578125,
+        4.7812763671875,
+        4.760408203125,
+        4.862017578125,
+        4.79307275390625,
+        4.79411279296875,
+        4.78936279296875,
+        4.80321435546875,
+        4.81105615234375,
+        4.85102685546875,
+        4.92895654296875,
+        4.88650341796875,
+        4.86364990234375,
+        6.27102294921875,
+        37.246390625,
+        8.620439453125,
+        5.973443359375,
+        4.9162998046875,
+        4.90623583984375,
+        4.8580390625,
+        4.84592041015625,
+        5.47023876953125,
+        48.61803125
+      ],
+      "concurrency": "SP2 model loading near the end",
+      "preloaded_blocks": [
+        0,
+        42,
+        42,
+        42
+      ],
+      "streamed_block_bytes_per_forward": [
+        14643782144,
+        0,
+        0,
+        0
+      ],
+      "dit_staging_s": 1.2652921951375902,
+      "vae_release_s": 1.4624349321238697,
+      "vae_restore_s": 13.294994710944593,
+      "forward_count": 29,
+      "steps": 29
+    },
+    {
+      "name": "sp8_narrow",
+      "source": "outputs/faceswap/pipeline-20261218/sp8_narrow/bench-x3rpe9nx/case2_090f-1.json",
+      "historical": "outputs/faceswap/cli-20261217T072700-1lEm/cases/E1_090_ulysses_p2p_main/E1_090_ulysses_p2p_main",
+      "sha256_matches": {
+        "inputs/face_details.txt": true,
+        "inputs/prompt.txt": true,
+        "inputs/head_ref_padded.png": true,
+        "input.mp4": true,
+        "guide.mp4": true,
+        "headswap_24fps.mp4": true,
+        "result.mp4": true
+      },
+      "result_sha256": "870fc887b892fea638de648e51c0d4c7683173e72065a8d32bc304ea3f2a1066",
+      "quality_vs_original": {
+        "quality_passed": true,
+        "strict_passed": false,
+        "y_ssim": 0.9911516546025715,
+        "y_psnr_db": 48.482263793924204,
+        "y_mae": 0.5896611343195409
+      },
+      "preload_s": 121.60940956906416,
+      "input_encoder_s": 9.868093,
+      "decoder_s": 2.812294,
+      "baseline_s": 131.1591451941058,
+      "dit_s": 89.41831152699888,
+      "median_forward_s": 2.937122802734375,
+      "resident_blocks": [
+        32,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "sp": 8,
+      "transport": "p2p",
+      "tile_counts": {
+        "devices": 2,
+        "encode_tiles": 105,
+        "decode_tiles": 75
+      },
+      "VL_pinned_bytes": 1950393344,
+      "prepare_s": 14.501812923001125,
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 9.473637943156064,
+        "guide_decode_vae_s": 7.014916382962838,
+        "parallel_wall_s": 9.474707484943792,
+        "reference_and_cleanup_s": 0.3722301770467311
+      },
+      "post_s": 1.6591438839677721,
+      "total_excluding_load_s": 122.64968573697843,
+      "save_media_s": 1.6467088530771434,
+      "num_frames": 90,
+      "vl_mode": "stage",
+      "variant": "phase_switch",
+      "tp": 1,
+      "gpu_ids": "0,1,2,3,4,5,6,7",
+      "forward_s": [
+        5.919748046875,
+        2.916763671875,
+        2.931080078125,
+        2.9293515625,
+        2.951360595703125,
+        2.90777587890625,
+        2.924527587890625,
+        2.957339599609375,
+        2.94787890625,
+        2.921195556640625,
+        2.939279296875,
+        2.95482666015625,
+        2.921460693359375,
+        2.93146923828125,
+        2.937122802734375,
+        2.93452392578125,
+        2.9240595703125,
+        2.9445703125,
+        2.926055419921875,
+        2.899662841796875,
+        2.939869140625,
+        2.94413720703125,
+        2.94570703125,
+        2.922575927734375,
+        2.9557841796875,
+        2.952773681640625,
+        2.925000732421875,
+        2.95587939453125,
+        2.9621923828125
+      ],
+      "concurrency": "single batch",
+      "preloaded_blocks": [
+        0,
+        42,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "streamed_block_bytes_per_forward": [
+        13873056768,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "dit_staging_s": 1.2868307211901993,
+      "vae_release_s": 0.5540437479503453,
+      "vae_restore_s": 1.7936571561731398,
+      "forward_count": 29,
+      "steps": 29
+    },
+    {
+      "name": "sp8",
+      "source": "outputs/faceswap/pipeline-20261218/sp8/bench-1mar5kho/case2_090f-1.json",
+      "historical": "outputs/faceswap/cli-20261217T072700-1lEm/cases/E1_090_ulysses_p2p_main/E1_090_ulysses_p2p_main",
+      "sha256_matches": {
+        "inputs/face_details.txt": true,
+        "inputs/prompt.txt": true,
+        "inputs/head_ref_padded.png": true,
+        "input.mp4": true,
+        "guide.mp4": true,
+        "headswap_24fps.mp4": true,
+        "result.mp4": true
+      },
+      "result_sha256": "870fc887b892fea638de648e51c0d4c7683173e72065a8d32bc304ea3f2a1066",
+      "quality_vs_original": {
+        "quality_passed": true,
+        "strict_passed": false,
+        "y_ssim": 0.9911516546025715,
+        "y_psnr_db": 48.482263793924204,
+        "y_mae": 0.5896611343195409
+      },
+      "preload_s": 173.2182223261334,
+      "input_encoder_s": 6.68844,
+      "decoder_s": 0.944257,
+      "baseline_s": 131.1591451941058,
+      "dit_s": 91.25061468803324,
+      "median_forward_s": 2.93589404296875,
+      "resident_blocks": [
+        32,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "sp": 8,
+      "transport": "p2p",
+      "tile_counts": {
+        "devices": 8,
+        "encode_tiles": 105,
+        "decode_tiles": 75
+      },
+      "VL_pinned_bytes": 48759833600,
+      "prepare_s": 14.482377976179123,
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 6.6287434350233525,
+        "guide_decode_vae_s": 2.8997642090544105,
+        "parallel_wall_s": 6.630704623879865,
+        "reference_and_cleanup_s": 0.03593081911094487
+      },
+      "post_s": 1.6894667609594762,
+      "total_excluding_load_s": 132.6855381920468,
+      "save_media_s": 1.8664221088401973,
+      "num_frames": 90,
+      "vl_mode": "pin",
+      "variant": "phase_switch",
+      "tp": 1,
+      "gpu_ids": "0,1,2,3,4,5,6,7",
+      "forward_s": [
+        5.79700537109375,
+        2.9395947265625,
+        2.92345947265625,
+        2.945153076171875,
+        2.960217041015625,
+        2.902257568359375,
+        2.9049365234375,
+        2.96239111328125,
+        2.94108056640625,
+        2.91816748046875,
+        2.92118212890625,
+        2.947031982421875,
+        2.925853759765625,
+        2.9263369140625,
+        2.923017333984375,
+        2.93660986328125,
+        2.906955810546875,
+        2.955788330078125,
+        2.931373046875,
+        2.92208935546875,
+        2.9416591796875,
+        2.959393798828125,
+        2.93589404296875,
+        2.94064013671875,
+        2.954050537109375,
+        2.9470341796875,
+        2.925075439453125,
+        2.932527099609375,
+        2.9289501953125
+      ],
+      "concurrency": "single batch",
+      "preloaded_blocks": [
+        0,
+        42,
+        42,
+        42,
+        42,
+        42,
+        42,
+        42
+      ],
+      "streamed_block_bytes_per_forward": [
+        13873056768,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "dit_staging_s": 3.2856464830692858,
+      "vae_release_s": 4.676311370916665,
+      "vae_restore_s": 9.741315445164219,
+      "forward_count": 29,
+      "steps": 29
+    },
+    {
+      "name": "mix4",
+      "source": "outputs/faceswap/pipeline-20261218/mix4/bench-hk6_7e95/case2_090f-1.json",
+      "historical": "outputs/faceswap/cli-20261217T072700-1lEm/cases/D1_090_ulysses_torch_main/D1_090_ulysses_torch_main",
+      "sha256_matches": {
+        "inputs/face_details.txt": true,
+        "inputs/prompt.txt": true,
+        "inputs/head_ref_padded.png": true,
+        "input.mp4": true,
+        "guide.mp4": true,
+        "headswap_24fps.mp4": false,
+        "result.mp4": false
+      },
+      "result_sha256": "6eeeb0bc027dc717379508b676a24080e4e98103c27136b6c67250c9ce23fcee",
+      "quality_vs_original": {
+        "quality_passed": true,
+        "strict_passed": false,
+        "y_ssim": 0.9911173618955814,
+        "y_psnr_db": 48.45069989286081,
+        "y_mae": 0.592269256968557
+      },
+      "preload_s": 136.08594306884333,
+      "input_encoder_s": 7.693927,
+      "decoder_s": 1.537285,
+      "baseline_s": 175.68818888999522,
+      "dit_s": 164.5640919469297,
+      "median_forward_s": 5.8651494140625,
+      "resident_blocks": [
+        50,
+        50,
+        50,
+        50
+      ],
+      "sp": 2,
+      "transport": "torch",
+      "tile_counts": {
+        "devices": 4,
+        "encode_tiles": 105,
+        "decode_tiles": 75
+      },
+      "VL_pinned_bytes": 1950393344,
+      "prepare_s": 14.016346694901586,
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 7.625990258064121,
+        "guide_decode_vae_s": 5.215550194028765,
+        "parallel_wall_s": 7.627282702131197,
+        "reference_and_cleanup_s": 0.04511289205402136
+      },
+      "post_s": 1.6856060710269958,
+      "total_excluding_load_s": 195.1252297658939,
+      "save_media_s": 1.6378296739421785,
+      "num_frames": 90,
+      "vl_mode": "stage",
+      "variant": "phase_switch",
+      "tp": 2,
+      "gpu_ids": "2,3,4,5",
+      "forward_s": [
+        9.5607958984375,
+        5.89053955078125,
+        5.933873046875,
+        6.0141044921875,
+        5.8797607421875,
+        5.96072021484375,
+        5.99765087890625,
+        5.8651494140625,
+        5.91784326171875,
+        5.9496611328125,
+        5.96928515625,
+        5.88767626953125,
+        5.94381494140625,
+        5.81931103515625,
+        5.91565087890625,
+        5.942255859375,
+        5.8532578125,
+        5.32994775390625,
+        5.257146484375,
+        4.75719384765625,
+        4.75995947265625,
+        4.77361474609375,
+        4.77108740234375,
+        4.78211083984375,
+        4.78909521484375,
+        5.7242724609375,
+        4.76763671875,
+        4.78980712890625,
+        4.79491259765625
+      ],
+      "concurrency": "shared host with SP2 on separate GPUs",
+      "preloaded_blocks": [
+        0,
+        50,
+        50,
+        50
+      ],
+      "streamed_block_bytes_per_forward": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "dit_staging_s": 0.9542944009881467,
+      "vae_release_s": 0.8450719132088125,
+      "vae_restore_s": 2.718469352927059,
+      "forward_count": 29,
+      "steps": 29
+    },
+    {
+      "name": "sp2_stage",
+      "source": "outputs/faceswap/pipeline-20261218/sp2_stage/bench-xceksfxn/case2_090f-1.json",
+      "historical": "outputs/faceswap/cli-20261217T072700-1lEm/cases/C3_090_ulysses_torch_main/C3_090_ulysses_torch_main",
+      "sha256_matches": {
+        "inputs/face_details.txt": true,
+        "inputs/prompt.txt": true,
+        "inputs/head_ref_padded.png": true,
+        "input.mp4": true,
+        "guide.mp4": true,
+        "headswap_24fps.mp4": true,
+        "result.mp4": true
+      },
+      "result_sha256": "fdf5430f0c3e60d8ed0c674577182640260d6e4e05ada596b086d43c5bac1544",
+      "quality_vs_original": {
+        "quality_passed": true,
+        "strict_passed": false,
+        "y_ssim": 0.9911503637760904,
+        "y_psnr_db": 48.50344876820789,
+        "y_mae": 0.5890754605516976
+      },
+      "preload_s": 90.9284573928453,
+      "input_encoder_s": 9.799874,
+      "decoder_s": 2.829929,
+      "baseline_s": 273.8551594428718,
+      "dit_s": 248.30649969098158,
+      "median_forward_s": 8.872169921875,
+      "resident_blocks": [
+        25,
+        38
+      ],
+      "sp": 2,
+      "transport": "torch",
+      "tile_counts": {
+        "devices": 2,
+        "encode_tiles": 105,
+        "decode_tiles": 75
+      },
+      "VL_pinned_bytes": 1950393344,
+      "prepare_s": 14.593857679050416,
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 9.699916674057022,
+        "guide_decode_vae_s": 6.703211358049884,
+        "parallel_wall_s": 9.701862370129675,
+        "reference_and_cleanup_s": 0.07646026997826993
+      },
+      "post_s": 1.6677655919920653,
+      "total_excluding_load_s": 280.1911959699355,
+      "save_media_s": 2.0461260790470988,
+      "num_frames": 90,
+      "vl_mode": "stage",
+      "variant": "always_resident",
+      "tp": 1,
+      "gpu_ids": "6,7",
+      "forward_s": [
+        9.9798125,
+        7.55470458984375,
+        7.54875927734375,
+        7.60193017578125,
+        7.57169873046875,
+        7.5800537109375,
+        7.64008740234375,
+        7.74792822265625,
+        7.82719775390625,
+        7.84430810546875,
+        7.885703125,
+        7.915216796875,
+        8.35813671875,
+        8.85728515625,
+        9.103140625,
+        8.9169462890625,
+        8.953919921875,
+        8.872169921875,
+        9.0292919921875,
+        8.7844912109375,
+        9.103529296875,
+        9.033455078125,
+        9.26851953125,
+        9.164369140625,
+        9.1578671875,
+        9.157357421875,
+        9.171150390625,
+        8.903537109375,
+        8.917412109375
+      ],
+      "concurrency": "3 concurrent batches on disjoint GPUs",
+      "preloaded_blocks": [
+        0,
+        38
+      ],
+      "streamed_block_bytes_per_forward": [
+        19268134400,
+        9248704512
+      ],
+      "dit_staging_s": 0.8519835120532662,
+      "vae_release_s": null,
+      "vae_restore_s": null,
+      "forward_count": 29,
+      "steps": 29
+    },
+    {
+      "name": "sp2",
+      "source": "outputs/faceswap/pipeline-20261218/sp2/bench-p8blkdx6/case2_090f-1.json",
+      "historical": "outputs/faceswap/cli-20261217T072700-1lEm/cases/C3_090_ulysses_torch_main/C3_090_ulysses_torch_main",
+      "sha256_matches": {
+        "inputs/face_details.txt": true,
+        "inputs/prompt.txt": true,
+        "inputs/head_ref_padded.png": true,
+        "input.mp4": true,
+        "guide.mp4": true,
+        "headswap_24fps.mp4": true,
+        "result.mp4": true
+      },
+      "result_sha256": "fdf5430f0c3e60d8ed0c674577182640260d6e4e05ada596b086d43c5bac1544",
+      "quality_vs_original": {
+        "quality_passed": true,
+        "strict_passed": false,
+        "y_ssim": 0.9911503637760904,
+        "y_psnr_db": 48.50344876820789,
+        "y_mae": 0.5890754605516976
+      },
+      "preload_s": 171.92785933893174,
+      "input_encoder_s": 9.366892,
+      "decoder_s": 2.805097,
+      "baseline_s": 273.8551594428718,
+      "dit_s": 294.191740256967,
+      "median_forward_s": 10.0606064453125,
+      "resident_blocks": [
+        25,
+        38
+      ],
+      "sp": 2,
+      "transport": "torch",
+      "tile_counts": {
+        "devices": 2,
+        "encode_tiles": 105,
+        "decode_tiles": 75
+      },
+      "VL_pinned_bytes": 48759833600,
+      "prepare_s": 13.99723584507592,
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 9.269020871957764,
+        "guide_decode_vae_s": 6.884340861113742,
+        "parallel_wall_s": 9.27011705795303,
+        "reference_and_cleanup_s": 0.07538943295367062
+      },
+      "post_s": 1.6957145021297038,
+      "total_excluding_load_s": 324.4710425559897,
+      "save_media_s": 1.6227977219969034,
+      "num_frames": 90,
+      "vl_mode": "pin",
+      "variant": "always_resident",
+      "tp": 1,
+      "gpu_ids": "0,1",
+      "forward_s": [
+        9.8408876953125,
+        7.6348642578125,
+        9.3930869140625,
+        10.312357421875,
+        10.180263671875,
+        10.3461005859375,
+        10.0606064453125,
+        10.038736328125,
+        10.1525078125,
+        10.4130927734375,
+        9.9669755859375,
+        10.0420830078125,
+        9.854630859375,
+        10.2695224609375,
+        10.0492255859375,
+        10.08923828125,
+        10.01566015625,
+        10.39395703125,
+        10.7512958984375,
+        10.5339833984375,
+        14.555927734375,
+        10.5614970703125,
+        10.5546884765625,
+        10.462451171875,
+        9.7989521484375,
+        8.0188857421875,
+        8.0368876953125,
+        8.0166142578125,
+        7.9753583984375
+      ],
+      "concurrency": "3 concurrent batches on disjoint GPUs",
+      "preloaded_blocks": [
+        0,
+        38
+      ],
+      "streamed_block_bytes_per_forward": [
+        19268134400,
+        9248704512
+      ],
+      "dit_staging_s": 1.1893753858748823,
+      "vae_release_s": null,
+      "vae_restore_s": null,
+      "forward_count": 29,
+      "steps": 29
+    },
+    {
+      "name": "sp4",
+      "source": "outputs/faceswap/pipeline-20261218/sp4/bench-33xcwszw/case2_090f-1.json",
+      "historical": "outputs/faceswap/cli-20261217T072700-1lEm/cases/D1_090_ulysses_torch_main/D1_090_ulysses_torch_main",
+      "sha256_matches": {
+        "inputs/face_details.txt": true,
+        "inputs/prompt.txt": true,
+        "inputs/head_ref_padded.png": true,
+        "input.mp4": true,
+        "guide.mp4": true,
+        "headswap_24fps.mp4": true,
+        "result.mp4": true
+      },
+      "result_sha256": "3aed3945477542fa4f657df1a22d34dcb29347e38cc59078718cf961136f6147",
+      "quality_vs_original": {
+        "quality_passed": true,
+        "strict_passed": false,
+        "y_ssim": 0.9911291569020365,
+        "y_psnr_db": 48.456427439075426,
+        "y_mae": 0.5915024368851274
+      },
+      "preload_s": 185.55871736211702,
+      "input_encoder_s": 9.195366,
+      "decoder_s": 1.566539,
+      "baseline_s": 175.68818888999522,
+      "dit_s": 240.2528476899024,
+      "median_forward_s": 8.236021484375,
+      "resident_blocks": [
+        27,
+        40,
+        40,
+        40
+      ],
+      "sp": 4,
+      "transport": "torch",
+      "tile_counts": {
+        "devices": 4,
+        "encode_tiles": 105,
+        "decode_tiles": 75
+      },
+      "VL_pinned_bytes": 48759833600,
+      "prepare_s": 13.967946508899331,
+      "encoder_overlap": {
+        "enabled": true,
+        "text_s": 9.064254112076014,
+        "guide_decode_vae_s": 5.251704463036731,
+        "parallel_wall_s": 9.065489314962178,
+        "reference_and_cleanup_s": 0.10823360295034945
+      },
+      "post_s": 1.6957889278419316,
+      "total_excluding_load_s": 270.06406598282047,
+      "save_media_s": 1.7735972590744495,
+      "num_frames": 90,
+      "vl_mode": "pin",
+      "variant": "always_resident",
+      "tp": 1,
+      "gpu_ids": "2,3,4,5",
+      "forward_s": [
+        12.277685546875,
+        8.3517626953125,
+        8.23966015625,
+        8.236021484375,
+        8.3221376953125,
+        7.9911484375,
+        8.3836025390625,
+        8.4551318359375,
+        8.303755859375,
+        8.18640673828125,
+        8.3946796875,
+        8.256400390625,
+        8.3768984375,
+        8.360015625,
+        8.3955615234375,
+        8.270798828125,
+        8.1992060546875,
+        8.234611328125,
+        8.3193427734375,
+        7.97739501953125,
+        7.93917138671875,
+        7.8629521484375,
+        5.84410009765625,
+        7.894595703125,
+        7.961720703125,
+        7.9272890625,
+        7.966587890625,
+        7.93115771484375,
+        8.0153291015625
+      ],
+      "concurrency": "3 concurrent batches on disjoint GPUs",
+      "preloaded_blocks": [
+        0,
+        40,
+        40,
+        40
+      ],
+      "streamed_block_bytes_per_forward": [
+        17726683648,
+        7707253760,
+        7707253760,
+        7707253760
+      ],
+      "dit_staging_s": 1.3733674539253116,
+      "vae_release_s": null,
+      "vae_restore_s": null,
+      "forward_count": 29,
+      "steps": 29
+    }
+  ],
+  "input_schedules": [
+    {
+      "source": "outputs/faceswap/pipeline-20261218/inputs-6gt0poii/case-0.json",
+      "frames": 90,
+      "all_tensors_same_bits": true,
+      "gpus": 2,
+      "median_s": {
+        "shared": 9.907454835134558,
+        "dedicated": 14.52315830939915
+      },
+      "samples": {
+        "shared": [
+          {
+            "encoder_s": 10.009148318087682,
+            "enabled": true,
+            "text_s": 9.912730248877779,
+            "guide_decode_vae_s": 6.433847439941019,
+            "parallel_wall_s": 9.912835288094357,
+            "reference_and_cleanup_s": 0.0745651840697974
+          },
+          {
+            "encoder_s": 9.805761352181435,
+            "enabled": true,
+            "text_s": 9.68819252611138,
+            "guide_decode_vae_s": 6.1959768671076745,
+            "parallel_wall_s": 9.688302197027951,
+            "reference_and_cleanup_s": 0.0921063891146332
+          }
+        ],
+        "dedicated": [
+          {
+            "encoder_s": 14.52572978893295,
+            "enabled": true,
+            "text_s": 14.428742845077068,
+            "guide_decode_vae_s": 11.010247675934806,
+            "parallel_wall_s": 14.42884358507581,
+            "reference_and_cleanup_s": 0.07489508995786309
+          },
+          {
+            "encoder_s": 14.520586829865351,
+            "enabled": true,
+            "text_s": 14.424598745070398,
+            "guide_decode_vae_s": 10.960925561143085,
+            "parallel_wall_s": 14.42470206390135,
+            "reference_and_cleanup_s": 0.07372558489441872
+          }
+        ]
+      }
+    },
+    {
+      "source": "outputs/faceswap/pipeline-20261218/inputs-6gt0poii/case-0.json",
+      "frames": 90,
+      "all_tensors_same_bits": true,
+      "gpus": 4,
+      "median_s": {
+        "shared": 7.425442157429643,
+        "dedicated": 7.859411754994653
+      },
+      "samples": {
+        "shared": [
+          {
+            "encoder_s": 7.451805874938145,
+            "enabled": true,
+            "text_s": 7.386717007029802,
+            "guide_decode_vae_s": 3.9507878518197685,
+            "parallel_wall_s": 7.38679807796143,
+            "reference_and_cleanup_s": 0.04333564196713269
+          },
+          {
+            "encoder_s": 7.399078439921141,
+            "enabled": true,
+            "text_s": 7.333655857946724,
+            "guide_decode_vae_s": 3.9081576480530202,
+            "parallel_wall_s": 7.333760088076815,
+            "reference_and_cleanup_s": 0.043034323025494814
+          }
+        ],
+        "dedicated": [
+          {
+            "encoder_s": 7.883867833996192,
+            "enabled": true,
+            "text_s": 7.8188665388152,
+            "guide_decode_vae_s": 4.308255532057956,
+            "parallel_wall_s": 7.818952030967921,
+            "reference_and_cleanup_s": 0.04320360906422138
+          },
+          {
+            "encoder_s": 7.834955675993115,
+            "enabled": true,
+            "text_s": 7.769732451997697,
+            "guide_decode_vae_s": 4.277622485067695,
+            "parallel_wall_s": 7.76982331299223,
+            "reference_and_cleanup_s": 0.04322013584896922
+          }
+        ]
+      }
+    },
+    {
+      "source": "outputs/faceswap/pipeline-20261218/inputs-6gt0poii/case-0.json",
+      "frames": 90,
+      "all_tensors_same_bits": true,
+      "gpus": 8,
+      "median_s": {
+        "shared": 6.107000413001515,
+        "dedicated": 6.6945688020205125
+      },
+      "samples": {
+        "shared": [
+          {
+            "encoder_s": 6.048027870012447,
+            "enabled": true,
+            "text_s": 5.999037348898128,
+            "guide_decode_vae_s": 2.5206535409670323,
+            "parallel_wall_s": 5.999122099019587,
+            "reference_and_cleanup_s": 0.026481047039851546
+          },
+          {
+            "encoder_s": 6.165972955990583,
+            "enabled": true,
+            "text_s": 6.117930365959182,
+            "guide_decode_vae_s": 2.682741451077163,
+            "parallel_wall_s": 6.1180143968667835,
+            "reference_and_cleanup_s": 0.026336916955187917
+          }
+        ],
+        "dedicated": [
+          {
+            "encoder_s": 6.594438380096108,
+            "enabled": true,
+            "text_s": 6.547103617107496,
+            "guide_decode_vae_s": 3.045649866806343,
+            "parallel_wall_s": 6.547215467086062,
+            "reference_and_cleanup_s": 0.025480412878096104
+          },
+          {
+            "encoder_s": 6.794699223944917,
+            "enabled": true,
+            "text_s": 6.747560893883929,
+            "guide_decode_vae_s": 3.320283188018948,
+            "parallel_wall_s": 6.7476478749886155,
+            "reference_and_cleanup_s": 0.025666136061772704
+          }
+        ]
+      }
+    }
+  ]
+}

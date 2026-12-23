@@ -85,7 +85,7 @@ curl --noproxy '*' -fsS "$base/v1/videos/$id/content" -o "$id.mp4"
 | `minioConfig` / `minio_config`、`output_storage`、`output_bucket`、`outputObjectKey` / `output_object_key` | 配置请求级或全局存储即上传。`output_storage` 取 `local` 或 `s3`。无存储配置时指定 `s3`、目标桶或输出键会拒绝提交。 |
 | `timeout`、`callbackUrl` / `callback_url` | 默认 `-1` 关闭业务超时，正整数按秒计算，覆盖素材准备、推理和上传。回调可省略。 |
 
-提交返回 HTTP 200 和 `{"code":0,"message":"Task submitted","id":"swap-002"}`。`code=1` 表示请求无效或 ID 已使用，`code=2` 表示当前实例正忙，本次不入队。一份任务独占执行名额直到处理和清理结束。受理后下载、校验、推理或上传仍可能失败。
+提交返回 HTTP 200 和 `{"code":0,"message":"Task submitted","id":"swap-002"}`。`code=1` 表示请求无效或 ID 已使用，`code=2` 表示当前实例正忙，本次不入队。默认由一份任务独占执行名额直到处理和清理结束。多条任务可开启[跨请求流水线](#跨请求流水线与多实例路由)。受理后下载、校验、推理或上传仍可能失败。
 
 | 路由 | 使用方式 |
 |---|---|
@@ -118,7 +118,7 @@ curl --noproxy '*' -fsS "$base/v1/videos/$id/content" -o "$id.mp4"
 | `{"denoise_profile":"faster"}` | 若未设固定次数，22 或 39 个计算帧用 7 次，56–362 个计算帧用 9 次 |
 | `{"denoise_profile":"faster","faster_steps":9}` | 每段固定 9 次 |
 
-请求覆盖只对本次任务生效。`exact`、`fast` 不继承启动时设置的 `--faster-steps`，在这两种请求里手动传入步数会被拒绝。`--reference`、`--no-cache` 或 `--no-optimize` 实例只允许 `exact`。无效模式或步数返回 `code=1`，不占用任务 ID。
+请求覆盖只对本次任务生效。`exact`、`fast` 不继承启动时设置的 `--faster-steps`，在这两种请求里手动传入步数会被拒绝。`--exact-only`、`--reference`、`--no-cache` 或 `--no-optimize` 实例只允许 `exact`。无效模式或步数返回 `code=1`，不占用任务 ID。
 
 `GET /v1/videos/{id}/progress` 和导出的用户请求中可看实际生效的 `denoise_profile` 和 `faster_steps`。`faster` 下 `faster_steps=null` 表示按段自动选取。实际模型前向次数见 `OUT_ROOT/<id>/metrics.json` 的 `denoise.model_evaluations`，多段任务还可查看 `chunk_metrics`。
 
@@ -126,7 +126,7 @@ curl --noproxy '*' -fsS "$base/v1/videos/$id/content" -o "$id.mp4"
 
 ### 查看队列和用户请求
 
-两个入口都在宿主机 `OUT_ROOT/queue.sqlite3` 的 `tasks` 表保存已受理的请求、时间、进度、结果、错误和回调状态。**每个库最多有 1 个活动任务，等待位为 0。** 被拒绝的请求不新增记录。即使清理了成片，数据库中已有的任务 ID 也不能复用。
+两个入口都在宿主机 `OUT_ROOT/queue.sqlite3` 的 `tasks` 表保存已受理的请求、时间、进度、结果、错误和回调状态。**默认每个库最多有 1 个活动任务，等待位为 0。** 开启流水线后，输入、模型、交付各有一个名额。被拒绝的请求不新增记录。即使清理了成片，数据库中已有的任务 ID 也不能复用。
 
 沿用上文的 `base`、`id` 和实例环境变量。可先从 `tasks[].task_id` 取得任务 ID，再由有权读取数据库的运维人员导出请求。
 
@@ -147,6 +147,55 @@ python3 benchmark/faceswap/get_request.py "$id" --container "$SERVER_CONTAINER" 
 - [get_request.py](../../../benchmark/faceswap/get_request.py) 输出校验后的请求，包含默认字段和最终 `task_id`，字段名统一为下划线形式。入库前将存储访问密钥替换成 `***`，去掉素材和回调 URL 的查询参数与片段。无法从库中还原原始 HTTP 报文或凭据。`-o` 不覆盖已有文件。
 - 原进程异常退出后，再启动时将遗留的活动任务标为 `failed`，不会自动续跑。数据库不自动清理。每个独立实例使用自己的输出目录，运行期间保留数据库、WAL 文件及 `queue.sqlite3.lock`。数据库文件权限为 `0600`，管理接口仍包含路径和错误信息，限受控入口访问。
 
+### 跨请求流水线与多实例路由
+
+在启动服务时设置 `FACESWAP_PIPELINE=1`。关闭时取消该环境变量并重建容器。此开关独立于模型内的 VL、VAE 并行和采样策略。目标是减少连续请求之间 GPU 等待下载或交付的时间。单条任务的 GPU 推理仍由一个模型进程独占执行。
+
+| 同时运行的任务 | `--runtime direct` | `--runtime sglang` |
+|---|---|---|
+| 下一条，输入阶段 | 远程视频、头像并发下载，暂存和校验素材 | 同左 |
+| 当前条，模型阶段 | 头像描述、视频准备、条件编码、去噪、解码、保存模型视频 | 相同流程，另含模型进程内的最终转码、预览和结果检查 |
+| 上一条，交付阶段 | 最终转码、预览、结果检查、可选上传 | 可选上传 |
+
+各阶段最多占用一个名额。任务等到下个阶段可用才交还当前名额。输入名额被占用时立即返回 `code=2`。请求 `timeout` 包括已受理后的等待时间。取消与超时会等待正在使用文件或模型的代码退出，结束时清理独立暂存目录。上传期间取消不会发布成功 URL，已经写入的云端对象仍可能存在。任务需要使用独立的输出对象键。
+
+`/health` 增加 `pipeline.accepting` 和 `input`、`model`、`delivery` 三个占用标记。数据库的 `running` 可以同时统计模型和交付中的任务。首次开启时自动为原队列表增加阶段字段，仍由一个进程持有执行锁。每实例的启动指标位于 `OUT_ROOT/launch-*/startup.json`，完成的模型指标位于 `OUT_ROOT/<id>/metrics.json`。两种服务的路由都只需访问 `/health`。HTTP 请求耗时还包括模型计时以外的下载、排队和上传，用提交到终态的时间比较吞吐与尾延迟。
+
+以下示例在四张空闲卡上启动两个独立的双卡实例。入口使用 `direct`，每段固定 29 次模型前向。使用原生服务时先准备控制器，将 `--runtime direct` 替换成 `--runtime sglang`。其他卡数的模型配置见[整条流水线的部署](cli/PIPELINE.md)。
+
+```bash
+start_faceswap_pair() {
+  local name="fs-pair-$2"
+  GPU="$1" PORT="$2" SERVER_CONTAINER="$name" OUT_ROOT="$PWD/outputs/faceswap/$name" \
+    FACESWAP_PIPELINE=1 FACESWAP_CPU_THREADS=8 bash benchmark/faceswap/run.sh service \
+      --runtime direct --preload --exact-only --denoise-profile exact \
+      --dit-sp 2 --dit-sp-transport torch --vae-parallel-size 2 \
+      --pin-before-merge --stage-conditioner --adaln --cache-guide \
+      --parallel-prepare --gpu-guide --overlap-encoders \
+      --fused-vae-encoder --fused-vae-decoder --parallel-post
+}
+start_faceswap_pair 0,1 35481
+start_faceswap_pair 2,3 35482
+# 模型加载完成后分别检查服务
+curl --noproxy '*' -fsS http://127.0.0.1:35481/health
+curl --noproxy '*' -fsS http://127.0.0.1:35482/health
+```
+
+等两个实例都就绪后，在安装了 Python `requests` 的宿主机运行[提交工具](../../../benchmark/faceswap/route_jobs.py)。输入为 JSONL，每行一个普通请求体。也可以把标准输入替换成文件路径。带凭据的请求应由可信程序通过管道传入，避免落盘。
+
+```bash
+python3 benchmark/faceswap/route_jobs.py \
+  --worker http://127.0.0.1:35481 --worker http://127.0.0.1:35482 --wait 1200 - <<'JSONL'
+{"video_input_path":"case1_022f/input/input.mp4","head_image_path":"case1_022f/input/1.png"}
+{"video_input_path":"case2_090f/input/input.mp4","head_image_path":"case2_090f/input/2.png"}
+{"video_input_path":"case2_362f/input/input.mp4","head_image_path":"case2_362f/input/2.png"}
+JSONL
+```
+
+- 每个实例使用相同输入文件布局、模型和请求选项。工具优先选择模型空闲的实例，其次考虑该进程上一次向各实例提交的头像地址和种子，再比较交付占用。路由偏好不代表缓存命中，模型仍校验实际缓存键。
+- `--wait` 指每条任务在客户端等待可用实例的秒数，默认 0。输出只包含 `code`、`message`、`worker`、`id`。成功提交后，使用返回的 `worker` 地址与任务 ID 查询、下载和取消。客户端不会一直等到视频生成完成。
+- 只有明确的繁忙响应才会改投另一个实例。提交结果不确定时请先到原实例查询。提交工具的去重和亲和记录仅在本次运行中有效，跨进程使用唯一的任务 ID，保留 ID 与实例的对应关系。
+
 ## 3. 媒体交付及存储
 
 - H3 内部仍使用静音条件。按原顺序拼接有效帧，剔除尾部补帧，再按源帧率编码。`source` 模式将编辑画面缩放回引导视频的裁剪区域，外侧边缘取自原片。支持 MP4、MOV、M4V、AVI、MKV、WebM。按源编码选择可用编码器，尽量匹配像素格式、目标码率、色彩和像素宽高比。画面重新编码，恢复显示尺寸不能恢复模型缩放损失的细节。
@@ -157,6 +206,19 @@ python3 benchmark/faceswap/get_request.py "$id" --container "$SERVER_CONTAINER" 
 - 凭据和签名 URL 留在 HTTP 控制器，调度器只接收本地相对路径和推理参数。每个任务单独暂存远程输入，结束时清理。只上传主视频，成功后尝试移除本地主文件。`OUT_ROOT/<id>/` 下的输入副本、头像、预览、模型中间视频、元数据和失败时的文件需按业务留存策略另行清理，目录不应公开。
 
 ## 4. 回归与验收
+
+2026-12-19 的服务回归在 CPU 上运行，33 项通过。新增的 11 项覆盖本机 HTTP 并发与占满拒绝、双下载、上传与推理重叠、排队取消及超时、回调、服务关闭与持久化、旧库兼容、路由选择、提交结果脱敏以及终态提交期间的取消与超时。测试使用模拟模型验证阶段交接，真实 GPU 服务结果见[端到端流水线](cli/PIPELINE_FLOW.md)。
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD/python:/sglang/python:ro" \
+  -v "$PWD/benchmark/faceswap:/sglang/benchmark/faceswap:ro" \
+  -e HOME=/tmp -e PYTHONPATH=/sglang/python/sglang/multimodal_gen:/opt/faceswap-storage \
+  -w /sglang/benchmark/faceswap --entrypoint /opt/conda/bin/python faceswap-l40s:service \
+  -B -m unittest -v test_server test_queue_store test_service test_pipeline_service
+```
+
+如需运行完整模型相关测试，下面的命令需要可用的 GPU。
 
 ```bash
 export FACESWAP_IMAGE=faceswap-l40s:service

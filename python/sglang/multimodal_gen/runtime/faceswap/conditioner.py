@@ -58,3 +58,61 @@ def stage_layers(encoder):
     manager = _StagedLayers(backbone)
     backbone.offload_manager = manager
     return sum(t.nbytes for group in manager.buffers for t in group if t is not None)
+
+
+class PeerLayer:
+    """Run the same native Qwen layer on a peer, transferring only activations."""
+
+    def __init__(self, backbone, index, stream):
+        source = backbone.layers[index]
+        self.stream = stream
+        self.layer = type(source)(
+            index,
+            backbone.config,
+            backbone.text_config,
+            backbone.attn_type,
+            create_cuda_buffer=True,
+        )
+        self.nbytes = backbone._allocate_layer_buffer(self.layer, source)
+        self.layer.load_state_dict(source.state_dict(), index)
+
+    def forward(self, hidden, positions):
+        # Allocate, execute and release every peer weight on the same stream.
+        # PyTorch's cross-device copies join the caller on both transfers.
+        device = self.stream.device
+        with torch.cuda.device(device), torch.cuda.stream(self.stream):
+            output = self.layer.forward(
+                hidden.to(device, non_blocking=True),
+                tuple(p.to(device, non_blocking=True) for p in positions),
+            )
+            return output.to(hidden.device, non_blocking=True)
+
+
+class PeerSlots:
+    """Keep the release backbone's embedding, RoPE, layer loop and DeepStack."""
+
+    def __init__(self, manager, layers):
+        self.manager = manager
+        self.cuda_load_stream = manager.cuda_load_stream
+        self.layers = layers
+        self.cuda_buffers = list(manager.cuda_buffers)
+
+    def reset_slots(self):
+        self.manager.reset_slots()
+        self.cuda_buffers[:] = self.manager.cuda_buffers
+
+    def prefetch_to_slot(self, slot, index, blocks):
+        peer = self.layers.get(index)
+        if peer is None:
+            peer = self.manager.prefetch_to_slot(slot, index, blocks)
+        self.cuda_buffers[slot] = peer
+        return peer
+
+    def wait_ready(self, slot, stream):
+        if self.cuda_buffers[slot] is self.manager.cuda_buffers[slot]:
+            self.manager.wait_ready(slot, stream)
+        return self.cuda_buffers[slot]
+
+    def record_free(self, slot, stream):
+        if self.cuda_buffers[slot] is self.manager.cuda_buffers[slot]:
+            self.manager.record_free(slot, stream)

@@ -1,6 +1,33 @@
 # FaceSwap 服务部署与复测
 
-本页从 `sglang/` 根目录执行，使用 [serve.sh](serve.sh) 生成[全部 56 项服务参数](cli_parameters.md)。配置编号对应[测试矩阵](cli_requirement.md)。同一个脚本既能打印展开后的命令，也能启动服务。A0 直接复用原版文件。按帧长和卡数选择部署命令见[实测报告](RESULTS.md)。
+本页从 `sglang/` 根目录执行，使用 [serve.sh](serve.sh) 生成[全部 90 项服务参数](cli_parameters.md)。配置编号对应[测试矩阵](cli_requirement.md)。同一个脚本既能打印展开后的命令，也能启动服务。A0 直接复用原版文件。按帧长和卡数选择部署命令见[实测报告](RESULTS.md)。
+
+需要限制所有请求使用 29 次真实前向时，见 [P 系列部署与实测](PIPELINE.md)。八卡混合片长可用 `VAE_GPUS=auto`，详见[动态分卡和长片复测](PIPELINE_NEXT.md)。
+
+单张 L40S 首次使用或从旧版升级时，先运行 `bash benchmark/faceswap/sm89/build.sh`。用 `GPU=0 DIT_OPT=tuned CACHE_ENTRIES=2 bash docs_always/add_new_mode/add_faceswap/cli/serve.sh P1` 启用[按形状调优和双条目缓存](../DIT_TUNED.md)。`DIT_OPT=1` 选择[上一版组合](../DIT_OPT.md)。改成 `DIT_OPT=0 CACHE_ENTRIES=1` 重启即可恢复原 P1。默认关闭内核优化、每类缓存一条。也可省略总开关并使用[独立选项](../SINGLE_GPU_KERNELS.md)。只开 FFN 和末层裁剪无需编译 Attention。
+
+单卡 P1 还可以设 `DIT_OPT=extended` 试用[中等长度 FFN、原地 Q/K 和动态显存预算](../DIT_EXTENDED.md)。启动缓存 `STARTUP_CACHE=all` 和相同请求的结果缓存 `RESULT_CACHE_ENTRIES=2` 都需要独立启用。要求每次实际执行 29 步时，请保持 `RESULT_CACHE_ENTRIES=0`。重启前用 `bash docs_always/add_new_mode/add_faceswap/cli/serve.sh --print P1` 检查展开参数。
+
+跨阶段并行、流式输出、缓存和多实例调度详见[端到端流水线](PIPELINE_FLOW.md)。使用 `FACESWAP_PIPELINE=1` 开启跨请求调度，使用 `FACESWAP_RUNTIME=direct` 允许后处理与下一条 GPU 推理重叠。默认仍为 SGLang 服务。
+
+## L40S 按形状调优
+
+已有服务镜像时，先重新编译共享库。下面的命令只预览，选择一条去掉 `--print` 即可启动。四个 P 系列配置均保留原画布、稠密双向注意力、BF16 主干、敏感算子的 FP32 和完整 29 步。分块变化可能带来舍入差异。
+
+```bash
+bash benchmark/faceswap/sm89/build.sh
+CLI=docs_always/add_new_mode/add_faceswap/cli
+GPU=0 DIT_OPT=extended QKV_BMM=1 bash "$CLI/serve.sh" --print P1
+GPU=0,1 SP_TUNED=1 bash "$CLI/serve.sh" --print P2
+GPU=0,1,2,3 SP_TUNED=1 bash "$CLI/serve.sh" --print P4
+GPU=0,1,2,3,4,5,6,7 SP_TUNED=1 bash "$CLI/serve.sh" --print P8
+```
+
+- P1 的 `QKV_BMM=1` 在原有两个预取槽和本次请求的常驻层内按 Q、K、V 顺序存储权重。首层复用和末层目标查询走原路径。仅启用批量投影可省略 `DIT_OPT`。显式设置 `DIT_OPT=0` 会关闭单卡内核优化。
+- `SP_TUNED=1` 在 P2 保留 torch 传输，在 P4 和 P8 选择 P2P，后两者要求全部卡对支持 CUDA peer access。P4 也可直接运行 `bash "$CLI/serve.sh" P4 ulysses p2p` 独立比较传输开销。关闭时去掉显式传输参数，并设 `SP_TUNED=0` 重启。
+- [调度表](../../../../python/sglang/multimodal_gen/runtime/faceswap/parallel_attention.py)按实际打包行数选普通层的计算分块和传输头数，末层保留 FA2。旧版库、内核自检不通过或未覆盖的形状保留 FA2。P4 和部分长度的 P8 在归一化和旋转时直接生成本卡的发送缓冲。P2 在每张卡的本地 FFN 行数达到 49152 且布局、自检通过时可融合上投影和 SwiGLU。
+- P8 每卡 7 个头。15,360 至 32,767 行分为 3、3、1 头三批，在上一批做全局注意力时传下一批。此段和 65,536 至 131,072 行启用融合打包，按末组的实际宽度写入，不补零。32,768 至 65,535 行已有三批流水，保留独立打包以避免额外编译。其他长度沿用原路径。已支持 SP 的 SM89 库可以继续使用。
+- 在 `metrics.json` 的 `denoise.parallel` 中检查 `sp_attention`、`sp_head_groups`、`sp_kernel_calls`、`sp_kernel_fallbacks`，以及适用时的 `sp_packed_blocks` 和 `sp_ffn_calls`。短片可能只改头分组，此时 `sp_attention` 仍为 `fa2`。单卡查看 `denoise.invariants` 下的 `qkv_bmm_calls` 和 `qkv_bmm_fallbacks`。
 
 ## 环境和启动
 

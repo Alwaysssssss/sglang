@@ -2,6 +2,7 @@
 """Single-worker execution options for the image's immutable H3 ref2av model."""
 
 import logging
+from contextlib import nullcontext
 from importlib import import_module
 
 logger = logging.getLogger(__name__)
@@ -160,10 +161,24 @@ def configure_execution(model, options):
         stats["packing"] = install_contiguous(model)
     if options.get("no_cache") or options.get("reuse_invariants"):
         model._faceswap_last_block = options.get("target_only_last_block", False)
+        model._faceswap_target_output = bool(options.get("target_output"))
     if options.get("reuse_invariants"):
         from .invariants import install_invariants
 
         stats["reuse_invariants"] = install_invariants(model)
+        if options.get("static_attention"):
+            stats["static_attention"] = bool(
+                stats["reuse_invariants"]
+                and _install_optional(model, "static_attention")
+            )
+        if options.get("sm89_attention"):
+            stats["sm89_attention"] = _install_optional(
+                model,
+                "sm89_attention",
+                wide_kv=options.get("sm89_wide_kv", 0),
+                static=options.get("sm89_static", False),
+                variant=options.get("sm89_variant", "base"),
+            )
     if options.get("exact_rope"):
         stats["exact_rope"] = _install_optional(model, "rotary")
     if options.get("exact_modulation"):
@@ -202,6 +217,22 @@ def configure_execution(model, options):
         stats["fused_norm"] = (
             getattr(model.transformer_infer, "_faceswap_fused_norm", None) is not None
         )
+        if options.get("relaxed_norm"):
+            from functools import partial
+
+            from . import fused_norm
+
+            stats["relaxed_norm"] = False
+            if stats["fused_norm"]:
+                try:
+                    fused_norm._check(relaxed=True)
+                except Exception as exc:  # noqa: BLE001 - optional Triton probe
+                    logger.warning("Keeping original RMSNorm. %s", exc)
+                else:
+                    model.transformer_infer._faceswap_fused_norm = partial(
+                        fused_norm.try_norm, relaxed=True
+                    )
+                    stats["relaxed_norm"] = True
     if options.get("operator_fusion"):
         model._faceswap_cross_block = bool(
             stats.get("fused_norm")
@@ -215,7 +246,28 @@ def configure_execution(model, options):
         stats["exact_qk_rope"] = bool(
             stats.get("exact_rope")
             and stats.get("exact_qk_norm")
-            and _install_optional(model, "qk_rope")
+            and _install_optional(
+                model,
+                "qk_rope",
+                inplace=options.get("inplace_qk", False),
+                relaxed=stats.get("relaxed_norm", False),
+                head_major=bool(
+                    stats.get("sm89_attention")
+                    and options.get("sm89_variant") == "head_major"
+                ),
+            )
+        )
+        if options.get("inplace_qk"):
+            stats["inplace_qk"] = stats["exact_qk_rope"] and getattr(
+                model.transformer_infer.qkv_norm_rope, "inplace", False
+            )
+    if options.get("qkv_bmm"):
+        stats["qkv_bmm"] = bool(
+            stats.get("inplace_qk")
+            and stats.get("reuse_invariants")
+            and stats.get("event_offload")
+            and not stats.get("contiguous_blocks")
+            and _install_optional(model, "qkv_bmm")
         )
     if options.get("exact_swiglu"):
         stats["exact_swiglu"] = _install_optional(
@@ -262,6 +314,23 @@ def resident_count(limit, free_bytes, block_bytes, rows):
     return max(0, min(limit, (free_bytes - headroom) // block_bytes))
 
 
+def long_ffn_scope(runner):
+    """Use one request-scoped long FFN implementation after SwiGLU verification."""
+    epilogue = runner.execution.get("ffn_epilogue")
+    if not runner.execution_stats.get("exact_swiglu"):
+        runner.denoise_stats["ffn_epilogue" if epilogue else "ffn_tiling"] = {
+            "fallback": "swiglu_unavailable"
+        }
+        return nullcontext()
+    if epilogue:
+        from .swiglu_epilogue import epilogue_scope
+
+        return epilogue_scope(runner)
+    from .swiglu import tiled_ffn_scope
+
+    return tiled_ffn_scope(runner, runner.execution["ffn_tile_rows"])
+
+
 def prepare_residency(runner):
     """Keep selected weights across the 29 steps. H3 releases before VAE decode."""
     if not runner.execution.get("event_offload"):
@@ -280,8 +349,14 @@ def prepare_residency(runner):
     tr.resident_blocks = ResidentBlocks(count)
     try:
         tr.resident_blocks.prepare(blocks)
+        if count and runner.execution_stats.get("qkv_bmm"):
+            from .qkv_bmm import pack_resident, supports_rows
+
+            if supports_rows(rows):
+                pack_resident(blocks, tr.resident_blocks.indices)
     except torch.cuda.OutOfMemoryError:
-        # ResidentBlocks.prepare has restored the original CPU attributes.
+        # Also restore CPU attributes on a failure during optional repacking.
+        tr.resident_blocks.release()
         logger.warning("Not enough memory for %d resident blocks, streaming all", count)
         torch.cuda.empty_cache()
         count = 0

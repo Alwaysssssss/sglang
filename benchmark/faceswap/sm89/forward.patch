@@ -1,0 +1,105 @@
+--- flash_fwd_kernel.h
++++ flash_fwd_kernel.h
+@@ -45,7 +45,8 @@
+ }
+ 
+ 
+-template<typename Kernel_traits, bool Is_dropout, bool Is_causal, bool Is_local, bool Has_alibi, bool Is_even_MN, bool Is_even_K, bool Is_softcap, bool Return_softmax, typename Params>
++template<typename Kernel_traits, bool Is_dropout, bool Is_causal, bool Is_local, bool Has_alibi, bool Is_even_MN, bool Is_even_K, bool Is_softcap, bool Return_softmax,
++         bool WriteLSE = true, bool PrefetchKV = false, typename Params>
+ inline __device__ void compute_attn_1rowblock(const Params &params, const int bidb, const int bidh, const int m_block) {
+ 
+     using Element = typename Kernel_traits::Element;
+@@ -119,7 +120,7 @@
+         #pragma unroll
+         for (int m = 0; m < size<1>(tOgO); ++m) {
+             const int row = get<0>(tOcO(0, m, 0));
+-            if (row < binfo.actual_seqlen_q - m_block * kBlockM && get<1>(tOcO(0, m, 0)) == 0) { gLSE(row) = INFINITY; }
++            if (WriteLSE && row < binfo.actual_seqlen_q - m_block * kBlockM && get<1>(tOcO(0, m, 0)) == 0) { gLSE(row) = INFINITY; }
+         }
+         return;
+     }
+@@ -371,14 +372,40 @@
+         }
+     }
+ 
++    // The masked iteration has queued the next K in slot zero. Wait until all
++    // warps have finished reading V before reusing its slot for that block.
++    if constexpr (PrefetchKV) {
++        static_assert(Kernel_traits::Share_Q_K_smem && Kernel_traits::Is_Q_in_regs);
++        static_assert(2 * Kernel_traits::kSmemKVSize <= Kernel_traits::kSmemQSize);
++        static_assert(!Is_local && !Is_causal && n_masking_steps == 1);
++        if (n_block >= n_block_min) {
++            __syncthreads();
++            flash::copy<true, Is_even_K>(gmem_tiled_copy_QKV, tVgV(_, _, _, n_block), tVsV, tKVcKV, tKVpKV);
++            cute::cp_async_fence();
++        }
++    }
++
+     // These are the iterations where we don't need masking on S
+     for (; n_block >= n_block_min; --n_block) {
+         Tensor acc_s = partition_fragment_C(tiled_mma, Shape<Int<kBlockM>, Int<kBlockN>>{});  // (MMA=4, MMA_M, MMA_N)
+         clear(acc_s);
+         flash::cp_async_wait<0>();
+         __syncthreads();
+-        flash::copy</*Is_even_MN=*/true, Is_even_K>(gmem_tiled_copy_QKV, tVgV(_, _, _, n_block), tVsV, tKVcKV, tKVpKV);
+-        cute::cp_async_fence();
++        // The preceding barrier also protects both tiles from the previous
++        // iteration. Queue the next K and V together while computing this one.
++        const int advance = ((n_block_max - 2 - n_block) & 1 ? -1 : 1) * 2 * kBlockN * kHeadDim;
++        if constexpr (PrefetchKV) {
++            if (n_block > n_block_min) {
++                tKsK.data() = tKsK.data() + advance;
++                tVsV.data() = tVsV.data() + advance;
++                flash::copy<true, Is_even_K>(gmem_tiled_copy_QKV, tKgK(_, _, _, n_block - 1), tKsK, tKVcKV, tKVpKV);
++                flash::copy<true, Is_even_K>(gmem_tiled_copy_QKV, tVgV(_, _, _, n_block - 1), tVsV, tKVcKV, tKVpKV);
++                cute::cp_async_fence();
++            }
++        } else {
++            flash::copy<true, Is_even_K>(gmem_tiled_copy_QKV, tVgV(_, _, _, n_block), tVsV, tKVcKV, tKVpKV);
++            cute::cp_async_fence();
++        }
+ 
+         flash::gemm</*A_in_regs=*/Kernel_traits::Is_Q_in_regs>(
+             acc_s, tSrQ, tSrK, tSsQ, tSsK, tiled_mma, smem_tiled_copy_Q, smem_tiled_copy_K,
+@@ -388,13 +415,13 @@
+             flash::apply_softcap(acc_s, params.softcap);
+         }
+ 
+-        flash::cp_async_wait<0>();
+-        __syncthreads();
+-        if (n_block > n_block_min) {
+-            flash::copy</*Is_even_MN=*/true, Is_even_K>(gmem_tiled_copy_QKV, tKgK(_, _, _, n_block - 1), tKsK, tKVcKV, tKVpKV);
+-            // This cp_async_fence needs to be in the if block, otherwise the synchronization
+-            // isn't right and we get race conditions.
+-            cute::cp_async_fence();
++        if constexpr (!PrefetchKV) {
++            flash::cp_async_wait<0>();
++            __syncthreads();
++            if (n_block > n_block_min) {
++                flash::copy<true, Is_even_K>(gmem_tiled_copy_QKV, tKgK(_, _, _, n_block - 1), tKsK, tKVcKV, tKVpKV);
++                cute::cp_async_fence();
++            }
+         }
+ 
+         mask.template apply_mask</*Causal_mask=*/false>(
+@@ -423,6 +450,10 @@
+         // if using m16n8k16 or (4, MMA_M, MMA_N) if using m16n8k8.
+         Tensor tOrP = make_tensor(rP.data(), flash::convert_layout_acc_Aregs<Kernel_traits::TiledMma>(rP.layout()));
+         flash::gemm_rs(acc_o, tOrP, tOrVt, tOsVt, tiled_mma, smem_tiled_copy_V, smem_thr_copy_V);
++        if constexpr (PrefetchKV) {
++            tSsK.data() = tSsK.data() + advance;
++            tOsVt.data() = tOsVt.data() + advance;
++        }
+     }
+ 
+     // Epilogue
+@@ -467,7 +498,7 @@
+     // Convert to ((2, 2), MMA_M, MMA_K) then take only the row indices.
+     Tensor taccOcO_row = logical_divide(taccOcO, Shape<_2>{})(make_coord(0, _), _, 0);
+     CUTE_STATIC_ASSERT_V(size(lse) == size(taccOcO_row));                     // MMA_M
+-    if (get<1>(taccOcO_row(0)) == 0) {
++    if (WriteLSE && get<1>(taccOcO_row(0)) == 0) {
+         #pragma unroll
+         for (int mi = 0; mi < size(lse); ++mi) {
+             const int row = get<0>(taccOcO_row(mi));

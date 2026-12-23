@@ -2,6 +2,7 @@
 """BF16 H3 SwiGLU with online SiLU or an exhaustive lookup table."""
 
 import logging
+from contextlib import contextmanager
 from functools import partial
 
 import torch
@@ -73,13 +74,13 @@ def _ff(table, weights, hidden_states, *, quantize=None):
     return weights.out_proj.apply(_activate(projected, table, quantize=quantize))
 
 
-def _tile_rows(rows):
-    # Balance the tail across tiles while keeping each GEMM at most 32K rows.
-    tiles = triton.cdiv(rows, 32768)
+def _tile_rows(rows, max_rows=32768):
+    # Balance the tail while respecting a multiple-of-256 row limit.
+    tiles = triton.cdiv(rows, max_rows)
     return triton.cdiv(rows, tiles * 256) * 256
 
 
-def tiled_ff(original, stats, weights, hidden_states):
+def tiled_ff(original, stats, weights, hidden_states, *, table=None, max_rows=32768):
     """Tile both BF16 projections and SwiGLU together, never the reduction axis."""
     from lightx2v.common.ops.mm.mm_weight import MMWeight
 
@@ -119,18 +120,64 @@ def tiled_ff(original, stats, weights, hidden_states):
             return original(weights, x)
 
     out = torch.empty_like(x)
-    tile = _tile_rows(len(x))
+    tile = _tile_rows(len(x), max_rows)
     for start in range(0, len(x), tile):
         rows = slice(start, start + tile)
         # The full up projection can exceed 12 GiB. Release each tile as soon
         # as SwiGLU is enqueued and write directly into the final output.
         torch.mm(
-            _activate(weights.in_proj.apply(x[rows]), None),
+            _activate(weights.in_proj.apply(x[rows]), table),
             weights.out_proj.weight,
             out=out[rows],
         )
     stats["tiled_calls"] += 1
+    stats["max_tile_rows"] = max(stats.get("max_tile_rows", 0), tile)
     return out
+
+
+@contextmanager
+def tiled_ffn_scope(runner, tile_rows):
+    """Bound both FFN projections for this request, preserving the SiLU table."""
+    from .offload import ffn_policy
+
+    if (
+        type(tile_rows) is not int
+        or not 4096 <= tile_rows <= _ROWS_PER_LAUNCH
+        or tile_rows % 256
+    ):
+        raise ValueError("FFN tile limit must be a multiple of 256 in [4096, 65536]")
+    stats = runner.denoise_stats["ffn_tiling"] = {
+        "limit": tile_rows,
+        "tiled_calls": 0,
+        "max_tile_rows": 0,
+    }
+    rows = runner.denoise_stats.get("rows")
+    if rows is not None and ffn_policy(rows) != "stream_tiled":
+        yield
+        return
+
+    tr = runner.model.transformer_infer
+    original = tr._ff
+    # Only wrap the verified SwiGLU hook. In particular a quantizing hook
+    # carries extra keyword arguments that tiled_ff must never bypass.
+    if (
+        not isinstance(original, partial)
+        or original.func is not _ff
+        or len(original.args) != 1
+        or original.keywords
+    ):
+        stats["fallback"] = "swiglu_unavailable"
+        yield
+        return
+    table = original.args[0]
+    stats["lookup_table"] = table is not None
+    tr._ff = partial(tiled_ff, original, stats, table=table, max_rows=tile_rows)
+    try:
+        yield
+    finally:
+        tr._ff = original
+        if rows is not None and not stats["tiled_calls"]:
+            stats.setdefault("fallback", "unsupported_input")
 
 
 @torch.no_grad()

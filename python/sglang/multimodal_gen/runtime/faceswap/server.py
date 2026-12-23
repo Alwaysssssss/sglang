@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from ..entrypoints.openai.stores import VideoJobStore
 from .media import VIDEO_TYPES, result_fields
+from .pipeline import FaceSwapEngine
 from .service import Jobs
 
 logger = logging.getLogger(__name__)
@@ -69,19 +70,33 @@ class _Jobs(Jobs):
                 self.store.record_scheduler_progress(job_id, int(progress)), self.loop
             )
 
-        await self.loop.run_in_executor(
-            self.gpu, self.pipeline.run, pair, job_id, report
-        )
+        if self.pipelined and isinstance(self.pipeline, FaceSwapEngine):
+            # Keep all CUDA work and mutable model caches on the one owner
+            # thread. Only a completed, request-local job goes to the CPU.
+            job = await control.join_work(
+                self.loop.run_in_executor(
+                    self.gpu, self.pipeline.run_to_post, pair, job_id, report
+                )
+            )
+            await self._handoff(control, "delivery")
+            await control.join_work(asyncio.to_thread(self.pipeline.post, job))
+        else:
+            await control.join_work(
+                self.loop.run_in_executor(
+                    self.gpu, self.pipeline.run, pair, job_id, report
+                )
+            )
+        control.check()
         self.open_result(job_id, pair.result_name).close()
         result = self.output_root / job_id / pair.result_name
         if result.with_name("meta.json").is_file():
-            return await asyncio.to_thread(result_fields, result)
+            return await control.join_work(asyncio.to_thread(result_fields, result))
         return {}
 
     async def close(self):
         self.closing = True
-        # Let the single admitted job finish. Cleanup needs the CUDA thread.
-        async with self.admission:
+        # Drain in the same order as dispatch. Cleanup needs the CUDA thread.
+        async with self.admission, self.slots["model"], self.slots["delivery"]:
             try:
                 await self.loop.run_in_executor(self.gpu, self.pipeline.close)
             finally:
