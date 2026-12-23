@@ -86,6 +86,7 @@ if [[ ${TRACE:-0} == 1 ]]; then trace=--trace-latents; fi
 
 shared=${SHARED_ROOT:-/afs-mt/shanhai-ai/zhouyang}
 export GPU PORT=${PORT:-30000}
+export FACESWAP_PUBLISH_IP=${FACESWAP_PUBLISH_IP:-127.0.0.1}
 export FACESWAP_IMAGE=${FACESWAP_IMAGE:-faceswap-l40s:service}
 export FACESWAP_CPU_THREADS=8 FACESWAP_ALLOWED_ORIGINS='' FACESWAP_MAX_INPUT_BYTES=2147483648 FACESWAP_MAX_USED_MIB=1024
 export SERVER_CONTAINER=${SERVER_CONTAINER:-fs-${mode,,}-$algo-$transport-$PORT}
@@ -106,7 +107,7 @@ command=(bash benchmark/faceswap/run.sh service --runtime sglang --denoise-profi
     --no-bf16-gemm --no-verify-bf16-gemm --no-split-prefetch --no-fp8-projections --no-sage-attention)
 if [[ $preview == true ]]; then
     printf 'unset SGLANG_DEPS SGLANG_CLOUD_STORAGE_TYPE SGLANG_S3_BUCKET_NAME SGLANG_S3_ACCESS_KEY_ID SGLANG_S3_SECRET_ACCESS_KEY SGLANG_S3_ENDPOINT_URL SGLANG_S3_REGION_NAME\n'
-    for key in GPU PORT SERVER_CONTAINER OUT_ROOT FACESWAP_IMAGE FACESWAP_ROOT DATA_DIR MODEL_PATH QWEN_PATH LORA \
+    for key in GPU PORT FACESWAP_PUBLISH_IP SERVER_CONTAINER OUT_ROOT FACESWAP_IMAGE FACESWAP_ROOT DATA_DIR MODEL_PATH QWEN_PATH LORA \
         SGLANG_CONTROLLER_ROOT FACESWAP_CPU_THREADS FACESWAP_ALLOWED_ORIGINS FACESWAP_MAX_INPUT_BYTES FACESWAP_MAX_USED_MIB; do
         printf 'export %s=%q\n' "$key" "${!key}"
     done

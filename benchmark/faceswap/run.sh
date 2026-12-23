@@ -8,6 +8,7 @@ repo=$(realpath -e "$here/../..")
 mkdir -p -- "${OUT_ROOT:-$repo/outputs/faceswap}"
 out=$(realpath -e "${OUT_ROOT:-$repo/outputs/faceswap}")
 port=${PORT:-30000}
+publish_ip=${FACESWAP_PUBLISH_IP:-127.0.0.1}
 action=${1:-check}
 if (( $# )); then shift; fi
 image=${FACESWAP_IMAGE:-faceswap-l40s:vsr-zy-v1}
@@ -34,16 +35,21 @@ if [[ $action == service ]]; then
         echo "Output directory already mounted: $out" >&2
         exit 2
     fi
-    python3 - "$port" <<'CHECK'
+    python3 - "$publish_ip" "$port" <<'CHECK'
+import ipaddress
 import socket, sys
-port = int(sys.argv[1])
+try:
+    host = str(ipaddress.IPv4Address(sys.argv[1]))
+except ValueError:
+    raise SystemExit("FACESWAP_PUBLISH_IP must be an IPv4 address") from None
+port = int(sys.argv[2])
 if not 1 <= port <= 65535:
     raise SystemExit("Expected a port in [1, 65535]")
 with socket.socket() as sock:
     try:
-        sock.bind(("127.0.0.1", port))
+        sock.bind((host, port))
     except OSError as exc:
-        raise SystemExit(f"Cannot publish 127.0.0.1:{port} ({exc.strerror})") from None
+        raise SystemExit(f"Cannot publish {host}:{port} ({exc.strerror})") from None
 CHECK
     lifecycle=(-d --restart unless-stopped --stop-timeout 120)
     IFS=, read -ra requested_gpus <<< "$GPU"
@@ -85,7 +91,7 @@ if [[ $action == bench ]]; then
             --data-root "$data" --output-root "$out" --url http://127.0.0.1:30000 "$@"
     fi
     exec python3 "$here/bench.py" --data-root "$data" --output-root "$out" \
-        --url "http://127.0.0.1:$port" "$@"
+        --url "http://$publish_ip:$port" "$@"
 fi
 
 asset_mounts=()
@@ -146,7 +152,7 @@ case $action in
             echo "Missing FaceSwap assets" >&2
             exit 2
         fi
-        container_args=(-p "127.0.0.1:$port:30000" -e "OUT_ROOT=$out"
+        container_args=(-p "$publish_ip:$port:30000" -e "OUT_ROOT=$out"
             -e "FACESWAP_HOST_GPUS=${GPU:-0}" -e "FACESWAP_HOST_PORT=$port"
             --health-cmd "/opt/conda/bin/python -c 'import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:30000/health\", timeout=5)'"
             --health-start-period=10m --health-interval=20s --health-timeout=10s --health-retries=3)

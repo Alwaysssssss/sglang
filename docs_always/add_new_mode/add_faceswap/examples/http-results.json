@@ -1,0 +1,626 @@
+{
+  "health": {
+    "method": "GET",
+    "path": "/health",
+    "status": 200,
+    "response": {
+      "status": "ok",
+      "backends": {
+        "faceswap": true
+      },
+      "queue": {
+        "dispatching": 0,
+        "running": 0,
+        "cancelling": 0,
+        "completed": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "queued": 0
+      }
+    }
+  },
+  "submit": {
+    "method": "POST",
+    "path": "/v1/videos/faceswaps",
+    "request": {
+      "taskId": "b2-090-27f497778e3c",
+      "video_input_path": "case2_090f/input/input.mp4",
+      "head_image_path": "case2_090f/input/2.png"
+    },
+    "status": 200,
+    "response": {
+      "code": 0,
+      "message": "Task submitted",
+      "id": "b2-090-27f497778e3c"
+    }
+  },
+  "progress": {
+    "method": "GET",
+    "path": "/v1/videos/b2-090-27f497778e3c/progress",
+    "status": 200,
+    "response": {
+      "id": "b2-090-27f497778e3c",
+      "object": "video",
+      "model": "<MODEL_PATH>",
+      "denoise_profile": "fast",
+      "faster_steps": null,
+      "status": "in_progress",
+      "progress": 1,
+      "created_at": 1797996240,
+      "seconds": "",
+      "error": null,
+      "url": null,
+      "file_path": null
+    }
+  },
+  "sample_in_progress": {
+    "method": "GET",
+    "path": "/v1/videos/b2-090-27f497778e3c/progress",
+    "status": 200,
+    "response": {
+      "id": "b2-090-27f497778e3c",
+      "object": "video",
+      "model": "<MODEL_PATH>",
+      "denoise_profile": "fast",
+      "faster_steps": null,
+      "status": "in_progress",
+      "progress": 10,
+      "created_at": 1797996240,
+      "seconds": "",
+      "error": null,
+      "url": null,
+      "file_path": null
+    }
+  },
+  "sample_final": {
+    "method": "GET",
+    "path": "/v1/videos/b2-090-27f497778e3c/progress",
+    "status": 200,
+    "response": {
+      "id": "b2-090-27f497778e3c",
+      "object": "video",
+      "model": "<MODEL_PATH>",
+      "denoise_profile": "fast",
+      "faster_steps": null,
+      "status": "completed",
+      "progress": 100,
+      "created_at": 1797996240,
+      "seconds": "3.6",
+      "error": null,
+      "url": null,
+      "file_path": "<OUT_ROOT>/b2-090-27f497778e3c/result.mp4",
+      "size": "1024x576",
+      "inference_time_s": 333.76878119586036,
+      "completed_at": 1797996574,
+      "urls": [
+        null
+      ],
+      "file_paths": [
+        "<OUT_ROOT>/b2-090-27f497778e3c/result.mp4"
+      ],
+      "num_outputs": 1
+    }
+  },
+  "result": {
+    "method": "GET",
+    "path": "/v1/videos/b2-090-27f497778e3c",
+    "status": 200,
+    "response": {
+      "id": "b2-090-27f497778e3c",
+      "object": "video",
+      "model": "<MODEL_PATH>",
+      "status": "completed",
+      "progress": 100,
+      "created_at": 1797996240,
+      "size": "1024x576",
+      "seconds": "3.6",
+      "quality": "standard",
+      "url": null,
+      "urls": [
+        null
+      ],
+      "remixed_from_video_id": null,
+      "completed_at": 1797996574,
+      "expires_at": null,
+      "error": null,
+      "file_path": "<OUT_ROOT>/b2-090-27f497778e3c/result.mp4",
+      "file_paths": [
+        "<OUT_ROOT>/b2-090-27f497778e3c/result.mp4"
+      ],
+      "num_outputs": 1,
+      "peak_memory_mb": null,
+      "inference_time_s": 333.76878119586036,
+      "revised_prompt": null,
+      "action": null,
+      "lidar": null,
+      "preview": null
+    }
+  },
+  "download": {
+    "method": "GET",
+    "path": "/v1/videos/b2-090-27f497778e3c/content",
+    "status": 200,
+    "download": {
+      "bytes": 2511372,
+      "sha256": "f2d31c6139aab705069b027a52dcad07d8e3af94bb9d45195bf6e6655c86c66b",
+      "content_type": "video/mp4",
+      "content_disposition": "attachment; filename=\"result.mp4\""
+    }
+  },
+  "list": {
+    "method": "GET",
+    "path": "/v1/videos?order=desc&limit=1",
+    "status": 200,
+    "response": {
+      "data": [
+        {
+          "id": "b2-090-27f497778e3c",
+          "object": "video",
+          "model": "<MODEL_PATH>",
+          "status": "completed",
+          "progress": 100,
+          "created_at": 1797996240,
+          "size": "1024x576",
+          "seconds": "3.6",
+          "quality": "standard",
+          "url": null,
+          "urls": [
+            null
+          ],
+          "remixed_from_video_id": null,
+          "completed_at": 1797996574,
+          "expires_at": null,
+          "error": null,
+          "file_path": "<OUT_ROOT>/b2-090-27f497778e3c/result.mp4",
+          "file_paths": [
+            "<OUT_ROOT>/b2-090-27f497778e3c/result.mp4"
+          ],
+          "num_outputs": 1,
+          "peak_memory_mb": null,
+          "inference_time_s": 333.76878119586036,
+          "revised_prompt": null,
+          "action": null,
+          "lidar": null,
+          "preview": null
+        }
+      ],
+      "object": "list",
+      "first_id": "b2-090-27f497778e3c",
+      "last_id": "b2-090-27f497778e3c",
+      "has_more": true
+    }
+  },
+  "next_page": {
+    "method": "GET",
+    "path": "/v1/videos?order=desc&limit=1&after=b2-090-27f497778e3c",
+    "status": 200,
+    "response": {
+      "data": [
+        {
+          "id": "b2-cancel-27f497778e3c",
+          "object": "video",
+          "model": "<MODEL_PATH>",
+          "status": "failed",
+          "progress": 1,
+          "created_at": 1797996237,
+          "size": "",
+          "seconds": "",
+          "quality": "standard",
+          "url": null,
+          "urls": null,
+          "remixed_from_video_id": null,
+          "completed_at": 1797996238,
+          "expires_at": null,
+          "error": {
+            "message": "Request cancelled."
+          },
+          "file_path": null,
+          "file_paths": null,
+          "num_outputs": null,
+          "peak_memory_mb": null,
+          "inference_time_s": null,
+          "revised_prompt": null,
+          "action": null,
+          "lidar": null,
+          "preview": null
+        }
+      ],
+      "object": "list",
+      "first_id": "b2-cancel-27f497778e3c",
+      "last_id": "b2-cancel-27f497778e3c",
+      "has_more": false
+    }
+  },
+  "queue": {
+    "method": "GET",
+    "path": "/admin/queue?status=completed&limit=1",
+    "status": 200,
+    "response": {
+      "counts": {
+        "dispatching": 0,
+        "running": 0,
+        "cancelling": 0,
+        "completed": 1,
+        "failed": 1,
+        "cancelled": 0,
+        "queued": 0
+      },
+      "tasks": [
+        {
+          "task_id": "b2-090-27f497778e3c",
+          "variant": "faceswap",
+          "backend_url": "http://127.0.0.1:30000",
+          "status": "completed",
+          "created_at": 1797996240.3702366,
+          "started_at": 1797996240.3702366,
+          "submitted_at": 1797996240.5706468,
+          "completed_at": 1797996574.4357576,
+          "backend_response": {
+            "id": "b2-090-27f497778e3c",
+            "object": "video",
+            "model": "<MODEL_PATH>",
+            "denoise_profile": "fast",
+            "faster_steps": null,
+            "status": "completed",
+            "progress": 100,
+            "created_at": 1797996240,
+            "seconds": "3.6",
+            "error": null,
+            "url": null,
+            "file_path": "<OUT_ROOT>/b2-090-27f497778e3c/result.mp4",
+            "size": "1024x576",
+            "inference_time_s": 333.76878119586036,
+            "completed_at": 1797996574,
+            "urls": [
+              null
+            ],
+            "file_paths": [
+              "<OUT_ROOT>/b2-090-27f497778e3c/result.mp4"
+            ],
+            "num_outputs": 1
+          },
+          "error": null
+        }
+      ]
+    }
+  },
+  "cancel_submit": {
+    "method": "POST",
+    "path": "/v1/videos/faceswaps",
+    "request": {
+      "taskId": "b2-cancel-27f497778e3c",
+      "video_input_path": "case2_090f/input/input.mp4",
+      "head_image_path": "case2_090f/input/2.png"
+    },
+    "status": 200,
+    "response": {
+      "code": 0,
+      "message": "Task submitted",
+      "id": "b2-cancel-27f497778e3c"
+    }
+  },
+  "cancel_request": {
+    "method": "DELETE",
+    "path": "/v1/videos/b2-cancel-27f497778e3c",
+    "status": 200,
+    "response": {
+      "id": "b2-cancel-27f497778e3c",
+      "object": "video",
+      "model": "<MODEL_PATH>",
+      "denoise_profile": "fast",
+      "faster_steps": null,
+      "status": "in_progress",
+      "progress": 1,
+      "created_at": 1797996237,
+      "seconds": "",
+      "error": null,
+      "url": null,
+      "file_path": null,
+      "cancel_requested": true
+    }
+  },
+  "cancel_final": {
+    "method": "GET",
+    "path": "/v1/videos/b2-cancel-27f497778e3c/progress",
+    "status": 200,
+    "response": {
+      "id": "b2-cancel-27f497778e3c",
+      "object": "video",
+      "model": "<MODEL_PATH>",
+      "denoise_profile": "fast",
+      "faster_steps": null,
+      "status": "failed",
+      "progress": 1,
+      "created_at": 1797996237,
+      "seconds": "",
+      "error": {
+        "message": "Request cancelled."
+      },
+      "url": null,
+      "file_path": null,
+      "cancel_requested": true,
+      "completed_at": 1797996238
+    }
+  },
+  "invalid_profile": {
+    "method": "POST",
+    "path": "/v1/videos/faceswaps",
+    "request": {
+      "taskId": "b2-invalid",
+      "video_input_path": "case2_090f/input/input.mp4",
+      "head_image_path": "case2_090f/input/2.png",
+      "denoise_profile": "fast",
+      "faster_steps": 15
+    },
+    "status": 200,
+    "response": {
+      "code": 1,
+      "message": "faster_steps requires denoise_profile=faster and 7 or 9",
+      "id": "b2-invalid"
+    }
+  },
+  "missing_input": {
+    "method": "POST",
+    "path": "/v1/videos/faceswaps",
+    "request": {
+      "video_input_path": "case2_090f/input/input.mp4"
+    },
+    "status": 200,
+    "response": {
+      "code": 1,
+      "message": "Value error, Provide both video and head image",
+      "id": null
+    }
+  },
+  "too_long": {
+    "method": "POST",
+    "path": "/v1/videos/faceswaps",
+    "request": {
+      "video_input_path": "case2_090f/input/input.mp4",
+      "head_image_path": "case2_090f/input/2.png",
+      "num_frames": 363
+    },
+    "status": 200,
+    "response": {
+      "code": 1,
+      "message": "Value error, pad_reflect supports at most 362 frames. Use frame_strategy=\"chunk_pad_reflect\" to process longer videos.",
+      "id": null
+    }
+  },
+  "invalid_path": {
+    "method": "POST",
+    "path": "/v1/videos/faceswaps",
+    "request": {
+      "video_input_path": "case2_090f/input/input.mp4",
+      "head_image_path": "missing.png"
+    },
+    "status": 200,
+    "response": {
+      "code": 1,
+      "message": "Invalid head_image inside data_root",
+      "id": "1927284977cf4f48ba1fff5de6a7ce3d"
+    }
+  },
+  "no_storage": {
+    "method": "POST",
+    "path": "/v1/videos/faceswaps",
+    "request": {
+      "video_input_path": "case2_090f/input/input.mp4",
+      "head_image_path": "case2_090f/input/2.png",
+      "output_storage": "s3"
+    },
+    "status": 200,
+    "response": {
+      "code": 1,
+      "message": "Cloud output requires minioConfig or server S3 configuration",
+      "id": "c96cafff1d3d410eaf4a18a78e551073"
+    }
+  },
+  "unknown_field": {
+    "method": "POST",
+    "path": "/v1/videos/faceswaps",
+    "request": {
+      "video_input_path": "case2_090f/input/input.mp4",
+      "head_image_path": "case2_090f/input/2.png",
+      "dit_tp": 2
+    },
+    "status": 200,
+    "response": {
+      "code": 1,
+      "message": "Unsupported FaceSwap field",
+      "id": null
+    }
+  },
+  "busy": {
+    "method": "POST",
+    "path": "/v1/videos/faceswaps",
+    "request": {
+      "taskId": "b2-busy-27f497778e3c",
+      "video_input_path": "case2_090f/input/input.mp4",
+      "head_image_path": "case2_090f/input/2.png"
+    },
+    "status": 200,
+    "response": {
+      "code": 2,
+      "message": "A task is running.",
+      "id": "b2-busy-27f497778e3c"
+    }
+  },
+  "duplicate": {
+    "method": "POST",
+    "path": "/v1/videos/faceswaps",
+    "request": {
+      "taskId": "b2-090-27f497778e3c",
+      "video_input_path": "case2_090f/input/input.mp4",
+      "head_image_path": "case2_090f/input/2.png"
+    },
+    "status": 200,
+    "response": {
+      "code": 1,
+      "message": "taskId already exists",
+      "id": "b2-090-27f497778e3c"
+    }
+  },
+  "unknown_id": {
+    "method": "GET",
+    "path": "/v1/videos/b2-missing-27f497778e3c",
+    "status": 404,
+    "response": {
+      "detail": "Video not found"
+    }
+  },
+  "early_download": {
+    "method": "GET",
+    "path": "/v1/videos/b2-090-27f497778e3c/content",
+    "status": 404,
+    "response": {
+      "detail": "Video output is not available"
+    }
+  },
+  "health_after": {
+    "method": "GET",
+    "path": "/health",
+    "status": 200,
+    "response": {
+      "status": "ok",
+      "backends": {
+        "faceswap": true
+      },
+      "queue": {
+        "dispatching": 0,
+        "running": 0,
+        "cancelling": 0,
+        "completed": 1,
+        "failed": 1,
+        "cancelled": 0,
+        "queued": 0
+      }
+    }
+  },
+  "running_queue": {
+    "method": "GET",
+    "path": "/admin/queue?status=running&limit=1",
+    "status": 200,
+    "response": {
+      "counts": {
+        "dispatching": 0,
+        "running": 1,
+        "cancelling": 0,
+        "completed": 0,
+        "failed": 1,
+        "cancelled": 0,
+        "queued": 0
+      },
+      "tasks": [
+        {
+          "task_id": "b2-090-27f497778e3c",
+          "variant": "faceswap",
+          "backend_url": "http://127.0.0.1:30000",
+          "status": "running",
+          "created_at": 1797996240.3702366,
+          "started_at": 1797996240.3702366,
+          "submitted_at": 1797996240.5706468,
+          "completed_at": null,
+          "backend_response": {
+            "id": "b2-090-27f497778e3c",
+            "object": "video",
+            "model": "<MODEL_PATH>",
+            "denoise_profile": "fast",
+            "faster_steps": null,
+            "status": "in_progress",
+            "progress": 10,
+            "created_at": 1797996240,
+            "seconds": "",
+            "error": null,
+            "url": null,
+            "file_path": null
+          },
+          "error": null
+        }
+      ]
+    }
+  },
+  "invalid_page": {
+    "method": "GET",
+    "path": "/v1/videos?limit=0",
+    "status": 422,
+    "response": {
+      "detail": [
+        {
+          "type": "greater_than_equal",
+          "loc": [
+            "query",
+            "limit"
+          ],
+          "msg": "Input should be greater than or equal to 1",
+          "input": "0",
+          "ctx": {
+            "ge": 1
+          }
+        }
+      ]
+    }
+  },
+  "unknown_progress": {
+    "method": "GET",
+    "path": "/v1/videos/b2-missing-27f497778e3c/progress",
+    "status": 404,
+    "response": {
+      "detail": "Video not found"
+    }
+  },
+  "unknown_content": {
+    "method": "GET",
+    "path": "/v1/videos/b2-missing-27f497778e3c/content",
+    "status": 404,
+    "response": {
+      "detail": "Video not found"
+    }
+  },
+  "verification": {
+    "id": "b2-090-27f497778e3c",
+    "ffprobe": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1024,
+          "height": 576,
+          "avg_frame_rate": "25/1",
+          "duration": "3.600000",
+          "nb_read_frames": "90"
+        }
+      ]
+    },
+    "metrics": {
+      "load_models_s": 0.0,
+      "total_excluding_load_s": 333.7529777560849,
+      "execution": {
+        "dit_tp": 2,
+        "dit_sp": 1,
+        "denoise_profile": "fast"
+      },
+      "denoise": {
+        "model_evaluations": 15,
+        "scheduler_steps": 29,
+        "evaluation_indices": [
+          0,
+          1,
+          3,
+          5,
+          8,
+          11,
+          14,
+          17,
+          20,
+          22,
+          24,
+          25,
+          26,
+          27,
+          28
+        ]
+      }
+    }
+  }
+}

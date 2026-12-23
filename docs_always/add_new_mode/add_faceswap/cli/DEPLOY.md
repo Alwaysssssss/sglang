@@ -21,7 +21,7 @@ export DATA_DIR="$FACESWAP_ROOT/datas/frame_lengths"
 export GPU=0,1,2,3 PORT=30000
 export SERVER_CONTAINER="faceswap-d2-$(date -u +%Y%m%dT%H%M%S)-$$"
 export OUT_ROOT="$PWD/outputs/faceswap/$SERVER_CONTAINER"
-export BASE="http://127.0.0.1:$PORT"
+export BASE="http://${FACESWAP_PUBLISH_IP:-127.0.0.1}:$PORT"
 bash "$CLI/serve.sh" --print D2 ulysses torch
 bash "$CLI/serve.sh" D2 ulysses torch
 docker logs --tail 20 "$SERVER_CONTAINER"
@@ -40,7 +40,9 @@ wait_for_faceswap() {
 wait_for_faceswap
 ```
 
-`--print` 只展开环境和底层 `bash benchmark/faceswap/run.sh service --runtime sglang ...` 命令。`run.sh` 负责挂载本地路径，注入容器内 `--host 0.0.0.0 --port 30000 --faceswap-root /app`、模型、Qwen、LoRA 和数据及输出目录，并将端口仅发布到宿主回环地址。脚本按本地测试关闭对象存储和远端访问。用物理 GPU 编号启动，容器内工作进程可见序号为 0 到卡数减一。GPU 必须互异且空闲。后台启动会预检占用、端口、权重和参数。
+`--print` 只展开环境和底层 `bash benchmark/faceswap/run.sh service --runtime sglang ...` 命令。`run.sh` 负责挂载本地路径，注入容器内 `--host 0.0.0.0 --port 30000 --faceswap-root /app`、模型、Qwen、LoRA 和数据及输出目录。用物理 GPU 编号启动，容器内工作进程可见序号为 0 到卡数减一。GPU 必须互异且空闲。后台启动会预检占用、端口、权重和参数。
+
+默认仅向宿主机 `127.0.0.1` 发布端口。要允许内网调用，在设置 `BASE` 和启动实例前执行 `export FACESWAP_PUBLISH_IP=10.4.4.7`，地址需替换为本机的内网 IPv4。容器内部健康检查仍走回环地址。更换已发布的地址需要重建容器。接口未配置访问令牌，仅向可信网络开放。此设置不启用远程素材、回调或对象存储。实际 B2 部署和调用示例见 [HTTP API](../api.md)。
 
 ## 各组可复制命令
 
