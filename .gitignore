@@ -272,6 +272,7 @@ sgl-kernel/csrc/**/*_musa/
 *.glb
 *.ply
 *.npz
+!python/sglang/multimodal_gen/runtime/lipsync/diffsynth/thirdparties/whisper/assets/mel_filters.npz
 
 # Video files
 *.mp4
@@ -285,3 +286,4 @@ tmp/
 qwen3.8_27b/
 .local/
 output_results/
+.lipsync-check

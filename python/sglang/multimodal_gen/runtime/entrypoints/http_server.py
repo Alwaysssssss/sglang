@@ -283,6 +283,10 @@ def create_app(server_args: ServerArgs):
     app.include_router(video_api.router)
     app.include_router(mesh_api.router)
     app.include_router(weights_api.router)
+    if server_args.pipeline_class_name == "XDubPipeline":
+        from sglang.multimodal_gen.runtime.lipsync.api import router as lipsync_router
+
+        app.include_router(lipsync_router)
 
     app.state.server_args = server_args
     return app

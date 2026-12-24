@@ -123,6 +123,8 @@ diffusion = [
   "minio==7.2.20",
 ]
 
+lipsync = ["sglang[diffusion]", "ffmpeg-python", "gdown", "more-itertools", "python-speech-features", "scipy"]
+
 ray = [
   "ray[default]>=2.54.0",
 ]
@@ -173,6 +175,8 @@ sglang = "sglang.cli.main:main"
 killall_sglang = "sglang.cli.killall:main"
 
 [tool.setuptools.package-data]
+"sglang.multimodal_gen.runtime.lipsync.diffsynth.thirdparties.whisper" = ["assets/*", "assets/*/*", "normalizers/english.json"]
+"sglang.multimodal_gen.runtime.lipsync.talknet" = ["LICENSE.md", "README.md"]
 "sglang" = [
   "srt/**/*",
   "jit_kernel/**/*"
