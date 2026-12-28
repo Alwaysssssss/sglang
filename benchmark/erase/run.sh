@@ -17,18 +17,21 @@ if [[ $mode != serve ]]; then
 fi
 image=${IMAGE:-hub.imgo.tv/argon/video_inpainting:0.2.7-slim-sglang}
 weights=${WEIGHTS:-$root/$weights}
-app=${ERASE_ROOT:-$root/code_online/wan_erase_v2}
 out=${OUT:-$root/output/sglang_$model}
-[[ -f "$app/run_parallel_ray_95_erase_v3.py" && -f "$weights/model_index.json" ]] || {
-    echo "Missing V3 sources or $weights/model_index.json" >&2; exit 2;
+[[ -f "$weights/model_index.json" ]] || {
+    echo "Missing $weights/model_index.json" >&2; exit 2;
 }
 mkdir -p "$out"
 args=(--name "$name" --init --shm-size 8g --gpus "\"device=$gpu\""
-    -v "$app:/app:ro" -v "$weights:/app/weight:ro" --tmpfs /app/log --tmpfs /app/tmp
-    -v "$out:/results" -e MODEL_VERSION="$version" -e RAY_WORLD_SIZE="${#cards[@]}"
-    -e HOST_GPUS="$gpu" -e "SEED=${SEED:-42}" -e "GUIDANCE_SCALE=${GUIDANCE_SCALE:-5.0}"
+    -v "$weights:/weights:ro"
+    -v "$out:/results" -e MODEL_VERSION="$version" -e ERASE_WORLD_SIZE="${#cards[@]}"
+    -e HOST_GPUS="$gpu" -e "SEED=${SEED:-42}"
     -e "NUM_INFERENCE_STEPS=${NUM_INFERENCE_STEPS:-50}" -e EXTRA_ARGS -e ENVIRONMENT
-    -e "PIN_MEMORY=${PIN_MEMORY:-true}" -e EARSE_PERF=false)
+    -e "PIN_MEMORY=${PIN_MEMORY:-true}" -e EARSE_PERF=false -e QUANT_ATTN_PROCESSOR)
+if [[ $mode == serve && -n ${ERASE_CONFIG_DIR:-} ]]; then
+    [[ -d "$ERASE_CONFIG_DIR" ]] || { echo "Missing $ERASE_CONFIG_DIR" >&2; exit 2; }
+    args+=(-v "$ERASE_CONFIG_DIR:/etc/sglang/erase:ro")
+fi
 if [[ ${MOUNT_SOURCE:-0} == 1 ]]; then
     args+=(-v "$repo/python:/sglang/python:ro" -v "$repo/benchmark/erase:/sglang/benchmark/erase:ro")
 fi

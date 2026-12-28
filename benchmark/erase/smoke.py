@@ -107,7 +107,7 @@ def probe(port, path):
         streams = json.loads(
             subprocess.check_output(
                 [
-                    "/app/ffmpeg-linux-x64/ffprobe",
+                    "/opt/ffmpeg-7.1/ffprobe",
                     "-v",
                     "error",
                     "-of",

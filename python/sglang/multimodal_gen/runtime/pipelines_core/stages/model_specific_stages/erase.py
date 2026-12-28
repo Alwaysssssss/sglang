@@ -59,15 +59,10 @@ class EraseMuxStage(PipelineStage):
         result = src.with_name("result" + src.suffix)
         if not generated.stat().st_size:
             raise RuntimeError("Empty erase video")
-        ffmpeg = (
-            Path(server_args.pipeline_config.erase_root) / "ffmpeg-linux-x64/ffmpeg"
-        )
-        if not ffmpeg.is_file():
-            ffmpeg = Path("/usr/local/ffmpeg7.1/bin/ffmpeg")
         deadline = batch.extra["erase_deadline"]
         proc = subprocess.run(
             [
-                str(ffmpeg),
+                "/opt/ffmpeg-7.1/ffmpeg",
                 "-hide_banner",
                 "-i",
                 str(generated),

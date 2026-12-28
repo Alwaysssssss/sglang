@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""One persistent, isolated Python interpreter per xDiT rank."""
+"""One persistent, isolated Python interpreter per model rank."""
 
 import os
 import signal
@@ -26,7 +26,7 @@ class EraseGroup:
         self.close()
         cfg = self.cfg
         # SGLang masks the scheduler to a single device. The launcher records
-        # the pre-mask container ordinals for the independent xDiT group.
+        # the pre-mask container ordinals for the NCCL group.
         devices = os.environ.get(
             "ERASE_DEVICES", os.environ.get("CUDA_VISIBLE_DEVICES")
         )
@@ -39,7 +39,8 @@ class EraseGroup:
             for rank, device in enumerate(devices):
                 env = dict(
                     os.environ,
-                    PYTHONPATH=cfg.erase_root,
+                    PYTHONPATH=str(Path(__file__).resolve().parents[1]),
+                    ERASE_CONFIG_DIR=cfg.config_dir,
                     CUDA_VISIBLE_DEVICES=device,
                     RANK=str(rank),
                     LOCAL_RANK="0",
@@ -52,7 +53,9 @@ class EraseGroup:
                     command = [
                         cfg.model_python,
                         "-u",
-                        str(Path(__file__).with_name("worker.py")),
+                        "-sP",
+                        "-m",
+                        "erase.worker",
                         str(child.fileno()),
                         cfg.model_version,
                         self.weights,
@@ -62,7 +65,6 @@ class EraseGroup:
                     self.ranks[parent] = subprocess.Popen(
                         command,
                         env=env,
-                        cwd=cfg.erase_root,
                         pass_fds=(child.fileno(),),
                         start_new_session=True,
                     )

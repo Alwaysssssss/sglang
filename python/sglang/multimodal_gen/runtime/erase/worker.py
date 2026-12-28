@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-"""V3 model rank. Run with the model Python, never import into SGLang's process."""
+"""Erase rank launched with the dedicated model interpreter."""
 
+import argparse
 import ast
 import base64
 import gc
+import json
 import os
 import shlex
 import sys
@@ -15,28 +17,82 @@ from pathlib import Path
 
 import cv2
 import pandas as pd
-import run_parallel_ray_95_erase_v3 as v3
 import torch
 import torch.distributed as dist
+from pycocotools import mask as mask_util
+
+from .engine.common import InferenceArgs
+from .engine.context.task import EraseTask
+from .engine.memory import offload_tools
+from .engine.ops import split_bbox
+from .engine.ops.type_transfer import str2bool
+from .engine.parallel import parallel
+from .engine.processor.executor import EraseExecutor
+from .engine.processor.inference import EraseInferenceProcessor
+from .engine.processor.post_process import ErasePostProcessor
+from .engine.processor.pre_process import ErasePreProcessor
+from .engine.processor.processor_runtime import EraseProcessorShareRuntime
+from .engine.video.video_stream_writer_ffmpeg_parallel import (
+    VideoStreamWriterFfmpegParallel,
+)
+from .protocol import GenerateRequest
+
+NEGATIVE_PROMPT = (
+    "Colorful color tone, overexposure, static, blurry details, subtitles, "
+    "style, artwork, picture, static, overall graying, worst quality, low-quality, "
+    "JPEG compression residue, ugly, incomplete, extra fingers, poorly painted hands, "
+    "poorly painted faces, deformed, disfigured, deformed limbs, finger fusion, "
+    "still image, cluttered background, three legs, many people in the background, "
+    "walking backwards, no noise"
+)
+
+
+def model_options():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--pin_memory", type=str2bool, default=os.getenv("PIN_MEMORY", "true")
+    )
+    parser.add_argument("--vae_max_parallelism", type=int, default=0)
+    parser.add_argument("--negative_prompts", action="append")
+    parser.add_argument("--debug_save_path", default="/tmp/erase-debug")
+    parser.add_argument("--text_encoder_quant", type=str2bool, default=True)
+    for name in (
+        "dynamic_offload",
+        "quant_in_host",
+        "transformer_w_quant",
+        "only_vae",
+        "force_crop_align",
+        "use_cfg",
+    ):
+        parser.add_argument("--" + name, type=str2bool, default=False)
+    args = parser.parse_args(shlex.split(os.getenv("EXTRA_ARGS", "")))
+    _, _, args.model_version, args.weight_fold, steps, seed = sys.argv
+    args.num_inference_steps = int(steps)
+    args.seed = int(seed)
+    return args
 
 
 def build_executor(args):
-    v3.InitInferenceArgs(args)
-    v3.GlobalValues.rich_console = None
-    v3.GlobalValues.rich_progress = None
+    # Each child sees exactly one CUDA device. NCCL exchanges model tensors
+    # and the CPU group carries clip descriptions and decoded frames.
+    InferenceArgs.default_device = torch.device("cuda:0")
+    torch.cuda.set_device(0)
+    dist.init_process_group(backend="nccl")
+    parallel.initialize(args.use_cfg)
+    InferenceArgs.cpu_dist_group = dist.new_group(backend="gloo")
     if args.model_version == "wan2.2":
-        from modules.wan2_2 import EraseWan2_2Assembler
+        from .engine.wan.assembler import EraseWan2_2Assembler
 
         assembler = EraseWan2_2Assembler()
     elif args.model_version == "ltx0.9.5":
-        from modules.ltxvideo0_9_5 import EraseLtx095Assembler
+        from .engine.ltx.assembler import EraseLtx095Assembler
 
         assembler = EraseLtx095Assembler()
     else:
         raise ValueError(args.model_version)
 
-    shared = v3.EraseProcessorShareRuntime(
-        device=v3.InferenceArgs.default_device,
+    shared = EraseProcessorShareRuntime(
+        device=InferenceArgs.default_device,
         dtype=torch.bfloat16,
         model_assember=assembler,
         weights=args.weight_fold,
@@ -45,18 +101,56 @@ def build_executor(args):
         vae_max_parallelism=args.vae_max_parallelism,
         cmd_args=args,
     )
-    return v3.EraseExecutor(
-        pre_processor=v3.ErasePreProcessor(share_runtime=shared),
-        inference_processor=v3.EraseInferenceProcessor(
+    return EraseExecutor(
+        pre_processor=ErasePreProcessor(share_runtime=shared),
+        inference_processor=EraseInferenceProcessor(
             share_runtime=shared, seed=args.seed
         ),
-        post_processor=v3.ErasePostProcessor(share_runtime=shared),
+        post_processor=ErasePostProcessor(share_runtime=shared),
         share_runtime=shared,
     )
 
 
+def request_caption(messages):
+    from openai import AzureOpenAI, OpenAI, OpenAIError
+
+    path = Path(os.environ["ERASE_CONFIG_DIR"]) / "openai.json"
+    if not path.is_file():
+        raise ValueError("Missing openai.json for automatic scene descriptions")
+    configs = json.loads(path.read_text())
+    keys = dict.fromkeys(["openai", "openai_bak", "huoshan4o", *configs])
+    for _ in range(3):
+        for key in keys:
+            conf = configs.get(key)
+            if not isinstance(conf, dict) or not conf.get("api_key"):
+                continue
+            try:
+                if conf.get("azure_endpoint"):
+                    client = AzureOpenAI(
+                        api_key=conf["api_key"],
+                        azure_endpoint=conf["azure_endpoint"],
+                        api_version=conf.get("api_version", "2024-12-01-preview"),
+                    )
+                    model = conf.get("deployment", conf.get("model", "gpt-4o"))
+                elif base_url := conf.get("base_url") or conf.get("endpoint"):
+                    client = OpenAI(api_key=conf["api_key"], base_url=base_url)
+                    model = conf.get("model", "gpt-4o-2024-11-20")
+                else:
+                    continue
+                with client:
+                    result = client.chat.completions.create(
+                        messages=messages, model=model, timeout=60
+                    )
+                if result.choices and result.choices[0].message.content:
+                    return result.choices[0].message.content
+            except (OpenAIError, OSError, ValueError, TypeError) as exc:
+                # An SDK error can include the full request and endpoint.
+                print(f"Caption request failed for {key} ({type(exc).__name__})")
+    return None
+
+
 def caption(video, index, bbox):
-    """Use V3's caption message and API fallback order without starting a Ray cluster."""
+    """Describe a scene with the masked content removed."""
     cap = cv2.VideoCapture(video)
     try:
         cap.set(cv2.CAP_PROP_POS_FRAMES, index)
@@ -87,22 +181,57 @@ def caption(video, index, bbox):
         {"type": "text", "text": text},
         {"type": "image_url", "image_url": {"url": url}},
     ]
-    prompt = v3.call_openai_api_with_retry([{"role": "user", "content": content}])
+    prompt = request_caption([{"role": "user", "content": content}])
     if not prompt:
         raise ValueError(f"Caption failed for frame {index}")
     return prompt
 
 
+def read_masks(path):
+    frames = json.loads(Path(path).read_bytes())
+    if not frames:
+        raise ValueError("Empty erase mask")
+    rles = [
+        {"counts": m["counts"][0]["mask"].encode(), "size": m["size"]} for m in frames
+    ]
+    return frames, rles
+
+
+def union_mask(req):
+    frames, rles = read_masks(req.masks)
+    union = mask_util.merge(rles, intersect=False)
+    area = int(mask_util.area(union))
+    counts = union["counts"].decode()
+    for frame in frames:
+        frame["counts"] = [
+            {
+                **frame["counts"][0],
+                "mask": counts,
+                "area": area,
+            }
+        ]
+    path = Path(req.videoUrl).with_name("union.json")
+    path.write_text(json.dumps(frames))
+    return str(path)
+
+
 def prepare_clip(req):
-    # Only rank 0 writes this CSV. Other ranks must not rename/split it concurrently.
+    # Only rank 0 writes this CSV. Work directly on COCO runs so long clips
+    # never materialize a full-resolution mask for every frame at once.
     video = Path(req.videoUrl)
     csv = str(video.with_suffix(".csv"))
-    req.bboxs = v3.regenerate_bboxes_from_mask(req, csv)
+    _, rles = read_masks(req.masks)
+    data = pd.read_csv(req.bboxs)
+    data["bboxes"] = [
+        str([[x, y, x + w, y + h]])
+        for x, y, w, h in mask_util.toBbox(rles).astype(int).tolist()
+    ]
+    req.bboxs = csv
     req.final_video_save_path = str(
         video.with_name(video.stem + "_inferred" + video.suffix)
     )
     if not req.prompts:
-        boxes = pd.read_csv(csv).set_index("frame")["bboxes"]
+        boxes = data.set_index("frame")["bboxes"]
         with ThreadPoolExecutor(max_workers=8) as pool:
             jobs = [
                 pool.submit(
@@ -113,31 +242,38 @@ def prepare_clip(req):
             req.prompts = [job.result() for job in jobs]
     if len(req.prompts) != len(req.scenes):
         raise ValueError("Expected one prompt for each scene")
-    w, h = v3.get_video_resolution_cv2(req.videoUrl)
+    cap = cv2.VideoCapture(req.videoUrl)
+    try:
+        if not cap.isOpened():
+            raise ValueError("Cannot open erase input")
+        w, h = (
+            int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)),
+            int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)),
+        )
+    finally:
+        cap.release()
     if w * h > 1920 * 1088:
         tw, th = (1920, 1088) if w >= h else (1088, 1920)
-        data = pd.read_csv(csv)
-        split = v3.split_space(
+        split = split_bbox.split_space(
             data.copy(), overlap_w=tw // 10, overlap_h=th // 10, limit_w=tw, limit_h=th
         )
-        split = v3.temporal_overlap_post_process(split, data)
-        split = v3.post_process_remove_null_columns(split)
-        v3.split_bbox(split, tw, th).to_csv(csv, index=False)
+        split = split_bbox.temporal_overlap_post_process(split, data)
+        split = split_bbox.post_process_remove_null_columns(split)
+        data = split_bbox.split_bbox(split, tw, th)
+    data.to_csv(csv, index=False)
     return req
 
 
 def prepare(req):
     if req.mask_union:
-        req.masks = v3.build_union_mask_json(
-            req.masks, str(Path(req.videoUrl).with_name("union.json"))
-        )
+        req.masks = union_mask(req)
     if req.ref_frame_idx:
         return req
     return prepare_clip(req)
 
 
 def execute(req, executor, args, pipe, progress_range=(0, 100)):
-    writer = v3.VideoStreamWriterFfmpegParallel(
+    writer = VideoStreamWriterFfmpegParallel(
         via_device=executor.__device__,
         save_path=req.final_video_save_path,
         refer_file=req.videoUrl,
@@ -147,8 +283,8 @@ def execute(req, executor, args, pipe, progress_range=(0, 100)):
     if req.guidance_scale <= 1.0:
         negative = None
     elif negative is None:
-        negative = v3.config.negative_prompts
-    task = v3.EraseTask(
+        negative = NEGATIVE_PROMPT
+    task = EraseTask(
         video_file_path=req.videoUrl,
         scenes=[[[start, end - start] for start, end in req.scenes]],
         mask_video_path=req.masks,
@@ -187,7 +323,6 @@ def execute(req, executor, args, pipe, progress_range=(0, 100)):
                 "enable_dynamic_cfg_space": req.enable_dynamic_cfg_space,
                 "teacache_threshold": req.teacache_threshold,
                 "max_teacache_consecutive_skip": req.max_teacache_consecutive_skip,
-                "do_teacache_calibrate": False,
                 "num_inference_steps": args.num_inference_steps,
             },
             post_call_args={
@@ -203,32 +338,11 @@ def execute(req, executor, args, pipe, progress_range=(0, 100)):
         done.set()
         if monitor.is_alive():
             monitor.join()
-        v3.offload_tools.flush_memory()
+        offload_tools.flush_memory()
 
 
 def main(pipe):
-    _, _, version, weights, steps, seed = sys.argv
-    args = v3.add_ray_args(v3.setup_args()).parse_args(
-        [
-            *shlex.split(os.getenv("EXTRA_ARGS", "")),
-            "--model_version",
-            version,
-            "--weight_fold",
-            weights,
-            "--num_inference_steps",
-            steps,
-            "--seed",
-            seed,
-            "--ray_world_size",
-            os.environ["WORLD_SIZE"],
-            "--master_port",
-            os.environ["MASTER_PORT"],
-            "--guidance_scale",
-            os.getenv("GUIDANCE_SCALE", "5.0"),
-            "--pin_memory",
-            os.getenv("PIN_MEMORY", "true"),
-        ]
-    )
+    args = model_options()
     executor = build_executor(args)
     # The executor lives for the entire rank lifetime. Keep it out of the
     # two full collections V3 runs at each window boundary.
@@ -242,7 +356,7 @@ def main(pipe):
             break
         if op == "prepare":
             try:
-                req = v3.GenerateRequest.model_validate(inputs)
+                req = GenerateRequest.model_validate(inputs)
                 prepared = prepare(req).model_dump()
             except (ValueError, KeyError, IndexError, OSError, cv2.error) as exc:
                 traceback.print_exc()
@@ -250,9 +364,9 @@ def main(pipe):
                 continue
             pipe.send(("result", prepared))
         elif op == "infer":
-            req = v3.GenerateRequest.model_validate(inputs)
+            req = GenerateRequest.model_validate(inputs)
             if req.ref_frame_idx:
-                from bidirectional import infer_bidirectional
+                from .bidirectional import infer_bidirectional
 
                 infer_bidirectional(
                     req,
@@ -266,7 +380,7 @@ def main(pipe):
             pipe.send(("result", None))
         else:
             raise ValueError(op)
-    v3.DeInitInferenceArgs()
+    dist.destroy_process_group()
 
 
 if __name__ == "__main__":

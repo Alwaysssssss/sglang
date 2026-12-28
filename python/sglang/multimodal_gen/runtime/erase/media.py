@@ -86,6 +86,9 @@ class Archive:
             info = {
                 "case": self.folder.name,
                 "model": cfg.model_version,
+                "engine": "sglang-erase",
+                "quant_attention": os.getenv("QUANT_ATTN_PROCESSOR", "true").lower()
+                == "true",
                 "status": "succeeded",
                 "steps": cfg.steps,
                 "host_gpus": os.getenv("HOST_GPUS"),
@@ -113,10 +116,8 @@ class Storage:
         self.req = req
         params = req.minioConfig
         if params is None:
-            path = (
-                Path(cfg.erase_root)
-                / "config"
-                / ("cos.json" if req.storage == "cos" else "mos.json")
+            path = Path(cfg.config_dir) / (
+                "cos.json" if req.storage == "cos" else "mos.json"
             )
             config = json.loads(path.read_text())
             params = config.get(req.storage) or config["mos"]

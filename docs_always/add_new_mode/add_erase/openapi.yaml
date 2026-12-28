@@ -1,0 +1,429 @@
+openapi: 3.1.0
+info:
+  title: SGLang 视频擦除 API
+  version: V3
+  description: 适用于 VideoErasePipeline 在线实例。模型由实例选择。示例中的对象键、存储配置及回调地址需要替换。
+servers:
+  - url: http://127.0.0.1:7785
+    description: 默认服务地址，请按实例修改
+tags:
+  - name: 擦除任务
+  - name: 实例管理
+paths:
+  /generate:
+    post:
+      tags: [擦除任务]
+      summary: 提交单条视频擦除任务
+      operationId: submitErase
+      description: 每个实例同时处理一条请求，不排队。HTTP 200 时检查 code。code=0 后通过回调获取终态，提交时请提供真实可达的 callbackUrl。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateRequest'
+            examples:
+              standard:
+                summary: 服务端存储配置，单场景常规推理
+                value:
+                  taskId: erase-demo-001
+                  videoUrl: task/input.mp4
+                  masks: task/masks.json
+                  bboxs: task/bbox.csv
+                  scenes:
+                    - [0, 121]
+                  prompts: [A quiet sandy landscape with distant hills and a clear sky.]
+                  callbackUrl: https://callback.example.com/erase/erase-demo-001
+              referenceFrame:
+                summary: 请求内存储配置，参考帧双向推理
+                value:
+                  taskId: erase-demo-002
+                  videoUrl: task/input.mp4
+                  masks: task/masks.json
+                  bboxs: task/bbox.csv
+                  scenes:
+                    - [0, 121]
+                  prompts: [A quiet sandy landscape with distant hills and a clear sky.]
+                  ref_frame_idx: 50
+                  ref_overlap_frames: 5
+                  overlap_frames: 7
+                  mask_union: true
+                  direct_out: 0
+                  enable_colorfix: 1
+                  downloadTimeout: 100
+                  timeout: 1800
+                  callbackUrl: https://callback.example.com/erase/erase-demo-002
+                  minioConfig:
+                    endpoint: storage.example.com:443
+                    bucket_name: erase-demo
+                    access_key: REPLACE_ACCESS_KEY
+                    secret_key: REPLACE_SECRET_KEY
+                    secure: true
+                    region: us-east-1
+      responses:
+        '200':
+          description: 受理结果，包含业务拒绝和初始化错误。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Submission'
+              examples:
+                accepted:
+                  summary: 已受理
+                  value:
+                    code: 0
+                    msg: ''
+                storageError:
+                  summary: 存储初始化失败
+                  value:
+                    code: 1
+                    msg: '''bucket_name'''
+                busy:
+                  summary: 实例不可用
+                  value:
+                    code: 2
+                    msg: Task erase-demo-001 is already running.
+        '503':
+          description: 推理后端不可用，本次请求未受理。
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
+              example:
+                error: Inference backend unavailable
+        '422':
+          description: 请求结构或类型校验失败。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              example:
+                detail:
+                  - type: missing
+                    loc: [body, scenes]
+                    msg: Field required
+      callbacks:
+        eraseEvent:
+          '{$request.body#/callbackUrl}':
+            post:
+              summary: 接收任务进度和终态
+              operationId: receiveEraseEvent
+              description: 在线服务向 callbackUrl 发送事件。未指定时使用业务默认地址。成功事件每次失败后依次等待 2、4、6、8、10 秒，此后每 10 秒重试直到 HTTP 2xx。失败事件投递一次。
+              requestBody:
+                required: true
+                content:
+                  application/json:
+                    schema:
+                      $ref: '#/components/schemas/EraseCallback'
+                    examples:
+                      running:
+                        summary: 处理进度
+                        value:
+                          status: running
+                          progress: 51
+                          reason: ''
+                          output: ''
+                      succeeded:
+                        summary: 已上传
+                        value:
+                          status: succeeded
+                          progress: 100
+                          reason: ''
+                          output: '{"gen_video_url": "task/input_result_1798446756989.mp4"}'
+                      failed:
+                        summary: 处理失败
+                        value:
+                          status: failed
+                          progress: 100
+                          reason: Failed to download mask.json
+                          output: ''
+              responses:
+                2XX:
+                  description: 业务端已接收，无需响应体。
+  /healthz:
+    get:
+      tags: [实例管理]
+      operationId: eraseHealth
+      summary: 检查 HTTP 服务是否可达
+      description: 模型组停用或正在执行任务时仍可返回 OK。
+      responses:
+        '200':
+          description: JSON 字符串
+          content:
+            application/json:
+              schema:
+                type: string
+                enum: [OK]
+              example: OK
+  /kill:
+    get:
+      tags: [实例管理]
+      operationId: killEraseGroup
+      summary: 停止模型组
+      description: 保留 HTTP 服务并拒绝新任务。若有正在执行的推理则发起中断。仅限运维调用，作用于整个实例。
+      responses:
+        '200':
+          description: JSON 整数，含义与 /generate 的 code 不同。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ControlResult'
+              example: 1
+  /start:
+    get:
+      tags: [实例管理]
+      operationId: startEraseGroup
+      summary: 启动模型组
+      description: 空闲且模型正常时保持现状，活动任务执行期间返回 2。仅限运维调用，作用于整个实例。
+      responses:
+        '200':
+          description: JSON 整数，含义与 /generate 的 code 不同。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ControlResult'
+              example: 1
+  /restart:
+    get:
+      tags: [实例管理]
+      operationId: restartEraseGroup
+      summary: 重启模型组
+      description: 请求中断活动推理，随后重新加载模型组。仅限运维调用，作用于整个实例。
+      responses:
+        '200':
+          description: JSON 整数，含义与 /generate 的 code 不同。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ControlResult'
+              example: 1
+components:
+  schemas:
+    GenerateRequest:
+      type: object
+      description: 一个视频对应一条任务。省略可选字段以使用默认值。场景和存储等约束包含运行时要求，通过 HTTP 校验后仍可能处理失败。
+      required: [taskId, videoUrl, masks, bboxs, scenes]
+      properties:
+        taskId:
+          type: string
+          description: 业务任务 ID。建议每次提交唯一，适合作为回调路径的一段。回调体不携带此字段
+        videoUrl:
+          type: string
+          description: 输入视频的对象键，含扩展名。例如 task/input.mp4
+        masks:
+          type: string
+          description: 逐帧 COCO RLE 掩码 JSON 的对象键
+        bboxs:
+          type: string
+          description: 按帧排列的 CSV 对象键，即使服务会重算外接框也要提供
+        scenes:
+          items:
+            items:
+              type: integer
+            type: array
+            minItems: 2
+            maxItems: 2
+          type: array
+          minItems: 1
+          description: 原视频的场景列表，每项为 [start, end]。帧号从 0 起，含 start、不含 end
+        prompts:
+          items:
+            type: string
+          type: [array, 'null']
+          default: []
+          description: 每个场景一条描述，按 scenes 顺序排列。空列表或 null 启用自动描述，回放时读取归档文本
+        callbackUrl:
+          type: [string, 'null']
+          default: ''
+          description: 完整 HTTP(S) 回调地址。在线模式下空值会根据 ENVIRONMENT 和 taskId 拼接默认地址
+        storage:
+          type: [string, 'null']
+          default: mos
+          description: 选择服务端存储配置，常用值为 mos、cos
+        minioConfig:
+          anyOf:
+            - $ref: '#/components/schemas/MinioConfig'
+            - type: 'null'
+          default: null
+          description: 非 null 时直接使用请求内的连接参数，字段见存储配置
+        downloadTimeout:
+          type: [number, 'null']
+          default: 100
+          description: 每个对象每次下载的超时秒数。0 或 null 回退到 100 秒
+        timeout:
+          type: [integer, 'null']
+          default: 0
+          description: 任务处理预算，单位秒。0 或 null 不设总预算。建议正整数或 0
+        seed:
+          type: [integer, 'null']
+          default: -1
+          description: 兼容字段，回放记录为 request_seed。当前推理使用服务启动时的 SEED，默认 42
+        videoName:
+          type: [string, 'null']
+          default: ''
+          description: 服务用临时输入文件名覆盖
+        videoObjectKey:
+          type: [string, 'null']
+          default: ''
+          description: 服务用 videoUrl 覆盖
+        final_video_save_path:
+          type: [string, 'null']
+          default: ''
+          description: 服务生成内部临时路径。客户端不能用它指定输出对象键或服务端文件路径
+        mask_union:
+          type: [boolean, 'null']
+          default: false
+          description: true 时先对所有帧的掩码做空间并集，每帧使用同一掩码，影响所有场景和双向片段
+        dilate:
+          type: [integer, 'null']
+          default: 1
+          description: 预处理膨胀开关。0 关闭，非零使用 7 次膨胀
+        scale_area_ratio:
+          type: [number, 'null']
+          default: 2.5
+          description: 裁剪框宽高的目标放大倍率，实际范围还受图像边缘、模型对齐和像素预算限制
+        min_pixels:
+          type: [integer, 'null']
+          default: 409600
+          description: 裁剪区域目标最小像素数，默认 640 × 640。原图较小时受图像尺寸限制
+        max_pixels:
+          type: [integer, 'null']
+          default: 2088960
+          description: 裁剪区域像素上限，默认 1920 × 1088。基础框或对齐后的框过大可能失败。≤ 0 取消此处上限，可能增加显存占用
+        direct_out:
+          type: [integer, 'null']
+          default: 1
+          description: 非零时将生成的裁剪区域直接贴回。0 时按掩码与原图融合，并应用颜色校正和融合掩码的配置
+        enable_colorfix:
+          type: [integer, 'null']
+          default: 1
+          description: direct_out=0 时，非零启用颜色校正
+        guss_dialate_iter:
+          type: [integer, 'null']
+          default: 1
+          description: direct_out=0 时的开关，非零给融合掩码膨胀次数加 4
+        ori_mask_dialate_iter:
+          type: [integer, 'null']
+          default: 1
+          description: direct_out=0 时的开关，非零给融合掩码膨胀次数加 20。两项同时开启时合计 24 次
+        overlap_frames:
+          type: [integer, 'null']
+          default: null
+          description: 相邻推理窗口的重叠帧数。null 使用模型默认值 9，0 关闭窗口重叠。Wan2.2 允许 0–80，LTX 允许 0–120
+        ref_frame_idx:
+          type: [integer, 'null']
+          default: 0
+          description: 0 走常规顺序推理。对 N 帧视频，1 ≤ ref_frame_idx < N 启用参考帧模式，输入原视频的零基帧号
+        ref_overlap_frames:
+          type: [integer, 'null']
+          default: 9
+          description: 双向片段交接时复用的上下文帧数，最多取较长片段的长度。请传正整数，0 或 null 回退到 9
+        strength:
+          type: [number, 'null']
+          default: 1.0
+          description: 去噪强度，决定起始时间步。建议 0 < strength ≤ 1，并确保至少保留一个采样步
+        guidance_scale:
+          type: [number, 'null']
+          default: 5.0
+          description: 分类器自由引导（CFG）强度。动态引导建议保持大于 1。要关闭引导可同时设置 dynamic_cfg=false、guidance_scale=1.0
+        dynamic_cfg:
+          type: [boolean, 'null']
+          default: true
+          description: 动态调整引导强度。关闭时使用固定的 guidance_scale
+        cfg_step:
+          type: [integer, 'null']
+          default: 12
+          description: 动态引导生效的前几步，之后回到 1。非正数使用当前实际去噪步数
+        enable_dynamic_cfg_space:
+          type: [number, boolean, 'null']
+          default: false
+          description: V3 声明为浮点数，兼容布尔输入，默认值保留布尔 false。建议传 0.0 或 1.0，启用动态 CFG 时非零开启空间调节
+        teacache_threshold:
+          type: [number, 'null']
+          default: 0.04
+          description: TeaCache 残差复用阈值。≤ 0.00001 时关闭缓存复用，可显式传 0.0
+        max_teacache_consecutive_skip:
+          type: [integer, 'null']
+          default: 2
+          description: 连续复用缓存的最大步数，0 表示每步都执行计算
+    MinioConfig:
+      type: object
+      description: 非 null 时覆盖服务端配置，包括空对象。缺键在存储初始化阶段返回 code=1。
+      required: [endpoint, bucket_name, access_key, secret_key]
+      properties:
+        endpoint:
+          type: string
+          description: 主机名或 host:port，不带协议、桶名和路径
+        bucket_name:
+          type: string
+          description: 已存在的桶名
+        access_key:
+          type: string
+          description: 访问密钥 ID
+          writeOnly: true
+        secret_key:
+          type: string
+          description: 访问密钥，避免写入日志或版本库
+          writeOnly: true
+        secure:
+          type: boolean
+          description: 默认 false 使用 HTTP，支持 TLS 的端点请显式设为 true
+          default: false
+        region:
+          type: string
+          description: 桶所在区域，省略时由 SDK 处理
+    Submission:
+      type: object
+      required: [code, msg]
+      properties:
+        code:
+          type: integer
+          enum: [0, 1, 2]
+          description: 0 已受理，1 初始化失败，2 实例忙、停用或控制中。
+        msg:
+          type: string
+          description: 受理成功时为空，其他情况提供诊断信息。
+    EraseCallback:
+      type: object
+      description: 任务 ID 由调用方编码到回调地址。按 status 判断终态。重复投递需要幂等处理。
+      required: [status, progress, reason, output]
+      properties:
+        status:
+          type: string
+          enum: [running, succeeded, failed]
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: 运行中 0–99，成功和失败均为 100。
+        reason:
+          type: string
+          description: 失败原因，其他状态为空字符串。
+        output:
+          type: string
+          description: 成功时为序列化的 JSON 字符串，解析后取 gen_video_url 对象键。其他状态为空字符串。
+    ControlResult:
+      type: integer
+      enum: [0, 1, 2]
+      description: 1 成功，0 操作失败，2 当前不允许执行该操作。
+    HTTPValidationError:
+      type: object
+      properties:
+        detail:
+          type: array
+          items:
+            type: object
+            required: [loc, msg, type]
+            properties:
+              loc:
+                type: array
+                items:
+                  type: [string, integer]
+              msg:
+                type: string
+              type:
+                type: string

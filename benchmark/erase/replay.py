@@ -17,10 +17,12 @@ def pending_cases():
         raise ValueError(f"Missing input cases: {sorted(missing) or 'all'}")
     expected = {
         "model": os.environ["MODEL_VERSION"],
+        "engine": "sglang-erase",
+        "quant_attention": os.getenv("QUANT_ATTN_PROCESSOR", "true").lower() == "true",
         "pin_memory": os.environ["PIN_MEMORY"],
         "service_seed": int(os.environ["SEED"]),
         "steps": int(os.environ["NUM_INFERENCE_STEPS"]),
-        "world_size": int(os.environ["RAY_WORLD_SIZE"]),
+        "world_size": int(os.environ["ERASE_WORLD_SIZE"]),
     }
     for folder in folders:
         if selected and folder.name[:2] not in selected:

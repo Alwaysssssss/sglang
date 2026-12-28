@@ -6,10 +6,17 @@ if [[ ! -x "$controller/bin/python3" ]]; then
     bash benchmark/faceswap/prepare_controller.sh "$controller"
 fi
 cmp benchmark/faceswap/controller-py312.lock "$controller/controller-py312.lock"
+ffmpeg=${ERASE_FFMPEG_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/sglang/ffmpeg-7.1}
+for tool in ffmpeg ffprobe; do
+    [[ -x "$ffmpeg/$tool" ]] || {
+        echo "Set ERASE_FFMPEG_DIR to a directory with standalone FFmpeg 7.1 and ffprobe binaries" >&2
+        exit 2
+    }
+done
 deps=$(mktemp -d)
 trap 'rm -rf -- "$deps"' EXIT
 uv --no-config pip install --python "$controller/bin/python3" --target "$deps" \
     --no-deps --only-binary :all: -r benchmark/erase/storage-requirements.txt
 docker build --network none --build-context "controller=$controller" \
-    --build-context "storage=$deps" -f benchmark/erase/Dockerfile \
+    --build-context "ffmpeg=$ffmpeg" --build-context "storage=$deps" -f benchmark/erase/Dockerfile \
     -t "${IMAGE:-hub.imgo.tv/argon/video_inpainting:0.2.7-slim-sglang}" .

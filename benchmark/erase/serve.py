@@ -15,9 +15,9 @@ def server_args():
     if get_pipeline_class(pipeline_name) is None:
         raise RuntimeError(f"Pipeline not registered: {pipeline_name}")
     cfg = ErasePipelineConfig(
-        erase_root=os.getenv("ERASE_ROOT", "/app"),
+        config_dir=os.getenv("ERASE_CONFIG_DIR", "/etc/sglang/erase"),
         model_version=os.getenv("MODEL_VERSION", "wan2.2"),
-        world_size=int(os.getenv("RAY_WORLD_SIZE", "2")),
+        world_size=int(os.getenv("ERASE_WORLD_SIZE", "2")),
         master_port=int(os.getenv("MASTER_PORT", "22500")),
         steps=int(os.getenv("NUM_INFERENCE_STEPS", "50")),
         service_seed=int(os.getenv("SEED", "42")),
@@ -28,9 +28,7 @@ def server_args():
     )
     os.environ["ERASE_DEVICES"] = devices
     return ServerArgs(
-        model_path=str(
-            Path(os.getenv("WEIGHT_FOLD", "/app/weight")).resolve(strict=True)
-        ),
+        model_path=str(Path(os.getenv("WEIGHT_FOLD", "/weights")).resolve(strict=True)),
         pipeline_class_name=pipeline_name,
         pipeline_config=cfg,
         host="0.0.0.0",

@@ -10,7 +10,7 @@ from sglang.multimodal_gen.configs.task_type import ModelTaskType
 @dataclass
 class ErasePipelineConfig(PipelineConfig):
     task_type: ModelTaskType = ModelTaskType.VIDEO_ERASE
-    erase_root: str = "/app"
+    config_dir: str = "/etc/sglang/erase"
     model_python: str = "/opt/conda/bin/python"
     model_version: str = "wan2.2"
     world_size: int = 2
