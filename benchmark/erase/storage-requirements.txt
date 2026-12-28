@@ -1,0 +1,7 @@
+# certifi, urllib3 and typing-extensions come from controller-py312.lock.
+minio==7.2.20
+pycryptodome==3.23.0
+argon2-cffi==25.1.0
+argon2-cffi-bindings==25.1.0
+cffi==2.0.0
+pycparser==2.23

@@ -228,6 +228,8 @@ async def lifespan(app: FastAPI):
         # On shutdown
         logger.info("FastAPI app is shutting down...")
         await video_api.shutdown_video_jobs()
+        if jobs := getattr(app.state, "erase_jobs", None):
+            await jobs.shutdown()
         if jobs := getattr(app.state, "faceswap_jobs", None):
             await asyncio.gather(*jobs.callbacks, return_exceptions=True)
         if app.state.prompt_enhancer is not None:
@@ -808,6 +810,13 @@ def create_app(
     from sglang.multimodal_gen.runtime.entrypoints.openai import mesh_api
 
     media_dependencies = [Depends(validate_gateway_payload)] if gateway else []
+    if getattr(server_args, "pipeline_class_name", None) == "VideoErasePipeline":
+        from sglang.multimodal_gen.runtime.entrypoints.openai import erase_api
+
+        if not gateway:
+            app.state.erase_jobs = erase_api.EraseJobs(server_args)
+            app.include_router(erase_api.router)
+        media_dependencies.append(Depends(erase_api.require_erase_submission))
     if getattr(server_args, "pipeline_class_name", None) == "MiniMaxH3FaceSwapPipeline":
         from sglang.multimodal_gen.runtime.entrypoints.openai import faceswap_api
 

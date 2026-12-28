@@ -1,0 +1,6 @@
+**
+!python/
+!benchmark/erase/
+**/__pycache__
+**/*.pyc
+**/.venv
