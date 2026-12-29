@@ -11,6 +11,7 @@ from ..common import GlobalValues
 from ..context.erase_sub_task import EraseSubTask
 from ..context.task import EraseTask
 from ..ops.bbox import scale_and_align_bbox
+from ..ops.mask_stabilize import stabilize_mask_
 from ..parallel import parallel
 from .processor_runtime import EraseProcessorShareRuntime
 
@@ -68,6 +69,8 @@ class ErasePreProcessor(PreProcessorBase):
         use_dynamic_num_frames=False,
         dialate_mask_iter: int = 0,
         dialate_mask_ksize: tuple[int, int] = (7, 7),
+        stabilize_mask_union: bool = False,
+        stabilize_mask_shape: bool = False,
     ):
         """
         gen device tensor
@@ -104,6 +107,15 @@ class ErasePreProcessor(PreProcessorBase):
             )
         )
 
+        if stabilize_mask_union or stabilize_mask_shape:
+            stabilize_mask_(
+                current_task._tmp_mask_video_input.data,
+                overlap=current_task._tmp_overlap_len,
+                length=current_task.__to_deal_length__,
+                union=stabilize_mask_union,
+                shape=stabilize_mask_shape,
+            )
+
         # video
         current_task._tmp_video_input = current_task._tmp_crop_video.shallow_copy().to(
             device=self.__device__, dtype=self.__dtype__, format="NCHW"
@@ -139,6 +151,8 @@ class ErasePreProcessor(PreProcessorBase):
         force_crop_align: bool = False,
         use_dynamic_num_frames=False,
         batch_overlap: int | None = None,
+        stabilize_mask_union: bool = False,
+        stabilize_mask_shape: bool = False,
         *args,
         **kwargs,
     ) -> EraseTask:
@@ -162,6 +176,8 @@ class ErasePreProcessor(PreProcessorBase):
             use_dynamic_num_frames=use_dynamic_num_frames,
             dialate_mask_iter=dialate_iter,
             dialate_mask_ksize=ksize,
+            stabilize_mask_union=stabilize_mask_union,
+            stabilize_mask_shape=stabilize_mask_shape,
         )
 
         # remove ori-content refer by mask

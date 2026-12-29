@@ -2,7 +2,7 @@
 
 `VideoErasePipeline` 支持 Wan2.2、LTX-Video-0.9.5 和 [Wan DMD 四步蒸馏模型](DMD.md)。调用方继续使用 V3 的 `POST /generate`。服务按实例选择模型，各实例可以分别部署在不同端口。
 
-业务接入请阅读 [视频擦除 API 文档](API.md)，其中包含 34 个请求字段、视频和掩码格式、对象存储、回调接收示例及错误处理。也可导入 [OpenAPI 3.1 接口定义](openapi.yaml)。
+业务接入请阅读 [视频擦除 API 文档](API.md)，其中包含请求字段、视频和掩码格式、对象存储、回调接收示例及错误处理。也可导入 [OpenAPI 3.1 接口定义](openapi.yaml)。
 
 模型、推理代码、掩码处理、分块、双向合成和 TeaCache 系数随 SGLang 镜像交付。构建和运行都无需原工程源码。镜像构建时卸载基础环境里的 Ray、xfuser 和 yunchang。两个 Python 环境均不依赖 xDiT。
 
@@ -21,7 +21,9 @@
 | `ffmpeg` | `689d0354daed48eb79e6b6f983884d5e03709f13fcf0fbe5a214cfe986dd4701` |
 | `ffprobe` | `4392c58541303b043611341bcfe215b131ef97abd4984d6171b36ed763a343cd` |
 
-混流阶段使用镜像内 `/opt/ffmpeg-7.1/ffmpeg` 复制音视频流，支持 MP4 内的 PCM 音轨。模型内部仍使用基础镜像的 FFmpeg 编解码，保持原编码参数。运行容器无需另外挂载工具。
+混流阶段使用镜像内 `/opt/ffmpeg-7.1/ffmpeg` 复制音视频流，支持 MP4 内的 PCM 音轨。模型内部使用基础镜像的 FFmpeg 编解码，运行容器无需另外挂载工具。
+
+服务使用 `libx264` 写出 H.264 视频。若输入为帧内编码且输出为 H.264，服务使用 `g=1`、`crf=14`，其他情况沿用源视频的码率。若编码器在启动阶段写入失败，服务会尝试用 `libx264` 和 `crf=18` 重试一次，重放已缓存的帧。回退后的视频编码格式可能与源文件不同。
 
 ```bash
 bash sglang/benchmark/erase/build.sh
@@ -70,7 +72,7 @@ docker rm sglang-erase-wan2.2 sglang-erase-ltx
 
 初次联调可从 [快速接入](API.md#快速接入) 开始。提交前请先登记任务并配置[回调接收地址](API.md#任务回调)。回调体不含 `taskId`，建议将任务 ID 放在回调 URL 中。
 
-[请求模型](../../../python/sglang/multimodal_gen/runtime/erase/protocol.py) 保留 V3 的 34 个字段、拼写、类型和默认值。必填项为 `taskId`、`videoUrl`、`masks`、`bboxs` 和 `scenes`。视频、掩码和边界框使用对象存储键，场景采用左闭右开的帧区间。下面只展示请求格式，线上调用需换成实际对象键并设置回调。
+[请求模型](../../../python/sglang/multimodal_gen/runtime/erase/protocol.py) 的 36 个字段沿用 V3 的拼写、类型和默认值。必填项为 `taskId`、`videoUrl`、`masks`、`bboxs` 和 `scenes`。视频、掩码和边界框使用对象存储键，场景采用左闭右开的帧区间。下面只展示请求格式，线上调用需换成实际对象键并设置回调。
 
 ```json
 {
@@ -87,6 +89,7 @@ docker rm sglang-erase-wan2.2 sglang-erase-ltx
 - `minioConfig` 优先。缺省时按 `storage` 读取独立配置目录内的 `mos.json` 或 `cos.json`。服务端下载输入、上传同目录的 `*_result_<毫秒时间戳>.<原扩展名>`，并在回调中返回对象键。
 - `prompts` 按场景顺序传入。线上留空时从 `openai.json` 读取描述服务配置，依次尝试 `openai`、`openai_bak`、`huoshan4o` 和其余有效配置。请求自带 `prompts` 和 `minioConfig` 时，启动不需要配置目录。请求 `seed` 原样接收，推理处理器按 V3 行为用服务级 `SEED` 初始化。
 - 可继续使用 `mask_union`、`ref_frame_idx`、`ref_overlap_frames`、`overlap_frames` 以及原版的膨胀、颜色校正、动态 CFG 和 TeaCache 字段。双向推理先处理较长片段，另一段复用重叠帧，合并后恢复原音轨。
+- [掩码稳定](API.md#掩码裁剪与合成)默认关闭。`stabilize_mask_shape` 使用 5 帧滑动并集，`stabilize_mask_union` 使用整个推理窗口的有效帧并集。两项同时开启时只使用后者。
 - 接收成功立即返回 `{"code":0,"msg":""}`。初始化存储失败返回 `code=1`，实例忙或已停用返回 `code=2`。缺少必填字段返回 HTTP 422。一个实例同时接受一项任务。
 - 回调包含 `status`、`progress`、`reason`、`output`。状态为 `running`、`failed` 或 `succeeded`，成功时 `output` 为 JSON 字符串，解码后取 `gen_video_url`。成功回调会重试至收到 2xx。
 - `GET /healthz` 返回 `"OK"`。`GET /kill`、`GET /start`、`GET /restart` 分别停止、启动、重启模型组，保留 HTTP 服务。成功返回 `1`，失败返回 `0`，控制冲突返回 `2`。
@@ -124,14 +127,10 @@ python3 -B sglang/benchmark/erase/verify.py --model wan2.2 --cases 01,02
 ```bash
 GPU=6,7 bash sglang/benchmark/erase/run.sh smoke ltx
 
+# CPU 测试覆盖接口、掩码稳定、编码回退、DMD 采样和双进程 Gloo 通信
 docker run --rm --network none --entrypoint /sglang/controller/bin/python3 \
   hub.imgo.tv/argon/video_inpainting:0.2.7-slim-sglang \
-  -B /sglang/python/sglang/multimodal_gen/test/unit/test_erase_pipeline.py -v
-
-# CPU 测试使用两个 Gloo 进程核对序列分片、注意力头交换和 CFG 顺序
-docker run --rm --network none --entrypoint /sglang/controller/bin/python3 \
-  -v "$PWD/sglang/python/sglang/multimodal_gen/test/unit/test_erase_engine.py:/tmp/test_erase_engine.py:ro" \
-  hub.imgo.tv/argon/video_inpainting:0.2.7-slim-sglang -B /tmp/test_erase_engine.py -v
+  -B -m unittest discover -s /sglang/python/sglang/multimodal_gen/test/unit -p 'test_erase_*.py' -v
 ```
 
 ## 调度与计算边界

@@ -82,7 +82,7 @@ JSON
 
 ## 请求字段
 
-[GenerateRequest](../../../python/sglang/multimodal_gen/runtime/erase/protocol.py) 定义 5 个必填字段和 29 个可选字段。区分大小写，保留 `bboxs`、`guss_dialate_iter` 和 `ori_mask_dialate_iter` 的原有拼写。未声明的字段会被忽略。`model`、`num_inference_steps`、`negative_prompt` 等通用生成参数无法在这里覆盖实例配置。
+[GenerateRequest](../../../python/sglang/multimodal_gen/runtime/erase/protocol.py) 定义 5 个必填字段和 31 个可选字段。区分大小写，保留 `bboxs`、`guss_dialate_iter` 和 `ori_mask_dialate_iter` 的原有拼写。未声明的字段会被忽略。`model`、`num_inference_steps`、`negative_prompt` 等通用生成参数无法在这里覆盖实例配置。
 
 可选字段在请求模型中都允许 `null`，**省略字段才会使用声明的默认值**。显式传 `null` 可能让推理阶段的算术或比较失败。除下表明确说明的用法外，建议省略无需修改的字段。数值范围、场景、文件内容等业务条件大多在受理后才会检查。
 
@@ -118,6 +118,8 @@ JSON
 | 字段 | JSON 类型 | 默认值 | 实际行为 |
 | --- | --- | --- | --- |
 | `mask_union` | boolean | `false` | `true` 时先对所有帧的掩码做空间并集，每帧使用同一掩码，影响所有场景和双向片段 |
+| `stabilize_mask_union` | boolean | `false` | 合并当前推理窗口内所有有效帧的掩码，将并集应用于每个有效帧。适合位置固定但有漏标的目标。与 `stabilize_mask_shape` 同时开启时优先使用本项 |
+| `stabilize_mask_shape` | boolean | `false` | 每帧取自身与前后各 2 帧的掩码并集，减轻逐帧轮廓抖动。窗口边缘只使用本窗口内的有效帧 |
 | `dilate` | integer | `1` | 预处理膨胀开关。`0` 关闭，非零使用 7 次膨胀 |
 | `scale_area_ratio` | number | `2.5` | 裁剪框宽高的目标放大倍率，实际范围还受图像边缘、模型对齐和像素预算限制 |
 | `min_pixels` | integer | `409600` | 裁剪区域目标最小像素数，默认 `640 × 640`。原图较小时受图像尺寸限制 |
@@ -126,6 +128,10 @@ JSON
 | `enable_colorfix` | integer | `1` | `direct_out=0` 时，非零启用颜色校正 |
 | `guss_dialate_iter` | integer | `1` | `direct_out=0` 时的开关，非零给融合掩码膨胀次数加 4 |
 | `ori_mask_dialate_iter` | integer | `1` | `direct_out=0` 时的开关，非零给融合掩码膨胀次数加 20。两项同时开启时合计 24 次 |
+
+**掩码稳定只作用于当前推理窗口。** 服务在裁剪、膨胀和补帧后处理本次新增的有效帧，跳过相邻窗口的重叠帧和尾部补帧，保留已计算的裁剪框。Wan2.2 和 DMD 的窗口上限为 81 帧，LTX 为 121 帧。两个 `stabilize_mask_*` 开关传 `null` 等同于关闭。若另设 `mask_union=true`，服务会先合并全片掩码，再计算裁剪框。
+
+例如，首个窗口有 81 个有效帧，其中某个像素仅在第 10 帧标记为需要擦除。开启 `stabilize_mask_shape` 后，第 8–12 帧都会标记该像素。开启 `stabilize_mask_union` 后，全部 81 帧都会标记该像素。目标移动或只短暂出现时，整窗并集可能擦除过多背景。
 
 超过 `1920 × 1088` 像素的视频会按横竖方向进行高分辨率分块准备。这个触发阈值独立于请求中的 `max_pixels`。更改裁剪和融合参数会影响结果，请先在相同素材上对照。
 

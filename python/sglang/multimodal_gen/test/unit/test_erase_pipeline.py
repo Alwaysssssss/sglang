@@ -45,6 +45,13 @@ class TestErase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(req.max_pixels, 1920 * 1088)
         self.assertIsNone(req.overlap_frames)
         self.assertFalse(req.mask_union)
+        self.assertIs(req.stabilize_mask_union, False)
+        self.assertIs(req.stabilize_mask_shape, False)
+        nullable = GenerateRequest(
+            **BODY, stabilize_mask_union=None, stabilize_mask_shape=None
+        )
+        self.assertIsNone(nullable.stabilize_mask_union)
+        self.assertIsNone(nullable.stabilize_mask_shape)
         self.assertEqual(req.ref_overlap_frames, 9)
 
     def test_dmd_deployment(self):
@@ -86,6 +93,8 @@ class TestErase(unittest.IsolatedAsyncioTestCase):
             prompts=["scene"],
             ref_frame_idx=1,
             mask_union=True,
+            stabilize_mask_union=True,
+            stabilize_mask_shape=True,
             overlap_frames=2,
             dilate=0,
             seed=0,
@@ -98,7 +107,7 @@ class TestErase(unittest.IsolatedAsyncioTestCase):
             video = directory / "input.mov"
             video.write_bytes(b"video")
             return media.model_inputs(
-                GenerateRequest(**params), video, "mask", "bbox", ["scene"]
+                storage.call_args.args[1], video, "mask", "bbox", ["scene"]
             )
 
         def execute(op, inputs, **kwargs):
@@ -107,6 +116,8 @@ class TestErase(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn("callbackUrl", inputs)
             for key in (
                 "mask_union",
+                "stabilize_mask_union",
+                "stabilize_mask_shape",
                 "ref_frame_idx",
                 "overlap_frames",
                 "dilate",

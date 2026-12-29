@@ -13,6 +13,9 @@ import torch.multiprocessing as mp
 from sglang.multimodal_gen.runtime.erase.engine.context.progress_recorder import (
     EraseProgressRecorder,
 )
+from sglang.multimodal_gen.runtime.erase.engine.ops.mask_stabilize import (
+    stabilize_mask_,
+)
 from sglang.multimodal_gen.runtime.erase.engine.ops.type_transfer import (
     load_extern_value,
 )
@@ -59,6 +62,47 @@ def _check_ranks(rank, rendezvous):
 
 
 class TestEraseEngine(unittest.TestCase):
+    def test_batch_mask_stabilization(self):
+        # Different markers in the context and padding detect both leaks into
+        # the valid range and writes outside it.
+        for frames, overlap, length, dtype in (
+            (81, 9, 72, torch.bfloat16),
+            (121, 9, 14, torch.bfloat16),
+            (9, 0, 6, torch.float32),
+            (5, 2, 2, torch.float32),
+            (5, 2, 1, torch.float32),
+            (5, 2, 0, torch.float32),
+        ):
+            mask = torch.zeros(frames, 1, 3, 4, dtype=dtype)
+            mask[:overlap, :, 0, 0] = 1
+            mask[overlap + length :, :, 0, 1] = 1
+            valid = mask[overlap : overlap + length]
+            if length:
+                valid[0, :, 1, 0] = 1
+                valid[-1, :, 1, 1] = 1
+                valid[length // 2, :, 2, 2] = 1
+            for union, shape in (
+                (False, False),
+                (False, True),
+                (True, False),
+                (True, True),
+            ):
+                with self.subTest(
+                    frames=frames, length=length, union=union, shape=shape
+                ):
+                    actual = mask.clone()
+                    stabilize_mask_(
+                        actual, overlap=overlap, length=length, union=union, shape=shape
+                    )
+                    expected = mask.clone()
+                    for i in range(length):
+                        window = valid[max(0, i - 2) : i + 3]
+                        if union:
+                            expected[overlap + i] = valid.amax(dim=0)
+                        elif shape:
+                            expected[overlap + i] = window.amax(dim=0)
+                    torch.testing.assert_close(actual, expected, atol=0, rtol=0)
+
     @unittest.skipUnless(dist.is_gloo_available(), "Gloo required")
     def test_distributed_layout(self):
         with tempfile.TemporaryDirectory() as tmp:

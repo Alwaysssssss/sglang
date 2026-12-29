@@ -328,6 +328,8 @@ def execute(req, executor, args, pipe, progress_range=(0, 100)):
                 "force_crop_align": args.force_crop_align,
                 "scale_area_ratio": req.scale_area_ratio,
                 "dialate_iter": 7 if req.dilate else 0,
+                "stabilize_mask_union": bool(req.stabilize_mask_union),
+                "stabilize_mask_shape": bool(req.stabilize_mask_shape),
                 "use_dynamic_num_frames": args.model_version in DMD_MODELS,
             },
             infer_call_args={

@@ -40,4 +40,6 @@ class GenerateRequest(BaseModel):
     ref_frame_idx: int | None = 0
     ref_overlap_frames: int | None = 9
     mask_union: bool | None = False
+    stabilize_mask_union: bool | None = False
+    stabilize_mask_shape: bool | None = False
     overlap_frames: int | None = None

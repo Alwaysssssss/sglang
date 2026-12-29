@@ -278,6 +278,14 @@ components:
           type: [boolean, 'null']
           default: false
           description: true 时先对所有帧的掩码做空间并集，每帧使用同一掩码，影响所有场景和双向片段
+        stabilize_mask_union:
+          type: [boolean, 'null']
+          default: false
+          description: 在裁剪和膨胀后，当前推理窗口的有效帧共用掩码并集，跳过相邻窗口的重叠帧和尾部补帧。与 stabilize_mask_shape 同时开启时优先使用本项
+        stabilize_mask_shape:
+          type: [boolean, 'null']
+          default: false
+          description: 在裁剪和膨胀后，每帧取自身与前后各 2 帧的掩码并集，只使用当前推理窗口内的有效帧。stabilize_mask_union 开启时忽略本项
         dilate:
           type: [integer, 'null']
           default: 1

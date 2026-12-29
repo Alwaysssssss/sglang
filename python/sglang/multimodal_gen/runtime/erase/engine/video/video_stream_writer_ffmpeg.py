@@ -1,12 +1,28 @@
 # SPDX-License-Identifier: Apache-2.0
+import logging
 import os
 import subprocess
+from contextlib import suppress
 from pathlib import Path
 
 import ffmpeg
 
 from .video_info_ffmpeg import VideoInfoFfmpeg
 from .video_stream_writer import VideoStreamWriter
+
+logger = logging.getLogger(__name__)
+
+_LIBX264_PIX_FMTS = {
+    "yuv420p",
+    "yuvj420p",
+    "yuv422p",
+    "yuvj422p",
+    "yuv444p",
+    "yuvj444p",
+    "yuv420p10le",
+    "yuv422p10le",
+    "yuv444p10le",
+}
 
 
 # ffprobe -v quiet -select_streams v:0 -show_streams -print_format json test.mp4
@@ -26,22 +42,20 @@ class VideoStreamWriterFfmpeg(VideoStreamWriter):
         self.is_close = True
         self.process = None
         self.path = save_path
+        # Only writers we construct can be restarted and replayed from frame 0.
+        self._replay_buffer: list[bytes] | None = None
         if not enable:
             return
 
         if self.path is not None:
-            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            Path(self.path).parent.mkdir(parents=True, exist_ok=True)
 
         if writer is not None:
             self.process = writer
             self.is_close = False
             return
 
-        args = {}
-        for k, v in kwargs.items():
-            args[k] = v
-
-        profile = self.construct_profile(args, refer_file=refer_file)
+        profile = self.construct_profile(kwargs, refer_file=refer_file)
 
         for k, v in self.get_default_arg().items():
             if k not in profile:
@@ -74,13 +88,6 @@ class VideoStreamWriterFfmpeg(VideoStreamWriter):
         if setparams:
             addition_filter["setparams"] = setparams
 
-        addtion_cmd = {}
-        if "vcodec" in profile and profile["vcodec"] == "prores_ks":
-            assert "ffmpeg_profile_value" in profile, (
-                "need ffmpeg_profile_value if vcodec==prores_ks"
-            )
-            addtion_cmd["profile:v"] = profile["ffmpeg_profile_value"]
-
         cmd = ffmpeg.input(
             "pipe:",
             format=profile.get("format", "rawvideo"),
@@ -95,43 +102,78 @@ class VideoStreamWriterFfmpeg(VideoStreamWriter):
             else:
                 cmd = cmd.filter(filer, value)
 
-        if (
-            refer_file.endswith(".mxf")
-            and profile["width"] == 3840
-            and profile["height"] == 2160
-            and profile["is_high_bit"]
-        ):
-            self.process = cmd.output(
-                save_path,
-                vcodec=profile.get("vcodec", "libx264"),
-                x264opts="avcintra-class=300:avcintra-flavor=sony:colorprim={}:transfer={}".format(
-                    profile["color_primaries"], profile["color_transfer"]
-                ),
-                pix_fmt=profile.get("pix_fmt", "yuv422p10le"),
-                loglevel=loglevel,
-                r=profile.get("fps", 30),
-                **profile["cmd"],
-                **profile["field_order_kwargs"],
-                **{"avcintra-class": "300"},
-            ).overwrite_output()
-        else:
-            self.process = cmd.output(
-                save_path,
-                vcodec=profile.get("vcodec", "libx264"),
-                pix_fmt=profile.get("pix_fmt", "rgb24"),
-                loglevel=loglevel,
-                video_bitrate=profile.get("bit_rate", 10000000),
-                r=profile.get("fps", 30),
-                **addtion_cmd,
-                **profile["cmd"],
-                **profile["field_order_kwargs"],
-            ).overwrite_output()
+        self._profile = profile
+        self._input_cmd = cmd
+        self._loglevel = loglevel
+        self._replay_limit = int(profile.get("replay_buffer_frames", 3))
+        self._replay_buffer = []
+        self._start_process()
+        self.is_close = False
 
-        self.process = self.process.run_async(
-            pipe_stdin=True, cmd="/opt/conda/bin/ffmpeg"
+    def _start_process(self, *, fallback: bool = False):
+        profile = self._profile
+        options = dict(
+            vcodec=profile["vcodec"],
+            pix_fmt=profile["pix_fmt"],
+            loglevel=self._loglevel,
+            r=profile["fps"],
+            **profile["cmd"],
+            **profile["field_order_kwargs"],
+        )
+        intra = profile.get("is_intra", False)
+        if fallback:
+            options.update(vcodec="libx264", crf=profile.get("fallback_crf", 18))
+            if options["pix_fmt"] not in _LIBX264_PIX_FMTS:
+                options["pix_fmt"] = "yuv420p"
+            if intra:
+                options["g"] = 1
+        elif intra and profile["vcodec"] in ("libx264", "h264"):
+            # Preserve all-intra H.264 according to stream metadata, including
+            # sources outside the old 4K MXF special case.
+            options.update(vcodec="libx264", g=1, crf=profile.get("crf", 14))
+        else:
+            options["video_bitrate"] = profile["bit_rate"]
+            if profile["vcodec"] == "prores_ks":
+                options["profile:v"] = profile["ffmpeg_profile_value"]
+
+        output = self._input_cmd.output(self.path, **options).overwrite_output()
+        self.process = output.run_async(
+            pipe_stdin=True, cmd=profile.get("ffmpeg_bin", "/opt/conda/bin/ffmpeg")
         )
 
-        self.is_close = False
+    def _stop_failed_process(self):
+        with suppress(OSError, ValueError):
+            self.process.stdin.close()
+        if self.process.poll() is None:
+            self.process.kill()
+        self.process.wait(timeout=5)
+
+    def _restart_with_fallback(self, error: Exception, data: bytes):
+        # The pipe can accept frames before FFmpeg opens its encoder. Include
+        # the failed write and disable any further retries before replaying.
+        frames = self._replay_buffer
+        self._replay_buffer = None
+        frames.append(data)
+        logger.warning(
+            "FFmpeg startup failed (%s), replaying %d frames with libx264",
+            error,
+            len(frames),
+        )
+        self._stop_failed_process()
+        self._start_process(fallback=True)
+        for frame in frames:
+            self.process.stdin.write(frame)
+        if not self.write_async:
+            self.process.stdin.flush()
+        # A live process waits for more input. An early exit indicates that
+        # the new encoder also failed, even if the pipe accepted the replay.
+        try:
+            rc = self.process.wait(
+                timeout=self._profile.get("fallback_probe_timeout", 0.5)
+            )
+        except subprocess.TimeoutExpired:
+            return
+        raise BrokenPipeError(f"fallback FFmpeg exited during startup with code {rc}")
 
     def get_default_arg(self) -> dict:
         return {
@@ -208,11 +250,21 @@ class VideoStreamWriterFfmpeg(VideoStreamWriter):
                 stream for stream in probe["streams"] if stream["codec_type"] == "video"
             ]
 
+            stream = video_streams[0]
+            codec = stream["codec_name"].lower()
+            codec_profile = (stream.get("profile") or "").lower()
             if "vcodec" not in profile:
-                vcodec = video_streams[0]["codec_name"]
-                if vcodec.lower() == "prores":
-                    vcodec = "prores_ks"
-                profile["vcodec"] = vcodec
+                profile["vcodec"] = {"prores": "prores_ks", "h264": "libx264"}.get(
+                    codec, stream["codec_name"]
+                )
+            if "is_intra" not in profile:
+                profile["is_intra"] = "intra" in codec_profile or codec in (
+                    "prores",
+                    "dnxhd",
+                    "mjpeg",
+                    "mjpegb",
+                    "png",
+                )
 
             ffmpeg_profile_value_map = {
                 "unknown": "3",
@@ -226,11 +278,11 @@ class VideoStreamWriterFfmpeg(VideoStreamWriter):
 
             if "ffmpeg_profile_value" not in profile:
                 profile["ffmpeg_profile_value"] = ffmpeg_profile_value_map.get(
-                    video_streams[0].get("profile", "unknown").lower(), "3"
+                    codec_profile, "3"
                 )
 
             if "field_order" not in profile:
-                field_order = video_streams[0].get("field_order")
+                field_order = stream.get("field_order")
 
                 if field_order in ["top", "top_field_first", "tb", "tt", "tff"]:
                     profile["field_order"] = "top_field_first"
@@ -347,28 +399,43 @@ class VideoStreamWriterFfmpeg(VideoStreamWriter):
 
     def Write(self, data: bytes, return_info: bool = False) -> bool | tuple[bool, str]:
         if self.is_close:
-            if not return_info:
-                return False
-            else:
-                return False, "Write to a closed stream"
+            return (False, "Write to a closed stream") if return_info else False
 
         try:
+            if self._replay_buffer is not None and self.process.poll() is not None:
+                raise BrokenPipeError(
+                    f"FFmpeg exited with code {self.process.returncode}"
+                )
             self.process.stdin.write(data)
             if not self.write_async:
                 self.process.stdin.flush()
-            self.empty_stream = False
+            if self._replay_buffer is not None:
+                if len(self._replay_buffer) < self._replay_limit:
+                    self._replay_buffer.append(data)
+                else:
+                    self._replay_buffer = None
         except (OSError, ValueError) as ex:
-            print(f"error: ffmpeg write meet error, ex info: {ex}")
-            if not return_info:
-                return False
-            else:
-                return False, f"error: ffmpeg write meet error, ex info: {ex}"
-        if not return_info:
-            return True
-        else:
-            return True, ""
+            message = f"FFmpeg write failed: {ex}"
+            if self._replay_buffer is None:
+                return (False, message) if return_info else False
+            try:
+                self._restart_with_fallback(ex, data)
+            except (
+                OSError,
+                ValueError,
+                subprocess.SubprocessError,
+                ffmpeg.Error,
+            ) as retry:
+                message += f"; fallback failed: {retry}"
+                with suppress(OSError, subprocess.SubprocessError):
+                    self._stop_failed_process()
+                self.is_close = True
+                return (False, message) if return_info else False
+        self.empty_stream = False
+        return (True, "") if return_info else True
 
     def Close(self):
+        self._replay_buffer = None
         if not self.is_close:
             self.process.stdin.close()
 
