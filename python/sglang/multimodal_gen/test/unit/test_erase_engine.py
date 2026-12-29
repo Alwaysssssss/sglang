@@ -5,15 +5,27 @@ import tempfile
 import unittest
 from datetime import timedelta
 from pathlib import Path
+from unittest.mock import Mock
 
 import torch
 import torch.distributed as dist
 import torch.multiprocessing as mp
+from sglang.multimodal_gen.runtime.erase.engine.context.progress_recorder import (
+    EraseProgressRecorder,
+)
 from sglang.multimodal_gen.runtime.erase.engine.ops.type_transfer import (
     load_extern_value,
 )
 from sglang.multimodal_gen.runtime.erase.engine.parallel import EraseParallel
 from sglang.multimodal_gen.runtime.erase.engine.teacache.tea_cache import TeaCache
+from sglang.multimodal_gen.runtime.erase.engine.wan.dmd import (
+    WanDMD,
+    flow_sigmas,
+    pack_mask,
+)
+from sglang.multimodal_gen.runtime.erase.engine.wan.time_evaluate import (
+    EraseWan2_2TimeEvaluate,
+)
 
 
 def _check_ranks(rank, rendezvous):
@@ -62,6 +74,69 @@ class TestEraseEngine(unittest.TestCase):
             group.split(value)
         with self.assertRaises(ValueError):
             group._exchange(value, 2, 1)
+
+    def test_dmd_mask(self):
+        # nearest-exact selects the lower-right pixel of each 2x2 block.
+        mask = torch.arange(9 * 4 * 4).reshape(1, 9, 4, 4)
+        packed = pack_mask(mask, (1, 48, 3, 2, 2))
+        expected = mask[0, :, 1::2, 1::2].float()
+        self.assertEqual(tuple(packed.shape), (1, 4, 3, 2, 2))
+        for channel in range(4):
+            torch.testing.assert_close(
+                packed[0, channel], expected[[0, channel + 1, channel + 5]]
+            )
+        single = pack_mask(mask[:, :1], (1, 48, 1, 2, 2))
+        torch.testing.assert_close(single, packed[:, :, :1])
+        with self.assertRaises(ValueError):
+            pack_mask(mask[:, :8], (1, 48, 3, 2, 2))
+
+    def test_dmd_schedule(self):
+        torch.testing.assert_close(
+            flow_sigmas(), torch.tensor([1, 15 / 16, 5 / 6, 5 / 8, 0]), atol=0, rtol=0
+        )
+
+    def test_dmd_clip(self):
+        # Exercise all four Euler steps on CPU without constructing the 5B model.
+        pipe = WanDMD.__new__(WanDMD)
+        pipe.device = torch.device("cpu")
+        pipe.mean, pipe.std = 0, 1
+        pipe.timesteps = (flow_sigmas()[:-1] * 1000).bfloat16()
+        pipe.deltas = flow_sigmas().diff()
+        pipe.encode_prompt = Mock(return_value=torch.ones(1, 2, 4))
+        condition = torch.ones(1, 48, 2, 2, 2)
+        pipe.vae = Mock()
+        pipe.vae.encode.return_value.latent_dist.mode.return_value = condition
+        video = torch.zeros(3, 5, 32, 32)
+        pipe.vae.decode.return_value = (video.unsqueeze(0),)
+        pipe.transformer = Mock(return_value=(condition.bfloat16(),))
+
+        mask = torch.zeros(1, 5, 32, 32)
+        mask[:, 2] = 1
+        progress = EraseProgressRecorder(EraseWan2_2TimeEvaluate())
+        pixels = pipe("desk", video, mask, seed=24, progress=progress)
+        self.assertEqual(progress.time_evaluator.refer_time["transformer_blocks"][1], 4)
+        self.assertGreater(progress.batch_progress(), 0.5)
+        pipe.encode_prompt.assert_called_once_with("desk")
+        self.assertEqual(pipe.transformer.call_count, 4)
+        latent = torch.randn(
+            condition.shape,
+            generator=torch.Generator().manual_seed(24),
+            dtype=torch.bfloat16,
+        )
+        for i, call in enumerate(pipe.transformer.call_args_list):
+            hidden = call.kwargs["hidden_states"]
+            self.assertEqual(tuple(hidden.shape), (1, 100, 2, 2, 2))
+            torch.testing.assert_close(hidden[:, :48], latent)
+            torch.testing.assert_close(hidden[:, 48:96], condition.bfloat16())
+            self.assertTrue(hidden[:, 97, 1].eq(1).all())
+            self.assertEqual(call.kwargs["timestep"].item(), [1000, 936, 832, 624][i])
+            latent = (latent.float() + pipe.deltas[i]).bfloat16()
+        torch.testing.assert_close(pipe.vae.decode.call_args.args[0], latent.float())
+        self.assertEqual(tuple(pixels.shape), (5, 3, 32, 32))
+        self.assertEqual(pixels.dtype, torch.uint8)
+        self.assertTrue(pixels.eq(128).all())
+        with self.assertRaises(ValueError):
+            pipe("desk", video[:, :-1], mask[:, :-1], seed=24)
 
     def test_scene_lists(self):
         scenes = [[0, 35], [35, 60]]

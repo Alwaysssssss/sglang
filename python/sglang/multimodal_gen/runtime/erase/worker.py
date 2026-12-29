@@ -21,6 +21,7 @@ import torch
 import torch.distributed as dist
 from pycocotools import mask as mask_util
 
+from . import DMD_MODELS
 from .engine.common import InferenceArgs
 from .engine.context.task import EraseTask
 from .engine.memory import offload_tools
@@ -69,10 +70,12 @@ def model_options():
     _, _, args.model_version, args.weight_fold, steps, seed = sys.argv
     args.num_inference_steps = int(steps)
     args.seed = int(seed)
+    if args.model_version in DMD_MODELS and (args.use_cfg or args.only_vae):
+        raise ValueError("DMD requires conditional generation without CFG")
     return args
 
 
-def build_executor(args):
+def init_distributed(args):
     # Each child sees exactly one CUDA device. NCCL exchanges model tensors
     # and the CPU group carries clip descriptions and decoded frames.
     InferenceArgs.default_device = torch.device("cuda:0")
@@ -80,6 +83,17 @@ def build_executor(args):
     dist.init_process_group(backend="nccl")
     parallel.initialize(args.use_cfg)
     InferenceArgs.cpu_dist_group = dist.new_group(backend="gloo")
+
+
+def build_executor(args):
+    init_distributed(args)
+    if args.model_version in DMD_MODELS:
+        from .engine.wan.dmd import WanDMD
+        from .engine.wan.dmd_processor import build_dmd_executor
+
+        return build_dmd_executor(
+            args, WanDMD(args.weight_fold, "/dmd/generator.safetensors")
+        )
     if args.model_version == "wan2.2":
         from .engine.wan.assembler import EraseWan2_2Assembler
 
@@ -280,7 +294,7 @@ def execute(req, executor, args, pipe, progress_range=(0, 100)):
         write_rank=dist.get_world_size() - 1,
     )
     negative = args.negative_prompts
-    if req.guidance_scale <= 1.0:
+    if args.model_version in DMD_MODELS or req.guidance_scale <= 1.0:
         negative = None
     elif negative is None:
         negative = NEGATIVE_PROMPT
@@ -314,6 +328,7 @@ def execute(req, executor, args, pipe, progress_range=(0, 100)):
                 "force_crop_align": args.force_crop_align,
                 "scale_area_ratio": req.scale_area_ratio,
                 "dialate_iter": 7 if req.dilate else 0,
+                "use_dynamic_num_frames": args.model_version in DMD_MODELS,
             },
             infer_call_args={
                 "strength": req.strength,

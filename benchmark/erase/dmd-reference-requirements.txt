@@ -1,0 +1,5 @@
+# Additional packages for the external Zuma example, never installed in the image.
+cattrs==26.2.1
+decord2==2.0.0
+peft==0.18.0
+tensorboardX==2.6.5

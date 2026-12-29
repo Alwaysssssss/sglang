@@ -13,9 +13,13 @@ PROBE = """
 import importlib.util, json, sys, platform
 from importlib.metadata import version
 names = ("xfuser", "xdit", "xDiT", "yunchang", "ray", "run_parallel_ray_95_erase_v3",
-         "infer_base", "utils_inference", "modules", "third_party")
-if sys.argv[1] == "model":
+         "infer_base", "utils_inference", "modules", "third_party", "zuma")
+if sys.argv[1] in ("model", "dmd"):
     assert importlib.util.find_spec("erase.engine") is not None
+if sys.argv[1] == "dmd":
+    from erase.engine.wan.dmd import WanDMD
+    assert version("diffusers") == "0.35.2"
+    assert version("transformers") == "4.57.3"
 print(json.dumps(dict(python=platform.python_version(), torch=version("torch"),
                       found={name: importlib.util.find_spec(name) is not None for name in names})))
 """
@@ -37,8 +41,12 @@ def main():
     for role, python in (
         ("controller", "/sglang/controller/bin/python3"),
         ("model", "/opt/conda/bin/python"),
+        ("dmd", "/sglang/controller/bin/python3"),
     ):
-        env = ("-e", f"PYTHONPATH=/sglang/{RUNTIME}") if role == "model" else ()
+        rank_path = f"/sglang/{RUNTIME}"
+        if role == "dmd":
+            rank_path += ":/sglang/dmd_deps"
+        env = () if role == "controller" else ("-e", f"PYTHONPATH={rank_path}")
         status = json.loads(
             docker(
                 *run, *env, "--entrypoint", python, image_id, "-sP", "-c", PROBE, role
@@ -73,11 +81,17 @@ def main():
             network = container["HostConfig"]["NetworkMode"]
             if not container["State"]["Running"] or container["Image"] != image_id:
                 raise RuntimeError(f"{name} is not running the checked image")
-            if network != "none" or mounts != {
+            expected = {
                 "/data": "ro",
                 "/weights": "ro",
                 "/results": "rw",
-            }:
+            }
+            if any(
+                item in ("MODEL_VERSION=dmd", "MODEL_VERSION=dmd-try4")
+                for item in container["Config"]["Env"]
+            ):
+                expected["/dmd"] = "ro"
+            if network != "none" or mounts != expected:
                 raise RuntimeError(
                     f"Unexpected replay environment for {name}: {mounts}, {network}"
                 )

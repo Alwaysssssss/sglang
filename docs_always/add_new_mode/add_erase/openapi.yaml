@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: SGLang 视频擦除 API
   version: V3
-  description: 适用于 VideoErasePipeline 在线实例。模型由实例选择。示例中的对象键、存储配置及回调地址需要替换。
+  description: 适用于 VideoErasePipeline 在线实例。模型由实例选择。DMD 固定 4 步、CFG 为 1，兼容接收 strength、CFG 和 TeaCache 字段，这些值不影响 DMD 采样。示例中的对象键、存储配置及回调地址需要替换。
 servers:
   - url: http://127.0.0.1:7785
     description: 默认服务地址，请按实例修改
@@ -261,7 +261,7 @@ components:
         seed:
           type: [integer, 'null']
           default: -1
-          description: 兼容字段，回放记录为 request_seed。当前推理使用服务启动时的 SEED，默认 42
+          description: 兼容字段，回放记录为 request_seed。当前推理使用服务启动时的 SEED，DMD 默认 24，其他模型默认 42
         videoName:
           type: [string, 'null']
           default: ''
@@ -313,7 +313,7 @@ components:
         overlap_frames:
           type: [integer, 'null']
           default: null
-          description: 相邻推理窗口的重叠帧数。null 使用模型默认值 9，0 关闭窗口重叠。Wan2.2 允许 0–80，LTX 允许 0–120
+          description: 相邻推理窗口的重叠帧数。null 使用模型默认值 9，0 关闭窗口重叠。Wan2.2 和 DMD 允许 0–80，LTX 允许 0–120
         ref_frame_idx:
           type: [integer, 'null']
           default: 0

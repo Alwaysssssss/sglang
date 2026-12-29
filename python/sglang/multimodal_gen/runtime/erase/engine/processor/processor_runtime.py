@@ -18,6 +18,7 @@ class EraseProcessorShareRuntime(ProcessorShareRuntimeBase):
         use_dynamic_offload: bool,
         vae_max_parallelism: int = 0,
         cmd_args: argparse.Namespace | None = None,
+        pipeline=None,
     ):
         super().__init__(
             device=device,
@@ -28,4 +29,5 @@ class EraseProcessorShareRuntime(ProcessorShareRuntimeBase):
             use_dynamic_offload=use_dynamic_offload,
             vae_max_parallelism=vae_max_parallelism,
             cmd_args=cmd_args,
+            pipeline=pipeline,
         )

@@ -2,7 +2,6 @@
 from typing import Any
 
 from ..manager.assembler import EraseModelAssemblerBase
-from .manager import EraseWan2_2Manager
 from .time_evaluate import EraseWan2_2TimeEvaluate
 
 
@@ -34,7 +33,9 @@ class EraseWan2_2Assembler(EraseModelAssemblerBase):
     def ModelName(self) -> str:
         return "earse_wan2.2_v1.0"
 
-    def InitModelManager(self, *args, **kwargs) -> EraseWan2_2Manager:
+    def InitModelManager(self, *args, **kwargs):
+        from .manager import EraseWan2_2Manager
+
         return EraseWan2_2Manager(*args, **kwargs)
 
     def NewTimeEvaluate(self, *args, **kwargs) -> EraseWan2_2TimeEvaluate:

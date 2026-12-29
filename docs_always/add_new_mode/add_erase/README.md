@@ -1,18 +1,18 @@
 # 在 SGLang Diffusion 中运行视频擦除
 
-`VideoErasePipeline` 支持 Wan2.2 和 LTX-Video-0.9.5。调用方继续使用 V3 的 `POST /generate`。服务按实例选择模型，两个模型可以分别部署在不同端口。
+`VideoErasePipeline` 支持 Wan2.2、LTX-Video-0.9.5 和 [Wan DMD 四步蒸馏模型](DMD.md)。调用方继续使用 V3 的 `POST /generate`。服务按实例选择模型，各实例可以分别部署在不同端口。
 
 业务接入请阅读 [视频擦除 API 文档](API.md)，其中包含 34 个请求字段、视频和掩码格式、对象存储、回调接收示例及错误处理。也可导入 [OpenAPI 3.1 接口定义](openapi.yaml)。
 
 模型、推理代码、掩码处理、分块、双向合成和 TeaCache 系数随 SGLang 镜像交付。构建和运行都无需原工程源码。镜像构建时卸载基础环境里的 Ray、xfuser 和 yunchang。两个 Python 环境均不依赖 xDiT。
 
-本次[验收记录](RESULTS.md)列出了 16 个请求的逐条耗时、精度校验、冷启动和主存峰值。
+[Wan2.2 与 LTX 验收记录](RESULTS.md)列出了 16 个请求的逐条耗时、精度校验、冷启动和主存峰值。[DMD 部署与验收](DMD.md)介绍了两套生成器权重、原始算法复现、全片回放和逐帧 SSIM 校验。
 
 以下命令在含有 `deploy_erase_sglang.md` 的工作区根目录执行。脚本也支持从其他目录调用，默认用 SGLang 仓库的父目录作为工作区。
 
 ## 构建与启动
 
-需要 Linux x86_64、uv、支持 BuildKit 命名上下文的 Docker、NVIDIA Container Toolkit 和支持控制端 CUDA 13 的驱动。本地已有基础镜像 `hub.imgo.tv/argon/video_inpainting:0.2.7-slim` 时，Docker 构建阶段可以断网。首次准备控制端和对象存储依赖需要 uv 缓存或可用的软件源。
+需要 Linux x86_64、uv、支持 BuildKit 命名上下文的 Docker、NVIDIA Container Toolkit 和支持控制端 CUDA 13 的驱动。本地已有基础镜像 `hub.imgo.tv/argon/video_inpainting:0.2.7-slim` 时，Docker 构建阶段可以断网。首次准备控制端、DMD 和对象存储依赖需要 uv 缓存或可用的软件源。
 
 构建需要两个可在基础镜像内直接运行的 Linux x86_64 工具 `ffmpeg` 和 `ffprobe`，版本为 7.1。构建脚本从 `ERASE_FFMPEG_DIR` 复制这两个文件，默认位置为 `${XDG_CACHE_HOME:-$HOME/.cache}/sglang/ffmpeg-7.1`，本机已就绪。验收所用工具的 SHA-256 如下。
 
@@ -42,18 +42,20 @@ curl -fsS http://127.0.0.1:7786/healthz
 | --- | --- | --- | --- |
 | `wan2.2` | `wan2.2` | 0、3 | `code_online/checkpoint-step00105000` |
 | `ltx` | `ltx0.9.5` | 6、7 | `LTX-Video-0.9.5` |
+| `dmd` | `dmd` | 0 | Wan2.2 基础组件和 `code_online/dmd/database_onlygen_step600` |
+| `dmd-try4` | `dmd-try4` | 3 | Wan2.2 基础组件和 `code_online/dmd/try4_step600` |
 
-运行时只读挂载所选的权重目录到 `/weights`，可写结果目录为 `/results`。Wan2.2 默认路径中的 `code_online` 只用于定位权重，指定 `WEIGHTS` 可以把两套权重放在任意位置。离线回放额外只读挂载归档数据到 `/data`。在线服务按需只读挂载配置到 `/etc/sglang/erase`，例如 `ERASE_CONFIG_DIR=/srv/erase/config bash sglang/benchmark/erase/run.sh serve wan2.2`。默认绑定 `127.0.0.1`，请在可信网络内提供访问并为控制接口配置鉴权。
+运行时只读挂载所选的权重目录到 `/weights`，可写结果目录为 `/results`。Wan2.2 默认路径中的 `code_online` 只用于定位权重，用 `WEIGHTS` 可指定其他目录。DMD 还会只读挂载所选生成器目录到 `/dmd`，可用 `DMD_ROOT` 覆盖默认的 `code_online/dmd` 根目录。离线回放额外只读挂载归档数据到 `/data`。在线服务按需只读挂载配置到 `/etc/sglang/erase`，例如 `ERASE_CONFIG_DIR=/srv/erase/config bash sglang/benchmark/erase/run.sh serve wan2.2`。默认绑定 `127.0.0.1`，请在可信网络内提供访问并为控制接口配置鉴权。
 
 | 环境变量 | 用途 |
 | --- | --- |
 | `ERASE_WORKSPACE`、`WEIGHTS` | 覆盖工作区、权重目录，使用宿主机绝对路径 |
 | `ERASE_CONFIG_DIR` | 只在 `serve` 模式使用。可按需提供 `mos.json`、`cos.json` 和 `openai.json`，保留 V3 的 JSON 结构 |
-| `QUANT_ATTN_PROCESSOR` | 默认启用 SageAttention FP8 自注意力。设为 `false` 使用 FlashAttention，数值和计时可能变化 |
+| `QUANT_ATTN_PROCESSOR` | Wan2.2 和 LTX 默认启用 SageAttention FP8 自注意力。设为 `false` 使用 FlashAttention，数值和计时可能变化 |
 | `IMAGE`、`NAME`、`GPU` | 覆盖镜像标签、容器名、物理卡号列表。每个容器独占选中的卡 |
 | `BIND`、`PORT` | 默认 `127.0.0.1` 和 `7785`，容器端口始终为 `7785` |
-| `SEED`、`NUM_INFERENCE_STEPS` | 服务级随机种子和采样步数，默认 `42` 和 `50` |
-| `PIN_MEMORY` | 默认 `true`，将静态权重保存在锁页主存。主机内存有限时可设为 `false`，权重换出开销会增加 |
+| `SEED`、`NUM_INFERENCE_STEPS` | 服务级随机种子和采样步数。Wan2.2 和 LTX 默认 `42` 和 `50`。DMD 种子默认 `24`，固定 `4` 步 |
+| `PIN_MEMORY` | Wan2.2 和 LTX 默认 `true`，将静态权重保存在锁页主存。主机内存有限时可设为 `false`，权重换出开销会增加 |
 | `ENVIRONMENT` | `dev` 使用 V3 测试回调地址，其他值沿用生产地址。显式 `callbackUrl` 优先 |
 | `CASES`、`OUT`、`REPLAY_TIMEOUT` | 回放编号、结果目录和回放客户端单条等待上限，默认全部、`output/sglang_<模型>` 和 7200 秒 |
 
@@ -136,8 +138,8 @@ docker run --rm --network none --entrypoint /sglang/controller/bin/python3 \
 
 [服务入口](../../../benchmark/erase/serve.py) 通过 `launch_server` 显式选择 [VideoErasePipeline](../../../python/sglang/multimodal_gen/runtime/pipelines/video_erase_pipeline.py)，不改变通用 Wan、LTX 或 FaceSwap 模型的匹配。SGLang 控制端运行 Python 3.12、PyTorch 2.14.1 和 CUDA 13.0，负责 HTTP 接入、任务互斥、进度、取消和流水线调度。调度器配置 `num_gpus=1`，每个实例管理一个模型组。
 
-[流水线](../../../python/sglang/multimodal_gen/runtime/pipelines_core/stages/model_specific_stages/erase.py) 分成准备、推理和混流三步。每张选中 GPU 驻留一个[模型进程](../../../python/sglang/multimodal_gen/runtime/erase/worker.py)，使用基础镜像中的 Python 3.11、PyTorch 2.5.1 和 CUDA 12.4，保留已验证的 BF16、W8A8 文本编码与 FP8 注意力计算。控制端通过本机管道传递任务、进度和错误。工作进程只从镜像内的 `sglang/multimodal_gen/runtime` 导入擦除包。脚本根据 `GPU` 列表设置 `ERASE_WORLD_SIZE`。
+[流水线](../../../python/sglang/multimodal_gen/runtime/pipelines_core/stages/model_specific_stages/erase.py) 分成准备、推理和混流三步。每张选中 GPU 驻留一个[模型进程](../../../python/sglang/multimodal_gen/runtime/erase/worker.py)。DMD 在单卡上使用控制端的 Python 3.12 和独立依赖目录。Wan2.2 和 LTX 使用基础镜像中的 Python 3.11、PyTorch 2.5.1 和 CUDA 12.4，保留已验证的 BF16、W8A8 文本编码与 FP8 注意力计算。控制端通过本机管道传递任务、进度和错误。工作进程只从镜像内的 `sglang/multimodal_gen/runtime` 导入擦除包。脚本根据 `GPU` 列表设置 `ERASE_WORLD_SIZE`。
 
-[并行实现](../../../python/sglang/multimodal_gen/runtime/erase/engine/parallel.py) 直接使用 `torch.distributed`。默认双卡序列并行，按视频 token 维切分潜变量、条件和位置编码，文本在各卡保留完整副本。自注意力用 NCCL `all_to_all_single` 交换序列和注意力头分片，使每卡计算一部分头的完整序列，再反向交换。去噪结束后用 `all_gather` 恢复整段潜变量。默认动态 CFG 分支在每卡本地执行。Gloo 用于 CPU 数据和双向片段控制消息。
+[并行实现](../../../python/sglang/multimodal_gen/runtime/erase/engine/parallel.py) 直接使用 `torch.distributed`。Wan2.2 和 LTX 默认使用双卡序列并行，按视频 token 维切分潜变量、条件和位置编码，文本在各卡保留完整副本。自注意力用 NCCL `all_to_all_single` 交换序列和注意力头分片，使每卡计算一部分头的完整序列，再反向交换。去噪结束后用 `all_gather` 恢复整段潜变量。默认动态 CFG 分支在每卡本地执行。Gloo 用于 CPU 数据和双向片段控制消息。
 
 第一个进程直接根据 COCO 游程编码计算每帧外接框，按需生成高分辨率分块信息，各卡共用。双向推理在本地完成切片、倒放、裁去上下文和拼接。每个窗口保留原采样顺序、重叠策略和校准系数。模型常驻，锁页主存减少权重往返 GPU 时的开销，常驻对象从周期性垃圾回收扫描中移出。总耗时对照包含这些改动，未单独测量每项优化的贡献。

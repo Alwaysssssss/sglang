@@ -15,8 +15,11 @@ for tool in ffmpeg ffprobe; do
 done
 deps=$(mktemp -d)
 trap 'rm -rf -- "$deps"' EXIT
-uv --no-config pip install --python "$controller/bin/python3" --target "$deps" \
+uv --no-config pip install --python "$controller/bin/python3" --target "$deps/storage" \
     --no-deps --only-binary :all: -r benchmark/erase/storage-requirements.txt
+uv --no-config pip install --python "$controller/bin/python3" --target "$deps/dmd" \
+    --no-deps --only-binary :all: -r benchmark/erase/dmd-requirements.txt
 docker build --network none --build-context "controller=$controller" \
-    --build-context "ffmpeg=$ffmpeg" --build-context "storage=$deps" -f benchmark/erase/Dockerfile \
+    --build-context "ffmpeg=$ffmpeg" --build-context "storage=$deps/storage" \
+    --build-context "dmd=$deps/dmd" -f benchmark/erase/Dockerfile \
     -t "${IMAGE:-hub.imgo.tv/argon/video_inpainting:0.2.7-slim-sglang}" .

@@ -4,10 +4,13 @@
 import os
 import signal
 import subprocess
+import sys
 import time
 from multiprocessing import Pipe
 from multiprocessing.connection import wait
 from pathlib import Path
+
+from . import DMD_MODELS
 
 
 class EraseInputError(ValueError):
@@ -35,11 +38,18 @@ class EraseGroup:
         )
         if len(set(devices)) != cfg.world_size or len(devices) != cfg.world_size:
             raise ValueError("Expected one distinct visible device for each erase rank")
+        python = cfg.model_python
+        module_path = str(Path(__file__).resolve().parents[1])
+        if cfg.model_version in DMD_MODELS:
+            # Reuse the controller's PyTorch without importing its Transformers
+            # version in the rank or downgrading the server's dependencies.
+            python = sys.executable
+            module_path += os.pathsep + "/sglang/dmd_deps"
         try:
             for rank, device in enumerate(devices):
                 env = dict(
                     os.environ,
-                    PYTHONPATH=str(Path(__file__).resolve().parents[1]),
+                    PYTHONPATH=module_path,
                     ERASE_CONFIG_DIR=cfg.config_dir,
                     CUDA_VISIBLE_DEVICES=device,
                     RANK=str(rank),
@@ -48,10 +58,12 @@ class EraseGroup:
                     MASTER_ADDR="127.0.0.1",
                     MASTER_PORT=str(cfg.master_port),
                 )
+                if cfg.model_version in DMD_MODELS:
+                    env.setdefault("PYTORCH_ALLOC_CONF", "backend:cudaMallocAsync")
                 parent, child = Pipe()
                 with child:
                     command = [
-                        cfg.model_python,
+                        python,
                         "-u",
                         "-sP",
                         "-m",

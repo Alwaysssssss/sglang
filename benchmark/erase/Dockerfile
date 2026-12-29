@@ -17,6 +17,9 @@ RUN /opt/conda/bin/python -m pip uninstall -y ray xfuser yunchang \
 COPY --from=ffmpeg /ffmpeg /ffprobe /opt/ffmpeg-7.1/
 RUN /opt/ffmpeg-7.1/ffmpeg -version | grep -F "ffmpeg version 7.1" \
     && /opt/ffmpeg-7.1/ffprobe -version | grep -F "ffprobe version 7.1"
+COPY --from=dmd / /sglang/dmd_deps/
+RUN PYTHONPATH=/sglang/dmd_deps /sglang/controller/bin/python3 -sP -c \
+    'import pandas; from transformers import AutoTokenizer, UMT5EncoderModel; from diffusers import AutoencoderKLWan, WanTransformer3DModel'
 COPY python/ /sglang/python/
 RUN /opt/conda/bin/python -m compileall -q /sglang/python/sglang/multimodal_gen/runtime/erase
 # Cache the controller imports used by both the HTTP and scheduler processes.

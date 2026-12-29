@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Video erasure deployment settings. Model ranks use the V3 CUDA environment."""
+"""Video erasure deployment settings. Model ranks run in isolated interpreters."""
 
 from dataclasses import dataclass
 
 from sglang.multimodal_gen.configs.pipeline_configs.base import PipelineConfig
 from sglang.multimodal_gen.configs.task_type import ModelTaskType
+from sglang.multimodal_gen.runtime.erase import DMD_MODELS
 
 
 @dataclass
@@ -30,8 +31,11 @@ class ErasePipelineConfig(PipelineConfig):
     def validate_server_args(self, server_args) -> None:
         if server_args.num_gpus != 1 or server_args.batching_max_size != 1:
             raise ValueError("Erase uses one scheduler per model group, batch size 1")
-        if self.model_version not in ("wan2.2", "ltx0.9.5"):
-            raise ValueError("Expected wan2.2 or ltx0.9.5")
+        if self.model_version in DMD_MODELS:
+            if self.world_size != 1 or self.steps != 4:
+                raise ValueError("Wan DMD requires one GPU and four steps")
+        elif self.model_version not in ("wan2.2", "ltx0.9.5"):
+            raise ValueError(f"Unknown erase model: {self.model_version}")
         if self.world_size < 1 or self.steps < 1:
             raise ValueError("Erase world_size and steps must be positive")
         if server_args.warmup_mode != "off" or not server_args.output_path:

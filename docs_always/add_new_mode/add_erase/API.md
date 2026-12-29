@@ -1,6 +1,6 @@
 # SGLang 视频擦除 API（V3）
 
-本文面向接入 `VideoErasePipeline` 的业务服务。Wan2.2 和 LTX-Video-0.9.5 使用同一套 HTTP 接口，模型由服务实例决定。调用方提交三个对象存储键，服务异步生成视频，再把结果对象键发到调用方的回调地址。
+本文面向接入 `VideoErasePipeline` 的业务服务。Wan2.2、LTX-Video-0.9.5 和 [Wan DMD](DMD.md) 使用同一套 HTTP 接口，模型由服务实例决定。调用方提交三个对象存储键，服务异步生成视频，再把结果对象键发到调用方的回调地址。
 
 [部署与启动](README.md) · [OpenAPI 3.1 文件](openapi.yaml) · [验收记录](RESULTS.md)
 
@@ -106,7 +106,7 @@ JSON
 | `minioConfig` | object | `null` | 非 `null` 时直接使用请求内的连接参数，字段见[存储配置](#存储与场景描述配置) |
 | `downloadTimeout` | number | `100` | 每个对象每次下载的超时秒数。`0` 或 `null` 回退到 100 秒 |
 | `timeout` | integer | `0` | 任务处理预算，单位秒。`0` 或 `null` 不设总预算。建议正整数或 `0` |
-| `seed` | integer | `-1` | 兼容字段，回放记录为 `request_seed`。当前推理使用服务启动时的 `SEED`，默认 `42` |
+| `seed` | integer | `-1` | 兼容字段，回放记录为 `request_seed`。当前推理使用服务启动时的 `SEED`，DMD 默认 `24`，其他模型默认 `42` |
 | `videoName` | string | `""` | 服务用临时输入文件名覆盖 |
 | `videoObjectKey` | string | `""` | 服务用 `videoUrl` 覆盖 |
 | `final_video_save_path` | string | `""` | 服务生成内部临时路径。客户端不能用它指定输出对象键或服务端文件路径 |
@@ -133,13 +133,15 @@ JSON
 
 | 字段 | JSON 类型 | 默认值 | 实际行为 |
 | --- | --- | --- | --- |
-| `overlap_frames` | integer | `null` | 相邻推理窗口的重叠帧数。`null` 使用模型默认值 9，`0` 关闭窗口重叠。Wan2.2 允许 0–80，LTX 允许 0–120 |
+| `overlap_frames` | integer | `null` | 相邻推理窗口的重叠帧数。`null` 使用模型默认值 9，`0` 关闭窗口重叠。Wan2.2 和 DMD 允许 0–80，LTX 允许 0–120 |
 | `ref_frame_idx` | integer | `0` | `0` 走常规顺序推理。对 N 帧视频，`1 ≤ ref_frame_idx < N` 启用参考帧模式，输入原视频的零基帧号 |
 | `ref_overlap_frames` | integer | `9` | 双向片段交接时复用的上下文帧数，最多取较长片段的长度。请传正整数，`0` 或 `null` 回退到 9 |
 
 以 `N=121`、`ref_frame_idx=50` 为例，左段为 `[0, 50)`，右段为 `[50, 121)`。服务先正向处理更长的右段，再用其靠近边界的已生成帧作为上下文，倒序处理左段。拼接前移除额外上下文并恢复时间顺序。两段等长时先处理左段。参考帧恰为最后一帧时，整段倒序处理后再复原。`scenes`、掩码和提示词始终按原视频顺序提交。
 
 ### 去噪、引导与缓存
+
+下表说明 Wan2.2 和 LTX 的采样行为。**DMD 实例原样接收下列字段**，按蒸馏配方固定运行 4 步，使用完整去噪区间和单次正向条件预测（CFG 为 1）。`strength`、引导和 TeaCache 参数不改变 DMD 计算。
 
 | 字段 | JSON 类型 | 默认值 | 实际行为 |
 | --- | --- | --- | --- |
@@ -151,7 +153,7 @@ JSON
 | `teacache_threshold` | number | `0.04` | TeaCache 残差复用阈值。`≤ 0.00001` 时关闭缓存复用，可显式传 `0.0` |
 | `max_teacache_consecutive_skip` | integer | `2` | 连续复用缓存的最大步数，`0` 表示每步都执行计算 |
 
-采样步数由启动参数 `NUM_INFERENCE_STEPS` 设置，默认 50。修改引导、缓存或采样配置可能改变输出和速度。
+Wan2.2 和 LTX 的采样步数由启动参数 `NUM_INFERENCE_STEPS` 设置，默认 50。修改引导、缓存或采样配置可能改变输出和速度。
 
 ## 输入文件
 
@@ -467,7 +469,7 @@ curl -fsS "$base/$action"
 
 在含 `sglang/` 和 `data_online/` 的工作区根目录，可使用以下两种验证方式。
 
-- **接口联调**。在 GPU 6、7 空闲且镜像与权重已就绪时运行 `GPU=6,7 bash sglang/benchmark/erase/run.sh smoke ltx`。[smoke.py](../../../benchmark/erase/smoke.py) 在断网容器内模拟对象存储和回调，用 LTX 跑 3 步，验证 422、并发拒绝、双向推理、上传、回调、帧数、音频和模型启停。
+- **接口联调**。DMD 使用单卡执行 `GPU=6 bash sglang/benchmark/erase/run.sh smoke dmd`。在 GPU 6、7 空闲且镜像与权重已就绪时运行 `GPU=6,7 bash sglang/benchmark/erase/run.sh smoke ltx`。[smoke.py](../../../benchmark/erase/smoke.py) 在断网容器内模拟对象存储和回调，用 LTX 跑 3 步，验证 422、并发拒绝、双向推理、上传、回调、帧数、音频和模型启停。
 - **断网回放**。按 [回放说明](README.md#断网回放与比对) 执行 `replay`。服务按 `taskId`、`videoUrl`、`masks`、`bboxs` 匹配归档，不访问线上存储或回调地址。结果写入样本目录中的 `result.<扩展名>` 和 `run.json`，回放无法验证真实网络交付。
 
 ### 实现索引

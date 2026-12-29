@@ -47,6 +47,20 @@ class TestErase(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(req.mask_union)
         self.assertEqual(req.ref_overlap_frames, 9)
 
+    def test_dmd_deployment(self):
+        server = SimpleNamespace(
+            num_gpus=1, batching_max_size=1, warmup_mode="off", output_path="/results"
+        )
+        for name in ("dmd", "dmd-try4"):
+            cfg = ErasePipelineConfig(model_version=name, world_size=1, steps=4)
+            cfg.validate_server_args(server)
+            cfg.world_size = 2
+            with self.assertRaises(ValueError):
+                cfg.validate_server_args(server)
+            cfg.world_size, cfg.steps = 1, 50
+            with self.assertRaises(ValueError):
+                cfg.validate_server_args(server)
+
     def test_archive_lookup_and_scene_order(self):
         with tempfile.TemporaryDirectory() as tmp:
             cfg = ErasePipelineConfig(archive_root=tmp)

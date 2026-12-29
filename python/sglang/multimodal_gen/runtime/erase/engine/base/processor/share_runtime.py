@@ -19,6 +19,7 @@ class ProcessorShareRuntimeBase(ABC):
         use_dynamic_offload: bool,
         vae_max_parallelism: int = 0,
         cmd_args: argparse.Namespace | None = None,
+        pipeline=None,
     ):
         super().__init__()
         self.cmd_args = cmd_args
@@ -27,8 +28,11 @@ class ProcessorShareRuntimeBase(ABC):
 
         self.model_assembler = model_assember
         self.model_manager = None
-        self.pipeline = None
-        self.time_evaluate = None
+        self.pipeline = pipeline
+        self.time_evaluate = self.model_assembler.NewTimeEvaluate()
+        if pipeline is not None:
+            # A self-contained model owns its weights and placement.
+            return
 
         self.__init_runtime__(
             weights=weights,
@@ -40,7 +44,6 @@ class ProcessorShareRuntimeBase(ABC):
     def __init_runtime__(
         self, weights: str, use_pin_memory: bool, use_dynamic_offload: bool
     ):
-        self.time_evaluate = self.model_assembler.NewTimeEvaluate()
         self.model_manager = self.model_assembler.InitModelManager(
             weight_dtype=self.dtype,
             device=self.device,

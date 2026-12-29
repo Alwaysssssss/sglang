@@ -8,19 +8,22 @@ from pathlib import Path
 def server_args():
     from sglang.multimodal_gen.configs.pipeline_configs.erase import ErasePipelineConfig
     from sglang.multimodal_gen.registry import get_pipeline_class
+    from sglang.multimodal_gen.runtime.erase import DMD_MODELS
     from sglang.multimodal_gen.runtime.server_args import ServerArgs
 
     # Resolve the explicit pipeline before serving the first /generate request.
     pipeline_name = "VideoErasePipeline"
     if get_pipeline_class(pipeline_name) is None:
         raise RuntimeError(f"Pipeline not registered: {pipeline_name}")
+    version = os.getenv("MODEL_VERSION", "wan2.2")
+    dmd = version in DMD_MODELS
     cfg = ErasePipelineConfig(
         config_dir=os.getenv("ERASE_CONFIG_DIR", "/etc/sglang/erase"),
-        model_version=os.getenv("MODEL_VERSION", "wan2.2"),
-        world_size=int(os.getenv("ERASE_WORLD_SIZE", "2")),
+        model_version=version,
+        world_size=int(os.getenv("ERASE_WORLD_SIZE", "1" if dmd else "2")),
         master_port=int(os.getenv("MASTER_PORT", "22500")),
-        steps=int(os.getenv("NUM_INFERENCE_STEPS", "50")),
-        service_seed=int(os.getenv("SEED", "42")),
+        steps=int(os.getenv("NUM_INFERENCE_STEPS", "4" if dmd else "50")),
+        service_seed=int(os.getenv("SEED", "24" if dmd else "42")),
         archive_root=os.getenv("ERASE_ARCHIVE", ""),
     )
     devices = os.getenv("CUDA_VISIBLE_DEVICES") or ",".join(
